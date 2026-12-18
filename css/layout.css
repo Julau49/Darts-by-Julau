@@ -1,0 +1,261 @@
+/* =====================================================================
+   LAYOUT PRINCIPAL, HEADER iOS NET, SCROLL & FOOTER
+===================================================================== */
+#app {
+  width: 100%;
+  height: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--bg);
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-right: max(16px, env(safe-area-inset-right, 16px));
+  padding-bottom: 11px;
+  padding-left: max(16px, env(safe-area-inset-left, 16px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+@media (display-mode: standalone) and (orientation: portrait) {
+  @supports (-webkit-touch-callout: none) {
+    .header {
+      padding-top: calc(env(safe-area-inset-top, 20px) + 24px);
+    }
+  }
+}
+
+.header-title {
+  font-size: 15.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-center {
+  text-align: center;
+  min-width: 0;
+  flex: 1;
+  padding: 0 4px;
+}
+
+.game-title {
+  font-size: clamp(12.5px, 3.4vw, 14.5px);
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-sub {
+  font-size: clamp(10px, 2.7vw, 11px);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.logo-box {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--green-bg);
+  border: 1px solid var(--green-bd);
+}
+
+.logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.logo-fallback {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.brand-title {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.3px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px max(16px, env(safe-area-inset-right, 16px)) calc(env(safe-area-inset-bottom, 0px) + 26px) max(16px, env(safe-area-inset-left, 16px));
+}
+
+.scroll-area.centered {
+  text-align: center;
+}
+
+.footer-bar {
+  padding: 10px max(16px, env(safe-area-inset-right, 16px)) calc(env(safe-area-inset-bottom, 0px) + 14px) max(16px, env(safe-area-inset-left, 16px));
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.footer-bar.footer-split {
+  display: flex;
+  gap: 8px;
+}
+
+.footer-bar.footer-split .btn-primary {
+  width: auto;
+}
+
+.home-footer {
+  margin-top: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 430px) {
+  #view-game .header,
+  #view-naval-place .header,
+  #view-training .header {
+    padding-left: max(10px, env(safe-area-inset-left, 10px));
+    padding-right: max(10px, env(safe-area-inset-right, 10px));
+    gap: 4px;
+  }
+
+  #view-game .header-actions {
+    gap: 4px;
+  }
+}
+
+/* Ajustements très petits écrans (360px) sans compacter les iPhones 390-430px */
+@media (max-width: 374px) {
+  .header {
+    padding-left: max(12px, env(safe-area-inset-left, 12px));
+    padding-right: max(12px, env(safe-area-inset-right, 12px));
+    gap: 6px;
+  }
+
+  .logo-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-title {
+    font-size: 16px;
+  }
+
+  .header-actions {
+    gap: 5px;
+  }
+
+  .scroll-area {
+    padding-left: max(12px, env(safe-area-inset-left, 12px));
+    padding-right: max(12px, env(safe-area-inset-right, 12px));
+  }
+
+  .footer-bar {
+    padding-left: max(12px, env(safe-area-inset-left, 12px));
+    padding-right: max(12px, env(safe-area-inset-right, 12px));
+  }
+}
+
+/* Tablette portrait (iPad / Android Tablet) */
+@media (min-width: 680px) and (orientation: portrait) {
+  #app {
+    max-width: 760px;
+  }
+}
+
+/* Mode Paysage automatique (téléphones & tablettes) */
+@media (orientation: landscape) and (min-width: 560px) {
+  #app {
+    max-width: 1120px;
+  }
+}
+
+/* Paysage compact sur smartphone (hauteur réduite) */
+@media (orientation: landscape) and (max-height: 480px) {
+  .header {
+    padding: max(6px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 14px)) 6px max(14px, env(safe-area-inset-left, 14px));
+  }
+
+  .logo-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .brand-title {
+    font-size: 15.5px;
+  }
+
+  .scroll-area {
+    padding-top: 10px;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  }
+
+  .footer-bar {
+    padding-top: 7px;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+}

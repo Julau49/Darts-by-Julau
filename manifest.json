@@ -1,0 +1,26 @@
+{
+  "name": "Fléchettes V4",
+  "short_name": "Fléchettes V4",
+  "description": "Compteur de fléchettes : 501, 301, Cricket, Tour de l'Horloge et règles personnalisées.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080a0f",
+  "theme_color": "#080a0f",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

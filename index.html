@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fléchettes V4">
+  <meta name="theme-color" content="#080a0f">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./logo.png">
+  <link rel="icon" type="image/png" href="./logo.png">
+  <title>Fléchettes V4</title>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/game.css">
+  <link rel="stylesheet" href="./css/training.css">
+</head>
+
+<body>
+  <div id="app">
+    <!-- ==================== 1. ACCUEIL ==================== -->
+    <section id="view-home" class="view">
+      <header class="header">
+        <div class="brand">
+          <button type="button" class="logo-box" data-action="open-logo-zoom" aria-label="Agrandir le logo" title="Agrandir le logo">
+            <img src="./logo.png" width="46" height="46" alt="Logo" class="logo-img" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+            <span class="logo-fallback" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="12" r="6"></circle>
+                <circle cx="12" cy="12" r="2" fill="#10b981"></circle>
+              </svg>
+            </span>
+          </button>
+          <div class="brand-text">
+            <div class="brand-title">Fléchettes V4</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" data-action="open-players" aria-label="Base de joueurs" title="Base de joueurs">👥</button>
+          <button class="pill-btn" data-action="open-stats">📊 Stats</button>
+          <button class="icon-btn sound-btn" data-action="toggle-sound" aria-label="Son">🔊</button>
+        </div>
+      </header>
+
+      <div class="scroll-area">
+        <div id="resume-slot"></div>
+
+        <!-- Section 1 : Modes Classiques -->
+        <div class="section-label">MODES CLASSIQUES</div>
+        <div class="grid-2">
+          <button class="mode-card" data-action="open-setup" data-mode="501">
+            <div class="mode-card-top">
+              <span class="mode-title">501</span>
+              <span class="badge badge-green">Solo / Équipes</span>
+            </div>
+          </button>
+          <button class="mode-card" data-action="open-setup" data-mode="301">
+            <div class="mode-card-top">
+              <span class="mode-title">301</span>
+              <span class="badge badge-amber">Solo / Équipes</span>
+            </div>
+          </button>
+          <button class="mode-card" data-action="open-setup" data-mode="cricket">
+            <div class="mode-card-col">
+              <span class="mode-title md">Cricket</span>
+              <span class="badge badge-blue">Tactique</span>
+            </div>
+          </button>
+          <button class="mode-card" data-action="open-setup" data-mode="horloge">
+            <div class="mode-card-col">
+              <span class="mode-title md">Tour de l'Horloge</span>
+              <span class="badge badge-purple">Précision</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Section 2 : Jeux personnalisés -->
+        <div class="section-row">
+          <div class="section-label" style="margin:0;">JEUX PERSONNALISÉS</div>
+          <span class="badge badge-amber">Duels &amp; Multi</span>
+        </div>
+        <div class="custom-games-list">
+          <button class="mode-card duel-card" data-action="open-setup" data-mode="custom">
+            <div class="mode-card-top">
+              <span class="mode-title md">⚔️ Duel 3 fléchettes</span>
+              <span class="badge badge-amber">1v1 • Bataille d'égo</span>
+            </div>
+          </button>
+          <button class="mode-card ko-card" data-action="open-setup" data-mode="ko">
+            <div class="mode-card-top">
+              <span class="mode-title md">🥊 Mode Boxe (KO)</span>
+              <span class="badge badge-red">2–8 j. • Combat</span>
+            </div>
+          </button>
+          <button class="mode-card naval-card" data-action="open-setup" data-mode="naval">
+            <div class="mode-card-top">
+              <span class="mode-title md">⚓ Bataille navale</span>
+              <span class="badge badge-cyan">1v1 • Tactique</span>
+            </div>
+          </button>
+          <button class="mode-card party-card" data-action="open-setup" data-mode="decathlon">
+            <div class="mode-card-top">
+              <span class="mode-title md">🎪 Party</span>
+              <span class="badge badge-purple">2–8 j. • 150 défis</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Section 3 : Entraînement Solo -->
+        <div class="section-row">
+          <div class="section-label" style="margin:0;">ENTRAÎNEMENT SOLO</div>
+          <span class="badge badge-cyan">Hors statistiques</span>
+        </div>
+        <button class="mode-card training-card" data-action="open-training-setup">
+          <div class="mode-card-top">
+            <span class="mode-title lg-sub">🎯 Entraînement Solo</span>
+            <span style="color:var(--cyan);font-weight:900;font-size:18px;">›</span>
+          </div>
+          <div class="mode-desc">Cible interactive &amp; analyse de précision • Hors statistiques</div>
+        </button>
+
+        <!-- Section 4 : Base de joueurs -->
+        <div class="section-row">
+          <div class="section-label" style="margin:0;">BASE DE JOUEURS</div>
+          <span id="home-players-count" class="badge badge-muted">0 joueurs</span>
+        </div>
+        <button class="mode-card players-card" data-action="open-players">
+          <div class="mode-card-top">
+            <span class="mode-title md">👥 Gérer les joueurs habituels</span>
+            <span style="color:var(--blue);font-weight:900;font-size:18px;">›</span>
+          </div>
+          <div class="mode-desc">Ajouter ou supprimer des joueurs (supprime aussi leur historique de stats)</div>
+        </button>
+
+        <!-- Footer SW + Wake Lock -->
+        <div class="home-footer">
+          <span id="sw-pill" class="status-pill">🌐 En ligne</span>
+          <button id="wakelock-pill" class="status-pill is-on" type="button" data-action="toggle-wakelock">☀️ Écran maintenu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1B. GESTION BASE DE JOUEURS ==================== -->
+    <section id="view-players" class="view hidden">
+      <header class="header">
+        <button class="back-btn" data-action="show-view" data-view="home">‹ Accueil</button>
+        <div class="header-title">👥 Base de joueurs</div>
+        <span id="players-db-count" class="badge badge-blue">0</span>
+      </header>
+
+      <div class="scroll-area">
+        <div class="card" style="margin-bottom:14px;">
+          <div class="field-label">Ajouter un nouveau joueur</div>
+          <div class="input-row">
+            <input id="db-new-player-input" class="text-input" type="text" placeholder="Prénom du joueur...">
+            <button class="btn-create" style="padding:0 15px;" data-action="add-player-db">+ Ajouter</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:8px;">
+            ⚠️ Supprimer un joueur ici l'efface également de l'onglet <strong>Statistiques</strong> et de tout son historique.
+          </div>
+        </div>
+        <div class="section-label">Joueurs enregistrés</div>
+        <div id="players-db-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. CONFIGURATION ==================== -->
+    <section id="view-setup" class="view hidden">
+      <header class="header">
+        <button class="back-btn" data-action="show-view" data-view="home">‹ Accueil</button>
+        <div id="setup-title" class="header-title">Configuration</div>
+        <button class="icon-btn sound-btn" data-action="toggle-sound" aria-label="Son">🔊</button>
+      </header>
+
+      <div class="scroll-area">
+        <div id="setup-options" class="card" style="margin-bottom:12px;"></div>
+        <div id="setup-rules-desc" class="rules-desc-box"></div>
+
+        <!-- SOLO / BOT SETUP -->
+        <div id="setup-solo-box" class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="section-label" style="margin:0;">Joueurs (<span id="solo-count">0</span>/<span id="solo-max">8</span>)</div>
+              <span id="solo-limit-badge" class="badge badge-amber hidden" style="font-size:10px;padding:2px 7px;">⚔️ 2 joueurs max</span>
+            </div>
+            <button class="btn-secondary btn-sm" data-action="shuffle-solo">🔀 Aléatoire</button>
+          </div>
+          <div id="solo-selected-list"></div>
+
+          <!-- Option Bot (quand on veut jouer solo contre l'IA) -->
+          <div id="setup-bot-box" style="margin-top:10px;padding:10px 11px;border-radius:13px;background:var(--bg);border:1px solid var(--border);">
+            <div class="toggle-row" style="padding:0;border:none;background:none;" data-action="toggle-bot">
+              <div>
+                <div style="font-size:13px;font-weight:800;">🤖 Jouer contre un Bot</div>
+                <div style="font-size:11px;color:var(--muted);">Stats suivies à part en (VS BOT)</div>
+              </div>
+              <div id="setup-bot-switch" class="switch"></div>
+            </div>
+            <div id="setup-bot-diff-wrap" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+              <div class="field-label">Niveau du Bot</div>
+              <div class="seg-group" id="setup-bot-diff-seg">
+                <button type="button" class="seg-btn" data-action="set-bot-diff" data-diff="novice">🟢 Novice</button>
+                <button type="button" class="seg-btn" data-action="set-bot-diff" data-diff="intermediaire">🟠 Intermédiaire</button>
+                <button type="button" class="seg-btn" data-action="set-bot-diff" data-diff="expert">🔴 Expert</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+            <div class="field-label">Ajouter un joueur habituel</div>
+            <div class="input-row" style="margin-bottom:8px;">
+              <input id="solo-new-input" class="text-input" type="text" placeholder="Prénom du joueur...">
+              <button class="btn-create" style="padding:0 14px;" data-action="add-recurring-solo">+ Ajouter</button>
+            </div>
+            <div class="field-label" style="margin-bottom:4px;">Joueurs habituels (touche pour ajouter/retirer)</div>
+            <div id="solo-saved-chips" class="chips-wrap"></div>
+          </div>
+        </div>
+
+        <!-- TEAMS SETUP (301/501 uniquement) -->
+        <div id="setup-teams-box" class="card hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+            <div class="section-label" style="margin:0;">Équipes (<span id="teams-count">2</span>/4)</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn-secondary btn-sm" data-action="distribute-teams">🔀 Répartir</button>
+              <button class="btn-secondary btn-sm" data-action="shuffle-teams">🔀 Ordre</button>
+              <button class="btn-create btn-sm" data-action="add-team">+ Équipe</button>
+            </div>
+          </div>
+          <div id="teams-list"></div>
+
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+            <div class="field-label">Ajouter à <strong id="active-team-name" style="color:var(--green);">Équipe 1</strong></div>
+            <div class="input-row" style="margin-bottom:8px;">
+              <input id="team-new-input" class="text-input" type="text" placeholder="Nouveau joueur...">
+              <button class="btn-create" style="padding:0 14px;" data-action="add-recurring-team">+ Ajouter</button>
+            </div>
+            <div class="field-label" style="margin-bottom:4px;">Joueurs habituels</div>
+            <div id="teams-saved-chips" class="chips-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bar">
+        <button class="btn-primary" data-action="start-game">🎯 Lancer la partie</button>
+      </div>
+    </section>
+
+    <!-- ==================== 2B. PLACEMENT SECRET BATAILLE NAVALE ==================== -->
+    <section id="view-naval-place" class="view hidden">
+      <header class="header">
+        <button class="back-btn compact" data-action="confirm-exit-game">✕ Quitter</button>
+        <div class="header-center">
+          <div class="game-title">⚓ Bataille navale</div>
+          <div id="naval-place-sub" class="game-sub">Placement secret</div>
+        </div>
+        <button class="icon-btn compact sound-btn" data-action="toggle-sound" aria-label="Son">🔊</button>
+      </header>
+
+      <div id="naval-place-body" class="scroll-area"></div>
+
+      <div id="naval-place-footer" class="footer-bar hidden"></div>
+    </section>
+
+    <!-- ==================== 3. JEU EN COURS ==================== -->
+    <section id="view-game" class="view hidden">
+      <header class="header">
+        <button class="back-btn compact" data-action="confirm-exit-game">✕ Quitter</button>
+        <div class="header-center">
+          <div id="game-title" class="game-title">501</div>
+          <div id="game-sub" class="game-sub">Manche 1</div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn compact" data-action="show-game-rules" aria-label="Règles de la partie">ℹ️</button>
+          <button id="undo-btn" class="pill-btn compact undo-pill" data-action="undo-last">↩️ Annuler</button>
+          <button class="icon-btn compact sound-btn" data-action="toggle-sound" aria-label="Son">🔊</button>
+        </div>
+      </header>
+
+      <div class="game-board-wrap">
+        <div id="game-board" class="game-board"></div>
+        <div id="cricket-board" class="cricket-wrap hidden"></div>
+        <div id="naval-arena-slot" class="naval-arena-slot hidden"></div>
+        <div id="ko-arena-slot" class="ko-arena-slot hidden"></div>
+        <div id="decathlon-arena-slot" class="decathlon-arena-slot hidden"></div>
+        <div id="boosted-sector-slot" class="boost-slot hidden"></div>
+      </div>
+
+      <!-- Bandeau tour du Bot -->
+      <div id="bot-banner" class="bot-banner hidden">🤖 Le Bot prépare sa fléchette...</div>
+
+      <!-- Clavier Standard -->
+      <div id="keypad-standard" class="keypad">
+        <div class="mult-row">
+          <button id="m-1" class="mult-btn active-1" data-action="set-mult" data-mult="1">Simple ×1</button>
+          <button id="m-2" class="mult-btn" data-action="set-mult" data-mult="2">Double ×2</button>
+          <button id="m-3" class="mult-btn" data-action="set-mult" data-mult="3">Triple ×3</button>
+        </div>
+        <div class="num-grid" id="num-grid"></div>
+        <div class="bottom-row">
+          <button class="action-key" data-action="input-dart" data-val="0" data-mult="1">Raté 0</button>
+          <button class="action-key k-bull25" data-action="input-dart" data-val="25" data-mult="1">Bulle 25</button>
+          <button class="action-key k-bull50" data-action="input-dart" data-val="25" data-mult="2">Bulle 50</button>
+        </div>
+      </div>
+
+      <!-- Clavier Cricket -->
+      <div id="keypad-cricket" class="keypad hidden">
+        <div class="mult-row">
+          <button id="cm-1" class="mult-btn active-1" data-action="set-mult" data-mult="1">Simple ×1</button>
+          <button id="cm-2" class="mult-btn" data-action="set-mult" data-mult="2">Double ×2</button>
+          <button id="cm-3" class="mult-btn" data-action="set-mult" data-mult="3">Triple ×3</button>
+        </div>
+        <div class="cricket-grid">
+          <button class="key-cricket" data-action="input-cricket" data-target="20">20</button>
+          <button class="key-cricket" data-action="input-cricket" data-target="19">19</button>
+          <button class="key-cricket" data-action="input-cricket" data-target="18">18</button>
+          <button class="key-cricket" data-action="input-cricket" data-target="17">17</button>
+          <button class="key-cricket" data-action="input-cricket" data-target="16">16</button>
+          <button class="key-cricket" data-action="input-cricket" data-target="15">15</button>
+          <button class="key-cricket k-bull25" style="font-size:14px;" data-action="input-cricket" data-target="25" data-mult="1">Bulle 25</button>
+          <button class="key-cricket k-bull50" style="font-size:14px;" data-action="input-cricket" data-target="25" data-mult="2">Bulle 50</button>
+        </div>
+        <button class="action-key full" data-action="input-cricket" data-target="0" data-mult="1">Raté (0)</button>
+      </div>
+
+      <!-- Clavier Tour de l'Horloge -->
+      <div id="keypad-horloge" class="keypad hidden">
+        <div id="horloge-banner" style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--muted);padding:4px 6px;"></div>
+        <div id="horloge-grid" class="clock-hit-grid cols-3"></div>
+        <button class="action-key full" data-action="input-horloge" data-steps="0">Raté (0)</button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. FIN DE MATCH & REVANCHE ==================== -->
+    <section id="view-win" class="view hidden">
+      <header class="header">
+        <button class="back-btn" data-action="show-view" data-view="home">🏠 Accueil</button>
+        <div class="header-title">Bilan de fin de match</div>
+        <button class="icon-btn sound-btn" data-action="toggle-sound" aria-label="Son">🔊</button>
+      </header>
+
+      <div class="scroll-area centered">
+        <div id="win-trophy" style="font-size:48px;margin:4px 0;">🏆</div>
+        <div id="win-name" class="win-name">Vainqueur</div>
+        <div id="win-sub" style="font-size:13px;color:var(--muted);margin-bottom:16px;"></div>
+        <div id="win-combat-card" class="combat-card hidden"></div>
+
+        <div class="section-label" style="text-align:left;">Classement</div>
+        <div id="win-ranking"></div>
+
+        <div id="win-indiv-wrap" class="hidden" style="margin-top:14px;">
+          <div class="section-label" style="text-align:left;">Stats individuelles (enregistrées en solo)</div>
+          <div id="win-indiv-list"></div>
+        </div>
+
+        <div class="rematch-panel">
+          <div style="font-size:13px;font-weight:900;color:var(--green);margin-bottom:4px;">🔄 Revanche intelligente</div>
+          <button class="rematch-opt primary" data-action="rematch" data-strategy="loser">
+            <div>
+              <div style="font-size:13.5px;font-weight:900;">🏆 Le perdant commence</div>
+              <div id="rm-loser-sub" style="font-size:11.5px;color:var(--muted);"></div>
+            </div>
+            <span style="color:var(--green);font-weight:900;">›</span>
+          </button>
+          <button class="rematch-opt" data-action="rematch" data-strategy="rotate">
+            <div>
+              <div style="font-size:13.5px;font-weight:900;">⏭️ Décaler d'un cran</div>
+              <div id="rm-rotate-sub" style="font-size:11.5px;color:var(--muted);"></div>
+            </div>
+            <span style="color:var(--green);font-weight:900;">›</span>
+          </button>
+          <button class="rematch-opt" data-action="rematch" data-strategy="same">
+            <div>
+              <div style="font-size:13.5px;font-weight:900;">🔁 Même ordre</div>
+              <div id="rm-same-sub" style="font-size:11.5px;color:var(--muted);"></div>
+            </div>
+            <span style="color:var(--green);font-weight:900;">›</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="footer-bar footer-split">
+        <button class="btn-secondary" style="flex:1;padding:13px;" data-action="show-view" data-view="home">🏠 Accueil</button>
+        <button class="btn-secondary" style="flex:1.3;padding:13px;" data-action="edit-after-match">⚙️ Modifier joueurs / règles</button>
+      </div>
+    </section>
+
+    <!-- ==================== 5. STATISTIQUES ==================== -->
+    <section id="view-stats" class="view hidden">
+      <header class="header">
+        <button class="back-btn" data-action="show-view" data-view="home">‹ Accueil</button>
+        <div class="header-title">📊 Statistiques</div>
+        <button class="btn-danger btn-sm" data-action="confirm-reset-stats">Effacer</button>
+      </header>
+
+      <div class="scroll-area">
+        <div id="stats-mode-tabs" class="stats-tabs">
+          <button type="button" class="stats-tab active" data-action="stats-tab" data-mode="501">501</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="301">301</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="cricket">Cricket</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="horloge">Horloge</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="custom">Duel</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="ko">KO</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="naval">Naval</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="decathlon">Party</button>
+        </div>
+
+        <div id="stats-variant-row" class="stats-variant-row hidden">
+          <div class="seg-group" id="stats-variant-seg" style="flex:1;"></div>
+        </div>
+
+        <div class="stats-scope-row">
+          <div class="seg-group" id="stats-scope-seg" style="flex:1;">
+            <button type="button" class="seg-btn active" data-action="stats-scope" data-scope="human">👥 Entre humains</button>
+            <button type="button" class="seg-btn" data-action="stats-scope" data-scope="bot">🤖 VS Bot</button>
+          </div>
+        </div>
+
+        <div id="stats-bot-diff-row" class="stats-bot-diff-row hidden">
+          <div class="seg-group" id="stats-bot-diff-seg" style="flex:1;">
+            <button type="button" class="seg-btn active" data-action="stats-bot-diff" data-diff="all">Tous</button>
+            <button type="button" class="seg-btn" data-action="stats-bot-diff" data-diff="novice">Novice</button>
+            <button type="button" class="seg-btn" data-action="stats-bot-diff" data-diff="intermediaire">Intermédiaire</button>
+            <button type="button" class="seg-btn" data-action="stats-bot-diff" data-diff="expert">Expert</button>
+          </div>
+        </div>
+
+        <div id="stats-mode-summary" class="stats-summary-bar"></div>
+
+        <div class="field-group" style="margin-bottom:10px;">
+          <div class="field-label" style="margin-bottom:5px;">Classer par</div>
+          <div class="seg-group" id="stats-sort-seg"></div>
+        </div>
+
+        <div id="stats-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. ENTRAÎNEMENT SOLO SETUP ==================== -->
+    <section id="view-training-setup" class="view hidden">
+      <header class="header">
+        <button class="back-btn" data-action="show-view" data-view="home">‹ Accueil</button>
+        <div class="header-title">Menu Entraînement Solo</div>
+        <button class="icon-btn sound-btn" data-action="toggle-sound" aria-label="Son">🔊</button>
+      </header>
+
+      <div class="scroll-area">
+        <div style="margin-bottom:12px;">
+          <span class="badge badge-cyan" style="width:100%;justify-content:center;padding:6px;white-space:normal;text-align:center;">🛡️ Entraînement solo — strictement exclu des statistiques</span>
+        </div>
+        <div id="tr-options-card" class="card" style="margin-bottom:12px;"></div>
+        <div class="card">
+          <div class="section-label">Choisir un mode (lancement direct)</div>
+          <div id="tr-drills-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. ENTRAÎNEMENT SOLO LIVE ==================== -->
+    <section id="view-training" class="view hidden">
+      <header class="header">
+        <button class="back-btn compact" data-action="show-view" data-view="home">✕ Quitter</button>
+        <div class="header-center">
+          <div id="tr-title" class="game-title">Entraînement</div>
+          <div id="tr-sub" class="game-sub">Hors stats</div>
+        </div>
+        <button class="icon-btn compact sound-btn" data-action="toggle-sound" aria-label="Son">🔊</button>
+      </header>
+
+      <div class="tr-live-wrap">
+        <div id="tr-status-card" class="p-card is-active"></div>
+        <div class="tr-stage">
+          <div id="tr-hud" class="tr-hud hidden"></div>
+          <svg id="tr-svg" class="tr-svg" viewBox="-230 -230 460 460" aria-label="Cible interactive"></svg>
+        </div>
+      </div>
+
+      <div class="tr-action-bar">
+        <button id="tr-dots-btn" class="tr-btn" data-action="tr-toggle-dots">👁️ Toutes</button>
+        <button class="tr-btn undo" data-action="tr-undo">↩️ Annuler</button>
+        <button class="tr-btn finish" data-action="tr-summary">📊 Bilan</button>
+      </div>
+    </section>
+
+    <!-- ==================== 8. ENTRAÎNEMENT SOLO BILAN ==================== -->
+    <section id="view-training-summary" class="view hidden">
+      <header class="header">
+        <button class="back-btn" data-action="show-view" data-view="home">🏠 Accueil</button>
+        <div class="header-title">Bilan d'entraînement</div>
+        <button class="icon-btn sound-btn" data-action="toggle-sound" aria-label="Son">🔊</button>
+      </header>
+
+      <div class="scroll-area centered">
+        <span class="badge badge-cyan" style="margin-bottom:8px;">Hors statistiques • Analyse en mm réels</span>
+        <div id="tr-sum-title" style="font-size:17px;font-weight:900;margin-bottom:6px;"></div>
+        <div class="tr-sum-svg-wrap">
+          <svg id="tr-sum-svg" viewBox="-230 -230 460 460" style="width:100%;height:100%;display:block;"></svg>
+        </div>
+        <div id="tr-sum-note" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
+        <div id="tr-sum-metrics" class="grid-2" style="text-align:left;"></div>
+      </div>
+
+      <div class="footer-bar footer-split">
+        <button class="btn-secondary" style="flex:1;padding:13px;" data-action="open-training-setup">← Modes</button>
+        <button class="btn-primary" style="flex:1.4;padding:13px;" data-action="tr-restart">🔁 Recommencer</button>
+      </div>
+    </section>
+
+    <!-- MODALE CONFIGURATION SNIPER CIBLE -->
+    <div id="sniper-modal" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <div class="modal-title">🔥 Configurer Sniper Cible</div>
+        <div class="field-group">
+          <div class="field-label">Zone à viser</div>
+          <div class="seg-group" id="sn-ring-seg">
+            <button type="button" class="seg-btn" data-action="sn-ring" data-ring="S">Tout le secteur</button>
+            <button type="button" class="seg-btn" data-action="sn-ring" data-ring="T">Triple</button>
+            <button type="button" class="seg-btn" data-action="sn-ring" data-ring="D">Double</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Accès rapide</div>
+          <div class="seg-group" id="sn-quick-seg">
+            <button type="button" class="seg-btn" data-action="sn-num" data-num="20">20</button>
+            <button type="button" class="seg-btn" data-action="sn-num" data-num="19">19</button>
+            <button type="button" class="seg-btn" data-action="sn-num" data-num="18">18</button>
+            <button type="button" class="seg-btn" data-action="sn-num" data-num="17">17</button>
+            <button type="button" class="seg-btn" data-action="sn-num" data-num="16">16</button>
+            <button type="button" class="seg-btn" data-action="sn-num" data-num="15">15</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Tous les numéros (1 à 20)</div>
+          <div id="sn-num-grid" class="num-grid"></div>
+        </div>
+        <div id="sn-preview" class="info-box" style="margin-bottom:14px;text-align:center;font-weight:800;"></div>
+        <div class="modal-actions">
+          <button class="btn-secondary" data-action="close-sniper-modal">Annuler</button>
+          <button class="btn-primary" data-action="launch-sniper">🎯 Lancer Sniper</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODALE ZOOM LOGO ANIMÉ -->
+    <div id="logo-modal" class="modal-backdrop logo-zoom-backdrop hidden" data-action="close-logo-zoom" role="dialog" aria-modal="true" aria-label="Logo Fléchettes V4">
+      <div class="logo-zoom-wrap">
+        <div id="logo-anim-stage" class="logo-anim-stage"></div>
+        <div class="logo-zoom-controls">
+          <button type="button" class="pill-btn logo-replay-btn" data-action="replay-logo-anim">↻ Rejouer le lancer</button>
+          <div class="logo-zoom-hint">Touchez n'importe où pour fermer</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODALE GÉNÉRIQUE & TOAST -->
+    <div id="modal" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <div id="modal-title" class="modal-title">Confirmation</div>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-actions" class="modal-actions"></div>
+      </div>
+    </div>
+    <div id="toast"></div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
