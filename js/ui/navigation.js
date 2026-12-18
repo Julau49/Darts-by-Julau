@@ -1,0 +1,110 @@
+/* =====================================================================
+   NAVIGATION ENTRE VUES & DESCRIPTIONS DYNAMIQUES DES MODES
+===================================================================== */
+import { state } from '../state.js';
+import { normalizeRule, describeCustomRule, getEffectiveBullRuleMode } from '../games/custom/schema.js';
+
+const viewCallbacks = {};
+
+export function registerViewHandler(viewName, fn) {
+  viewCallbacks[viewName] = fn;
+}
+
+export function showView(name) {
+  if (name !== 'game' && viewCallbacks.leaveGame) {
+    viewCallbacks.leaveGame();
+  }
+  ['home', 'players', 'setup', 'naval-place', 'game', 'win', 'stats', 'training-setup', 'training', 'training-summary'].forEach((v) => {
+    const el = document.getElementById('view-' + v);
+    if (el) el.classList.toggle('hidden', v !== name);
+  });
+  if (viewCallbacks[name]) viewCallbacks[name]();
+}
+
+export function buildModeDescription(mode, cfg) {
+  const c = cfg || {};
+  if (mode === '501' || mode === '301') {
+    const start = mode === '501' ? 501 : 301;
+    const legs = c.legsToWin || 1;
+    const outTxt = c.outMode === 'straight'
+      ? '<strong>Straight Out</strong> : terminez exactement à 0 sur n\'importe quelle zone.'
+      : '<strong>Double Out</strong> : la dernière flèche doit obligatoirement toucher un <strong>Double</strong> ou la <strong>Bulle rouge (50)</strong>. Un score de 1 provoque un Bust.';
+    const teamTxt = c.isTeamMode
+      ? ' En mode <strong>Équipes</strong>, le score est commun, les coéquipiers tournent automatiquement à chaque volée et vos stats sont enregistrées en solo.'
+      : '';
+    return `Partez de <strong>${start} points</strong> jusqu'à 0 en <strong>${legs} manche${legs > 1 ? 's' : ''} gagnante${legs > 1 ? 's' : ''}</strong>. ${outTxt} En cas de <strong>Bust</strong>, le score revient à celui du début de la volée.${teamTxt}`;
+  }
+  if (mode === 'cricket') {
+    if (c.cricketVariant === 'cutthroat') {
+      return '<strong>Cricket Cut-Throat</strong> : fermez les cibles <strong>20 à 15 + Bulle</strong> (3 touches chacune). Chaque touche supplémentaire inflige des points de pénalité aux adversaires qui n\'ont pas encore fermé cette cible. Le <strong>plus petit score</strong> une fois tout fermé gagne.';
+    }
+    return '<strong>Cricket Classique</strong> : fermez les cibles <strong>20 à 15 + Bulle</strong> (3 touches chacune). Une fois fermée, chaque touche supplémentaire vous rapporte des points tant qu\'au moins un adversaire ne l\'a pas fermée. Le <strong>plus haut score</strong> une fois tout fermé gagne.';
+  }
+  if (mode === 'horloge') {
+    const objTxt = c.horlogeBull ? '<strong>1 à 20 puis la Bulle</strong>' : '<strong>1 à 20</strong>';
+    const speedTxt = c.horlogeFast
+      ? 'Mode <strong>Rapide (Saut D/T)</strong> : Simple +1, Double +2, Triple +3.'
+      : 'Mode <strong>Classique (×1)</strong> : Simple, Double ou Triple font avancer d\'un seul numéro.';
+    return `Touchez chaque numéro dans l'ordre de ${objTxt}. ${speedTxt}`;
+  }
+  if (mode === 'ko') {
+    const koHp = c.koMaxHp || 100;
+    const isMulti = (c.participantCount || 2) > 2;
+    const ordTxt = (isMulti || c.koTurnOrder === 'burst')
+      ? '<strong>Volée complète</strong> : chaque boxeur lance ses 3 flèches d\'affilée'
+      : '<strong>1 par 1 (alterné)</strong> : chacun lance 1 flèche à tour de rôle';
+    const boostTxt = c.koBoostedSector
+      ? ' <strong>⚡💀 Bonus / Malus :</strong> bonus (<strong>1–6</strong>) ×3 à ×5 &amp; malus (<strong>14–20</strong>) = <strong>0 pt</strong> à chaque round.'
+      : '';
+    return `Chaque joueur démarre à <strong>${koHp} PV</strong> (3 flèches/round, ${ordTxt}). À la fin de chaque round, le meilleur score devient la référence : chaque adversaire en dessous perd l'écart en PV (<strong>&gt; 30 PV = Coup Critique 💥</strong>). Le dernier debout gagne !${boostTxt}`;
+  }
+  if (mode === 'decathlon') {
+    const rounds = c.decathlonRounds || 6;
+    const pCount = Math.max(2, Number(c.participantCount || 2));
+    return `<strong>${rounds} manches</strong> tirées au sort parmi <strong>100 épreuves</strong> (3 flèches par manche en volée complète). À ${pCount} joueurs : le 1er marque <strong>${pCount} pts</strong>, le 2e <strong>${Math.max(1, pCount - 1)} pt${pCount - 1 > 1 ? 's' : ''}</strong>… (0 pt en cas de Bust ou d'échec total, ex-æquo partagés). Le plus gros total gagne !`;
+  }
+  if (mode === 'naval') {
+    return 'Placement secret de <strong>3 bateaux</strong> (3 PV chacun) sur les secteurs <strong>1 à 20</strong>. Tir en <strong>1 par 1 alterné</strong> : Simple <strong>-1 PV</strong>, Double <strong>-2 PV</strong>, Triple <strong>-3 PV (Coulé direct)</strong>. Toute <strong>Bulle (25 ou 50)</strong> révèle un <strong>indice radar</strong> sur l\'arc d\'un bateau adverse.';
+  }
+  if (mode === 'custom' && c.customRule) {
+    return describeCustomRule(c.customRule);
+  }
+  return '';
+}
+
+export function syncSetupFromGame() {
+  const g = state.game;
+  if (!g) return;
+  const botPlayer = Array.isArray(g.players) ? g.players.find((p) => p.isBot) : null;
+  const cRule = g.customRule ? normalizeRule(g.customRule) : null;
+  Object.assign(state.setup, {
+    mode: g.mode,
+    isTeamMode: !!g.isTeamMode,
+    outMode: g.outMode === 'straight' ? 'straight' : 'double',
+    cricketVariant: g.cricketVariant || 'classic',
+    horlogeBull: g.horlogeBull !== undefined ? !!g.horlogeBull : true,
+    horlogeFast: !!g.horlogeFast,
+    customRuleId: cRule ? cRule.id : null,
+    customTurnOrder: cRule ? cRule.turnOrder : state.setup.customTurnOrder,
+    customTargetWins: cRule ? cRule.targetWins : state.setup.customTargetWins,
+    customTwoAhead: cRule ? !!cRule.twoAhead : state.setup.customTwoAhead,
+    customBullMode: cRule ? getEffectiveBullRuleMode(cRule) : state.setup.customBullMode,
+    customBoostedSector: cRule ? !!cRule.boostedSector : state.setup.customBoostedSector,
+    koTurnOrder: g.koTurnOrder === 'burst' ? 'burst' : 'alternating',
+    koMaxHp: g.koMaxHp || 100,
+    koBoostedSector: !!g.koBoostedSector,
+    decathlonRounds: g.mode === 'decathlon' ? (g.legsToWin || 6) : state.setup.decathlonRounds,
+    vsBot: !!botPlayer,
+    botDifficulty: (botPlayer && botPlayer.botDifficulty) ? botPlayer.botDifficulty : state.setup.botDifficulty
+  });
+  if (g.mode !== 'custom' && g.legsToWin) {
+    state.setup.legsToWin = g.legsToWin;
+  }
+  if (g.isTeamMode && Array.isArray(g.players) && g.players.length >= 2) {
+    state.setup.teams = g.players.map((p) => ({ name: p.name, members: [...(p.members || [])] }));
+    state.setup.activeTeamIdx = 0;
+  } else if (Array.isArray(g.players)) {
+    const humans = g.players.filter((p) => !p.isBot).map((p) => p.name);
+    if (humans.length > 0) state.setup.selectedPlayers = humans;
+  }
+}

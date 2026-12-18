@@ -1,0 +1,550 @@
+/* =====================================================================
+   CONTRÔLEUR DE MATCH (LANCEMENT, SAISIE, UNDO, BOT, FIN DE PARTIE)
+===================================================================== */
+import { KEYS, BOT_LEVELS } from '../constants.js';
+import { state } from '../state.js';
+import { safeSave, safeRemove, saveActiveMatch, loadActiveMatch } from '../storage.js';
+import { playSound } from '../audio.js';
+import { computeBotAction } from '../bot.js';
+import { recordMatchStats } from '../stats.js';
+import { makeEntity, nextActiveIdx, rankBadge, computeRanking } from './entities.js';
+import { applyX01Dart } from './x01.js';
+import { applyCricketDart } from './cricket.js';
+import { applyHorlogeDart } from './horloge.js';
+import { DEFAULT_RULE, normalizeRule, isBullRuleAllowed } from './custom/schema.js';
+import { applyCustomDart, rollBoostedSector } from './custom/engine.js';
+import { applyKoDart } from './ko.js';
+import { applyNavalDart, generateRandomShips } from './naval.js';
+import { applyDecathlonDart, drawDecathlonChallengeIds } from './decathlon.js';
+import { openModal, showToast } from '../ui/feedback.js';
+import { showView, buildModeDescription, syncSetupFromGame } from '../ui/navigation.js';
+import { openSetup } from '../ui/setup.js';
+import { renderGame, syncMultUI } from '../ui/gameBoard.js';
+import { renderWinView } from '../ui/win.js';
+
+export function clearBotTimer() {
+  if (state.botTimer) {
+    clearTimeout(state.botTimer);
+    state.botTimer = null;
+  }
+}
+
+export function isBotTurn() {
+  const g = state.game;
+  if (!g || g.statsRecorded) return false;
+  if (g.mode === 'naval' && g.navalPhase !== 'play') return false;
+  const p = g.players[g.activeIdx];
+  return !!(p && p.isBot && p.rank === null);
+}
+
+export function canUndoHuman() {
+  const g = state.game;
+  if (!g || g.statsRecorded || isBotTurn()) return false;
+  if (!Array.isArray(g.history) || g.history.length === 0) return false;
+  return g.history.some(
+    (snap) => snap.players && snap.players[snap.activeIdx] && !snap.players[snap.activeIdx].isBot
+  );
+}
+
+export function pushHistory() {
+  const g = state.game;
+  if (!g) return;
+  const snap = JSON.parse(JSON.stringify({
+    legNumber: g.legNumber,
+    legStarterIdx: g.legStarterIdx,
+    activeIdx: g.activeIdx,
+    bullChallenge: g.bullChallenge,
+    boostedSector: g.boostedSector || null,
+    lastCombatEvent: g.lastCombatEvent || null,
+    navalPhase: g.navalPhase || null,
+    navalEvent: g.navalEvent || null,
+    decathlonChallengeId: g.decathlonChallengeId || null,
+    decathlonPool: g.decathlonPool || null,
+    lastDecathlonEvent: g.lastDecathlonEvent || null,
+    finishedOrder: g.finishedOrder,
+    indivStats: g.indivStats,
+    players: g.players
+  }));
+  g.history.push(snap);
+  if (g.history.length > 30) g.history.shift();
+}
+
+export function setMultiplier(m) {
+  if (isBotTurn()) return;
+  state.multiplier = m;
+  syncMultUI();
+  playSound('dart');
+}
+
+export function finishMatch() {
+  const g = state.game;
+  clearBotTimer();
+  playSound('win');
+  safeRemove(KEYS.activeMatch);
+  const ranking = computeRanking(g);
+  g.lastRanking = ranking;
+  if (!g.statsRecorded) {
+    recordMatchStats(g, ranking);
+    g.statsRecorded = true;
+  }
+  renderWinView(ranking);
+  showView('win');
+}
+
+export function handlePlayerFinishedRank(idx) {
+  const g = state.game;
+  clearBotTimer();
+  state.multiplier = 1;
+  syncMultUI();
+  const p = g.players[idx];
+  const rank = g.finishedOrder.length + 1;
+  p.rank = rank;
+  g.finishedOrder.push(idx);
+
+  const rem = g.players.filter((pl) => pl.rank === null);
+  if (g.players.length > 2 && rem.length >= 2) {
+    playSound('win');
+    renderGame(true);
+    openModal(
+      `🏆 ${p.name} termine ${rankBadge(rank)} !`,
+      `Il reste <strong>${rem.length} ${g.isTeamMode ? 'équipes' : 'joueurs'}</strong> en course.`,
+      [
+        {
+          label: 'Continuer avec les joueurs restants',
+          cls: 'btn-primary',
+          onClick: () => {
+            if ((g.mode === '501' || g.mode === '301') && g.legsToWin > 1) {
+              const startScore = g.mode === '501' ? 501 : 301;
+              g.legNumber += 1;
+              g.legStarterIdx = nextActiveIdx(g, g.legStarterIdx);
+              g.activeIdx = g.legStarterIdx;
+              g.players.forEach((pl) => {
+                if (pl.rank === null) {
+                  pl.score = startScore;
+                  pl.turnStartScore = startScore;
+                  pl.turnDarts = [];
+                }
+              });
+            } else {
+              g.activeIdx = nextActiveIdx(g, idx);
+              const np = g.players[g.activeIdx];
+              np.turnStartScore = np.score;
+              np.turnDarts = [];
+            }
+            state.multiplier = 1;
+            syncMultUI();
+            saveActiveMatch();
+            renderGame(true);
+            scheduleBotIfNeeded();
+          }
+        },
+        { label: 'Terminer la partie maintenant', cls: 'btn-secondary', onClick: () => finishMatch() }
+      ],
+      true
+    );
+  } else {
+    if (rem.length === 1) {
+      const li = g.players.findIndex((pl) => pl.rank === null);
+      g.players[li].rank = g.finishedOrder.length + 1;
+      g.finishedOrder.push(li);
+    }
+    finishMatch();
+  }
+}
+
+const engineHooks = {
+  playSound,
+  showToast,
+  onPlayerFinishedRank: (idx) => handlePlayerFinishedRank(idx),
+  onFinishMatch: () => finishMatch()
+};
+
+function afterHumanOrBotMove(finished) {
+  state.multiplier = 1;
+  syncMultUI();
+  if (!finished && state.game && !state.game.statsRecorded) {
+    saveActiveMatch();
+    renderGame(true);
+    scheduleBotIfNeeded();
+  }
+}
+
+export function handleX01Dart(val, mult, fromBot) {
+  if (!fromBot && isBotTurn()) return;
+  pushHistory();
+  const res = applyX01Dart(state.game, val, mult, engineHooks);
+  if (res.finishedRank) {
+    state.multiplier = 1;
+    syncMultUI();
+    return;
+  }
+  afterHumanOrBotMove(false);
+}
+
+export function handleCustomDart(val, mult, fromBot) {
+  if (!fromBot && isBotTurn()) return;
+  pushHistory();
+  applyCustomDart(state.game, val, mult, engineHooks);
+  afterHumanOrBotMove(state.game.statsRecorded);
+}
+
+export function handleKoDart(val, mult, fromBot) {
+  if (!fromBot && isBotTurn()) return;
+  pushHistory();
+  applyKoDart(state.game, val, mult, engineHooks);
+  afterHumanOrBotMove(state.game.statsRecorded);
+}
+
+export function handleNavalDart(val, mult, fromBot) {
+  if (!fromBot && isBotTurn()) return;
+  if (state.game.navalPhase !== 'play') return;
+  pushHistory();
+  applyNavalDart(state.game, val, mult, engineHooks);
+  afterHumanOrBotMove(state.game.statsRecorded);
+}
+
+export function handleDecathlonDart(val, mult, fromBot) {
+  if (!fromBot && isBotTurn()) return;
+  pushHistory();
+  applyDecathlonDart(state.game, val, mult, engineHooks);
+  afterHumanOrBotMove(state.game.statsRecorded);
+}
+
+export function inputDart(val, mult) {
+  const g = state.game;
+  if (!g || g.statsRecorded || isBotTurn()) return;
+  if (g.mode === '501' || g.mode === '301') handleX01Dart(val, mult, false);
+  else if (g.mode === 'custom') handleCustomDart(val, mult, false);
+  else if (g.mode === 'ko') handleKoDart(val, mult, false);
+  else if (g.mode === 'naval') handleNavalDart(val, mult, false);
+  else if (g.mode === 'decathlon') handleDecathlonDart(val, mult, false);
+}
+
+export function inputCricket(target, forcedMult, fromBot) {
+  const g = state.game;
+  if (!g || g.mode !== 'cricket' || g.statsRecorded || (!fromBot && isBotTurn())) return;
+  pushHistory();
+  const m = forcedMult !== undefined ? forcedMult : (target === 25 ? 1 : state.multiplier);
+  const res = applyCricketDart(g, target, m, engineHooks);
+  if (res.finished) {
+    state.multiplier = 1;
+    syncMultUI();
+    return;
+  }
+  afterHumanOrBotMove(false);
+}
+
+export function inputHorloge(steps, fromBot) {
+  const g = state.game;
+  if (!g || g.mode !== 'horloge' || g.statsRecorded || (!fromBot && isBotTurn())) return;
+  pushHistory();
+  const res = applyHorlogeDart(g, steps, engineHooks);
+  if (res.finishedRank) return;
+  if (!g.statsRecorded) {
+    saveActiveMatch();
+    renderGame(true);
+    scheduleBotIfNeeded();
+  }
+}
+
+export function executeBotDart() {
+  if (!isBotTurn()) return;
+  const action = computeBotAction(state.game);
+  if (!action) return;
+  if (action.mode === 'x01') handleX01Dart(action.val, action.mult, true);
+  else if (action.mode === 'cricket') inputCricket(action.target, action.mult, true);
+  else if (action.mode === 'horloge') inputHorloge(action.steps, true);
+  else if (action.mode === 'custom') handleCustomDart(action.val, action.mult, true);
+  else if (action.mode === 'ko') handleKoDart(action.val, action.mult, true);
+  else if (action.mode === 'naval') handleNavalDart(action.val, action.mult, true);
+  else if (action.mode === 'decathlon') handleDecathlonDart(action.val, action.mult, true);
+}
+
+export function scheduleBotIfNeeded() {
+  clearBotTimer();
+  if (!isBotTurn()) return;
+  state.botTimer = setTimeout(() => {
+    state.botTimer = null;
+    executeBotDart();
+  }, 650);
+}
+
+export function startGame(customEntities, customRuleOverride) {
+  clearBotTimer();
+  const s = state.setup;
+  const m = s.mode;
+  const isTeam = (m === '501' || m === '301') && s.isTeamMode;
+  const startScore = m === '501' ? 501 : (m === '301' ? 301 : 0);
+  const customRule = m === 'custom'
+    ? normalizeRule(customRuleOverride || {
+      id: 'duel-3-fleches',
+      name: 'Duel 3 fléchettes',
+      dartsPerRound: 3,
+      turnOrder: s.customTurnOrder === 'burst' ? 'burst' : 'alternating',
+      targetWins: Math.max(1, Math.min(10, Number(s.customTargetWins || 3))),
+      twoAhead: !!s.customTwoAhead,
+      bullRuleMode: s.customTurnOrder === 'burst'
+        ? 'off'
+        : (isBullRuleAllowed({ turnOrder: s.customTurnOrder }) ? s.customBullMode : 'off'),
+      boostedSector: !!s.customBoostedSector
+    })
+    : null;
+  const koBoosted = m === 'ko' && !!s.koBoostedSector;
+
+  let players = [];
+  const indivStats = {};
+
+  if (Array.isArray(customEntities) && customEntities.length >= 2) {
+    players = customEntities.map((e) => makeEntity(e.name, e.members || [], startScore, e.isBot, e.botDifficulty));
+    if (isTeam) {
+      players.forEach((t) => t.members.forEach((mem) => {
+        indivStats[mem] = { name: mem, teamName: t.name, darts: 0, points: 0, bestVisit: 0, bulls: 0, tons: 0, bestCheckout: 0 };
+      }));
+    }
+  } else if (isTeam) {
+    if (s.teams.length < 2 || s.teams.some((t) => t.members.length < 1)) {
+      showToast('Minimum 2 équipes avec au moins 1 joueur chacune');
+      return;
+    }
+    players = s.teams.map((t, i) => {
+      const tName = (t.name && t.name.trim()) ? t.name.trim() : `Équipe ${i + 1}`;
+      t.members.forEach((mem) => {
+        indivStats[mem] = { name: mem, teamName: tName, darts: 0, points: 0, bestVisit: 0, bulls: 0, tons: 0, bestCheckout: 0 };
+      });
+      return makeEntity(tName, [...t.members], startScore, false, null);
+    });
+  } else if (s.vsBot) {
+    if (s.selectedPlayers.length < 1) {
+      showToast('Sélectionnez votre joueur pour affronter le Bot');
+      return;
+    }
+    const human = s.selectedPlayers[0];
+    const bInfo = BOT_LEVELS[s.botDifficulty] || BOT_LEVELS.intermediaire;
+    safeSave(KEYS.lastPlayers, [human]);
+    players = [
+      makeEntity(human, [], startScore, false, null),
+      makeEntity(bInfo.name, [], startScore, true, s.botDifficulty)
+    ];
+  } else {
+    if ((m === 'custom' || m === 'naval') && s.selectedPlayers.length !== 2) {
+      showToast('Sélectionnez exactement 2 joueurs (ou activez le Bot)');
+      return;
+    }
+    if (s.selectedPlayers.length < 2) {
+      showToast('Minimum 2 joueurs requis (ou activez le Bot pour jouer solo)');
+      return;
+    }
+    safeSave(KEYS.lastPlayers, s.selectedPlayers);
+    players = s.selectedPlayers.map((n) => makeEntity(n, [], startScore, false, null));
+  }
+
+  const koMaxHp = [50, 100, 150].includes(Number(s.koMaxHp)) ? Number(s.koMaxHp) : 100;
+  if (m === 'ko') {
+    players.forEach((pl) => {
+      pl.hp = koMaxHp;
+      pl.maxHp = koMaxHp;
+    });
+  }
+  const koTurnOrder = players.length > 2
+    ? 'burst'
+    : (s.koTurnOrder === 'burst' ? 'burst' : 'alternating');
+
+  if (m === 'naval') {
+    players.forEach((pl) => {
+      if (pl.isBot) pl.ships = generateRandomShips(3);
+    });
+  }
+
+  const decathlonRounds = Math.max(5, Math.min(10, Number(s.decathlonRounds || 6)));
+  const decathlonPool = m === 'decathlon' ? drawDecathlonChallengeIds(decathlonRounds) : [];
+
+  state.game = {
+    mode: m,
+    isTeamMode: isTeam,
+    outMode: s.outMode === 'straight' ? 'straight' : 'double',
+    legsToWin: m === 'custom' ? customRule.targetWins : (m === 'decathlon' ? decathlonRounds : s.legsToWin),
+    cricketVariant: s.cricketVariant,
+    horlogeBull: s.horlogeBull,
+    horlogeFast: s.horlogeFast,
+    customRule,
+    koTurnOrder,
+    koMaxHp,
+    koBoostedSector: koBoosted,
+    lastCombatEvent: null,
+    navalPhase: m === 'naval'
+      ? (players.some((pl) => pl.isBot)
+        ? (players[0].isBot ? 'place-1' : 'place-0')
+        : 'privacy-0')
+      : null,
+    navalDraft: [],
+    navalEvent: null,
+    decathlonPool,
+    decathlonChallengeId: decathlonPool[0] || null,
+    lastDecathlonEvent: null,
+    bullChallenge: null,
+    boostedSector: ((m === 'custom' && customRule && customRule.boostedSector) || koBoosted)
+      ? rollBoostedSector()
+      : null,
+    legNumber: 1,
+    legStarterIdx: 0,
+    activeIdx: 0,
+    finishedOrder: [],
+    statsRecorded: false,
+    history: [],
+    botShotCache: {},
+    indivStats,
+    players
+  };
+
+  state.multiplier = 1;
+  syncMultUI();
+  saveActiveMatch();
+  if (m === 'naval') {
+    showView('naval-place');
+  } else {
+    showView('game');
+    renderGame(true);
+    scheduleBotIfNeeded();
+  }
+  playSound('dart');
+}
+
+export function resumeSavedGame() {
+  const saved = loadActiveMatch();
+  if (!saved) return false;
+  state.game = saved.game;
+  syncSetupFromGame();
+  state.multiplier = (saved.multiplier === 2 || saved.multiplier === 3) ? saved.multiplier : 1;
+  syncMultUI();
+  if (state.game.mode === 'naval' && state.game.navalPhase && state.game.navalPhase !== 'play') {
+    showView('naval-place');
+  } else {
+    showView('game');
+    renderGame(true);
+    scheduleBotIfNeeded();
+  }
+  playSound('dart');
+  return true;
+}
+
+export function undoLast() {
+  const g = state.game;
+  if (!g || g.statsRecorded) return;
+  if (isBotTurn()) {
+    showToast('Attendez la fin du tour du Bot');
+    return;
+  }
+  if (!canUndoHuman()) {
+    showToast('Rien à annuler');
+    return;
+  }
+
+  clearBotTimer();
+  let idx = g.history.length - 1;
+  while (idx >= 0 && g.history[idx].players[g.history[idx].activeIdx].isBot) {
+    idx--;
+  }
+  if (idx < 0) {
+    showToast("Impossible d'annuler le tour du Bot");
+    return;
+  }
+
+  const prev = g.history[idx];
+  g.history = g.history.slice(0, idx);
+  Object.assign(g, prev);
+
+  state.multiplier = 1;
+  syncMultUI();
+  saveActiveMatch();
+  playSound('undo');
+  renderGame(true);
+  scheduleBotIfNeeded();
+}
+
+export function rematch(strategy) {
+  const g = state.game;
+  if (!g) {
+    startGame();
+    return;
+  }
+  syncSetupFromGame();
+  const ruleSnap = g.customRule ? { ...g.customRule } : null;
+  const orig = g.players.map((p) => ({
+    name: p.name,
+    members: [...(p.members || [])],
+    isBot: !!p.isBot,
+    botDifficulty: p.botDifficulty
+  }));
+  let next = [...orig];
+  if (strategy === 'loser' && g.lastRanking) {
+    const lName = g.lastRanking[g.lastRanking.length - 1].p.name;
+    const idx = orig.findIndex((e) => e.name === lName);
+    if (idx >= 0) next = [orig[idx], ...orig.filter((_, i) => i !== idx)];
+  } else if (strategy === 'rotate' && orig.length > 1) {
+    next = [...orig.slice(1), orig[0]];
+  }
+  startGame(next, ruleSnap);
+}
+
+export function editAfterMatch() {
+  const g = state.game;
+  if (!g) {
+    showView('home');
+    return;
+  }
+  syncSetupFromGame();
+  openSetup(g.mode, g.customRule ? g.customRule.id : null, true);
+}
+
+export function confirmExitGame() {
+  clearBotTimer();
+  openModal(
+    'Quitter la partie ?',
+    "Choisissez si vous souhaitez reprendre cette partie plus tard ou l'abandonner.",
+    [
+      {
+        label: '⏸️ Mettre en pause (reprendre plus tard)',
+        cls: 'btn-primary',
+        onClick: () => {
+          saveActiveMatch();
+          showView('home');
+          showToast('Partie mise en pause');
+        }
+      },
+      {
+        label: '🗑️ Abandonner la partie',
+        cls: 'btn-danger',
+        onClick: () => {
+          safeRemove(KEYS.activeMatch);
+          state.game = null;
+          showView('home');
+          showToast('Partie abandonnée');
+        }
+      },
+      {
+        label: 'Continuer à jouer',
+        cls: 'btn-secondary',
+        onClick: () => scheduleBotIfNeeded()
+      }
+    ],
+    true
+  );
+}
+
+export function showGameRulesModal() {
+  const g = state.game;
+  if (!g) return;
+  const html = buildModeDescription(g.mode, {
+    outMode: g.outMode,
+    legsToWin: g.legsToWin,
+    isTeamMode: g.isTeamMode,
+    cricketVariant: g.cricketVariant,
+    horlogeBull: g.horlogeBull,
+    horlogeFast: g.horlogeFast,
+    koTurnOrder: g.koTurnOrder,
+    koBoostedSector: g.koBoostedSector,
+    customRule: g.customRule,
+    participantCount: g.players.length
+  });
+  openModal('📖 Règles de la partie en cours', html, [{ label: 'Compris', cls: 'btn-primary' }]);
+}
