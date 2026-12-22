@@ -185,7 +185,15 @@
 .mode-title { font-size: 18px; font-weight: 900; letter-spacing: -0.3px; line-height: 1.15; }
 .mode-title.md { font-size: 16px; }
 .mode-title.lg-sub { font-size: 17px; }
-.mode-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.mode-desc {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 .mode-card.training-card {
   border-color: rgba(34, 211, 238, 0.28);
