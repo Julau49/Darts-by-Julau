@@ -105,7 +105,7 @@ function buildObstacleDescriptor(type, holeNum) {
   };
 }
 
-export function generateMinigolfCourse(holesCount = 9, orderMode = 'ordered', obstaclesEnabled = true) {
+export function generateMinigolfCourse(holesCount = 9, orderMode = 'random', obstaclesEnabled = true) {
   const count = Number(holesCount) === 18 ? 18 : 9;
   const orderedNums = Array.from({ length: count }, (_, i) => i + 1);
   let holeNums = orderedNums;

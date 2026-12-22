@@ -226,7 +226,7 @@ export function renderCardsBoard(scroll) {
       const diffTxt = holesDone > 0 ? formatParDiff(diff) : 'E';
       const parCls = diff < 0 ? 'badge-green' : (diff > 0 ? 'badge-red' : 'badge-muted');
       if (g.minigolfScoring === 'skins') {
-        right = `<span class="badge ${parCls}">${strokes} c. (${diffTxt})</span><span class="p-score" style="color:${isAct ? 'var(--green)' : 'var(--text)'};">${p.mgSkins || 0} <span style="font-size:12px;font-weight:800;opacity:0.75;">sk.</span></span>`;
+        right = `<span class="badge ${parCls}">${strokes} c. (${diffTxt})</span><span class="p-score" style="color:${isAct ? 'var(--green)' : 'var(--text)'};">${p.mgSkins || 0} <span style="font-size:12px;font-weight:800;opacity:0.75;">pt${(p.mgSkins || 0) > 1 ? 's' : ''}</span></span>`;
       } else {
         right = `<span class="badge ${parCls}">Par ${diffTxt}</span><span class="p-score" style="color:${isAct ? 'var(--green)' : 'var(--text)'};">${strokes}</span>`;
       }
@@ -863,7 +863,7 @@ export function renderGame(scroll) {
   } else if (m === 'minigolf') {
     const holeIdx = (g.mgHoleIdx || 0) + 1;
     const totalH = g.mgCourse ? g.mgCourse.length : 9;
-    titleEl.textContent = `⛳ Mini-Golf ${g.minigolfScoring === 'skins' ? '(Skins)' : ''}`;
+    titleEl.textContent = `⛳ Mini-Golf${g.minigolfScoring === 'skins' ? ' (Trou/trou)' : ''}`;
     subEl.textContent = `Trou ${holeIdx}/${totalH} • Par ${totalH * 3}`;
   } else {
     titleEl.textContent = g.customRule.name;

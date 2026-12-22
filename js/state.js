@@ -28,7 +28,7 @@ export const state = {
     koBoostedSector: false,
     decathlonRounds: 6,
     minigolfHoles: 9,
-    minigolfOrder: 'ordered',
+    minigolfOrder: 'random',
     minigolfScoring: 'stroke',
     minigolfObstacles: true,
     isTeamMode: false,

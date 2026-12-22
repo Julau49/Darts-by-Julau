@@ -370,7 +370,7 @@ export function startGame(customEntities, customRuleOverride) {
         return;
       }
       if (s.minigolfScoring === 'skins' && s.selectedPlayers.length < 2) {
-        showToast('Match Play / Skins nécessite au moins 2 joueurs');
+        showToast('Trou par trou nécessite au moins 2 joueurs');
         return;
       }
     } else if (s.selectedPlayers.length < 2) {
@@ -401,7 +401,7 @@ export function startGame(customEntities, customRuleOverride) {
   const decathlonRounds = Math.max(5, Math.min(10, Number(s.decathlonRounds || 6)));
   const decathlonPool = m === 'decathlon' ? drawDecathlonChallengeIds(decathlonRounds) : [];
   const minigolfHoles = Number(s.minigolfHoles) === 18 ? 18 : 9;
-  const minigolfOrder = s.minigolfOrder === 'random' ? 'random' : 'ordered';
+  const minigolfOrder = 'random';
   const minigolfObstacles = s.minigolfObstacles !== false;
   const minigolfScoring = (s.minigolfScoring === 'skins' && players.length >= 2) ? 'skins' : 'stroke';
   const mgCourse = m === 'minigolf'
@@ -602,7 +602,7 @@ export function showGameRulesModal() {
     koTurnOrder: g.koTurnOrder,
     koBoostedSector: g.koBoostedSector,
     minigolfHoles: g.mgCourse ? g.mgCourse.length : 9,
-    minigolfOrder: g.mgOrder,
+    minigolfOrder: 'random',
     minigolfScoring: g.minigolfScoring,
     minigolfObstacles: g.mgObstacles,
     customRule: g.customRule,

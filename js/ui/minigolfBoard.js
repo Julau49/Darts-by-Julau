@@ -340,7 +340,7 @@ export function openMinigolfScorecard() {
 
   const html = `
     <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-      <span>${g.mgCourse.length} trous • Par ${totalParCourse} • ${isSkins ? 'Match Play / Skins' : 'Stroke Play'}</span>
+      <span>${g.mgCourse.length} trous • Par ${totalParCourse} • ${isSkins ? 'Trou par trou' : 'Total de coups'}</span>
       <span><strong style="color:var(--green);">Vert</strong> ≤2 • <strong>Neutre</strong> 3 • <strong style="color:#fca5a5;">Rouge</strong> 4+</span>
     </div>
     <div class="mg-scorecard-scroll">
@@ -351,14 +351,14 @@ export function openMinigolfScorecard() {
             ${headerHoles}
             <th>Coups</th>
             <th>Par</th>
-            ${isSkins ? '<th>Skins</th>' : ''}
+            ${isSkins ? '<th>Pts</th>' : ''}
           </tr>
           <tr class="mg-sc-par-row">
             <th class="mg-sc-player">Par 3</th>
             ${parCells}
             <td><strong>${totalParCourse}</strong></td>
             <td>E</td>
-            ${isSkins ? '<td>Pts</td>' : ''}
+            ${isSkins ? '<td>Gagnés</td>' : ''}
           </tr>
         </thead>
         <tbody>

@@ -72,7 +72,7 @@ const MG_ATOMIC_COMBOS = [];
         holes: h,
         scoring: sc,
         obstacles: ob,
-        label: `${h}T • ${sc === 'skins' ? 'Skins' : 'Stroke'} • ${ob === 'obs' ? 'Obstacles' : 'Classique'}`
+        label: `${h}T • ${sc === 'skins' ? 'Trou/trou' : 'Total coups'} • ${ob === 'obs' ? 'Obstacles' : 'Classique'}`
       });
     });
   });
@@ -148,7 +148,7 @@ function getMgFilterLabel(filter) {
   const f = filter || {};
   const parts = [];
   if (f.holes && f.holes !== 'all') parts.push(`${f.holes}T`);
-  if (f.scoring && f.scoring !== 'all') parts.push(f.scoring === 'skins' ? 'Match Play' : 'Stroke Play');
+  if (f.scoring && f.scoring !== 'all') parts.push(f.scoring === 'skins' ? 'Trou par trou' : 'Total coups');
   if (f.obstacles && f.obstacles !== 'all') parts.push(f.obstacles === 'obs' ? 'Avec obstacles' : 'Classique');
   return parts.join(' • ');
 }
@@ -244,7 +244,7 @@ const MODE_CONFIG = {
   },
   minigolf: {
     label: 'Mini-Golf',
-    desc: 'Classement Mini-Golf — écart au Par, moyenne par trou, Hole-in-One, Skins et obstacles.',
+    desc: 'Classement Mini-Golf — écart au Par, moyenne par trou, Hole-in-One, points trou par trou et obstacles.',
     sorts: [
       { key: 'wins', label: 'Victoires' },
       { key: 'winRate', label: '% V' },
@@ -688,8 +688,8 @@ function buildVariantBar(mode) {
           <div class="seg-group">
             ${[
               { k: 'all', l: 'Tous' },
-              { k: 'stroke', l: 'Stroke Play' },
-              { k: 'skins', l: 'Match Play' }
+              { k: 'stroke', l: 'Total coups' },
+              { k: 'skins', l: 'Trou par trou' }
             ].map((o) => `<button type="button" class="seg-btn ${f.scoring === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="scoring" data-v="${o.k}">${o.l}</button>`).join('')}
           </div>
         </div>
@@ -1194,7 +1194,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--purple);">${ms.mgHios} (${mgHioPct}%)</div><div class="stats-kpi-lbl">Hole-in-One</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--green);">${mgUnderParPct}%</div><div class="stats-kpi-lbl">Sous le Par (≤2)</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#fca5a5;">${mgMissPct}%</div><div class="stats-kpi-lbl">Taux de ratés (5+)</div></div>
-        ${showSkins ? `<div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${ms.mgSkins} pts${ms.mgBestSkinPot > 1 ? ` (max ${ms.mgBestSkinPot})` : ''}</div><div class="stats-kpi-lbl">Skins gagnés</div></div>` : ''}
+        ${showSkins ? `<div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${ms.mgSkins} pts${ms.mgBestSkinPot > 1 ? ` (max ${ms.mgBestSkinPot})` : ''}</div><div class="stats-kpi-lbl">Points (Trou/trou)</div></div>` : ''}
         ${showObs ? `<div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#7dd3fc;">💧 ${ms.mgWaterCount}</div><div class="stats-kpi-lbl">Pénalités eau</div></div>` : ''}
         ${showObs ? `<div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#fde68a;">🌟 ${ms.mgRampHits}</div><div class="stats-kpi-lbl">Rampes réussies</div></div>` : ''}
       </div>

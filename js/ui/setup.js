@@ -38,7 +38,7 @@ export function openSetup(mode, customRuleId, preserveCustomOpts) {
   } else if (mode === 'minigolf') {
     if (s.vsBot && s.selectedPlayers.length > 1) s.selectedPlayers = s.selectedPlayers.slice(0, 1);
     if (![9, 18].includes(Number(s.minigolfHoles))) s.minigolfHoles = 9;
-    if (s.minigolfOrder !== 'ordered' && s.minigolfOrder !== 'random') s.minigolfOrder = 'ordered';
+    s.minigolfOrder = 'random';
     if (s.minigolfScoring !== 'stroke' && s.minigolfScoring !== 'skins') s.minigolfScoring = 'stroke';
     if (s.minigolfObstacles === undefined) s.minigolfObstacles = true;
   }
@@ -102,7 +102,7 @@ export function renderSetupRulesDesc() {
     koBoostedSector: s.koBoostedSector,
     decathlonRounds: s.decathlonRounds || 6,
     minigolfHoles: s.minigolfHoles || 9,
-    minigolfOrder: s.minigolfOrder || 'ordered',
+    minigolfOrder: 'random',
     minigolfScoring: s.minigolfScoring || 'stroke',
     minigolfObstacles: s.minigolfObstacles !== false,
     customRule,
@@ -237,8 +237,7 @@ export function renderSetupOptions() {
   } else if (m === 'minigolf') {
     const holes = Number(s.minigolfHoles) === 18 ? 18 : 9;
     s.minigolfHoles = holes;
-    const order = s.minigolfOrder === 'random' ? 'random' : 'ordered';
-    s.minigolfOrder = order;
+    s.minigolfOrder = 'random';
     const pCount = s.selectedPlayers.length + (s.vsBot ? 1 : 0);
     const skinsAllowed = pCount >= 2;
     if (!skinsAllowed && s.minigolfScoring === 'skins') s.minigolfScoring = 'stroke';
@@ -248,29 +247,22 @@ export function renderSetupOptions() {
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
         <div style="font-size:16px;font-weight:900;">⛳ Mini-Golf</div>
-        <span class="badge badge-green" style="font-size:10px;">⛳ 1 à 8 joueurs • Par 3</span>
+        <span class="badge badge-green" style="font-size:10px;">⛳ 1 à 8 j. • Trous aléatoires</span>
       </div>
       <div class="field-group">
-        <div class="field-label">Nombre de trous</div>
+        <div class="field-label">Nombre de trous (tirés au sort de 1 à 20)</div>
         <div class="seg-group">
           <button type="button" class="seg-btn ${holes === 9 ? 'active' : ''}" data-action="setup-opt" data-k="minigolfHoles" data-v="9" data-type="number">9 trous</button>
           <button type="button" class="seg-btn ${holes === 18 ? 'active' : ''}" data-action="setup-opt" data-k="minigolfHoles" data-v="18" data-type="number">18 trous</button>
         </div>
       </div>
       <div class="field-group">
-        <div class="field-label">Ordre des trous</div>
+        <div class="field-label">Calcul du score</div>
         <div class="seg-group">
-          <button type="button" class="seg-btn ${order === 'ordered' ? 'active' : ''}" data-action="setup-opt" data-k="minigolfOrder" data-v="ordered">Dans l'ordre (1→${holes})</button>
-          <button type="button" class="seg-btn ${order === 'random' ? 'active' : ''}" data-action="setup-opt" data-k="minigolfOrder" data-v="random">Aléatoire (1–20)</button>
+          <button type="button" class="seg-btn ${scoring === 'stroke' ? 'active' : ''}" data-action="setup-opt" data-k="minigolfScoring" data-v="stroke">Total de coups</button>
+          <button type="button" class="seg-btn ${scoring === 'skins' ? 'active' : ''} ${!skinsAllowed ? 'is-disabled' : ''}" ${!skinsAllowed ? 'disabled' : ''} data-action="setup-opt" data-k="minigolfScoring" data-v="skins">Trou par trou</button>
         </div>
-      </div>
-      <div class="field-group">
-        <div class="field-label">Mode de scoring</div>
-        <div class="seg-group">
-          <button type="button" class="seg-btn ${scoring === 'stroke' ? 'active' : ''}" data-action="setup-opt" data-k="minigolfScoring" data-v="stroke">Stroke Play</button>
-          <button type="button" class="seg-btn ${scoring === 'skins' ? 'active' : ''} ${!skinsAllowed ? 'is-disabled' : ''}" ${!skinsAllowed ? 'disabled' : ''} data-action="setup-opt" data-k="minigolfScoring" data-v="skins">Match Play / Skins</button>
-        </div>
-        ${!skinsAllowed ? '<div class="warn-note">⚠️ <strong>Match Play / Skins</strong> nécessite au moins 2 joueurs (en solo, seul <strong>Stroke Play</strong> est disponible).</div>' : ''}
+        ${!skinsAllowed ? '<div class="warn-note">⚠️ Le mode <strong>Trou par trou</strong> nécessite au moins 2 joueurs (en solo, seul <strong>Total de coups</strong> est disponible).</div>' : ''}
       </div>
       <div class="field-group" style="margin-bottom:0;">
         <div class="toggle-row" data-action="setup-opt" data-k="minigolfObstacles" data-v="${!obsOn}" data-type="bool">

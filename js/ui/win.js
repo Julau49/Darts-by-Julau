@@ -76,7 +76,7 @@ export function renderWinView(ranking) {
       else if (g.mode === 'decathlon') modeTxt = `Champion Party (${g.legsToWin} manches)`;
       else if (g.mode === 'minigolf') {
         const holes = g.mgCourse ? g.mgCourse.length : 9;
-        const scTxt = g.minigolfScoring === 'skins' ? 'Match Play / Skins' : 'Stroke Play';
+        const scTxt = g.minigolfScoring === 'skins' ? 'Trou par trou' : 'Total de coups';
         modeTxt = `Mini-Golf ${holes} trous • ${scTxt}`;
       }
       subEl.textContent = isBotMatch ? `${modeTxt} • Comptabilisé dans (VS BOT)` : modeTxt;
@@ -124,7 +124,7 @@ export function renderWinView(ranking) {
             const holes = p.mgHoles || [];
             const bestH = holes.length > 0 ? holes.reduce((mn, h) => (!mn || h.total < mn.total ? h : mn), null) : null;
             const isSkins = g.minigolfScoring === 'skins';
-            const skinsBadge = isSkins ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-purple'}">🏅 ${p.mgSkins || 0} skin${(p.mgSkins || 0) > 1 ? 's' : ''}</span>` : '';
+            const skinsBadge = isSkins ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-purple'}">🏅 ${p.mgSkins || 0} pt${(p.mgSkins || 0) > 1 ? 's' : ''} (trous)</span>` : '';
             const strokeBadge = `<span class="badge ${!isSkins && i === 0 ? 'badge-green' : 'badge-muted'}">${strokes} coups (${diffTxt})</span>`;
             const hioBadge = (p.mgHios || 0) > 0 ? `<span class="badge badge-amber">🕳️ ${p.mgHios} Hole-in-One</span>` : '';
             const birdieBadge = `<span class="badge badge-blue">🐦 ${p.mgBirdies || 0} sous Par</span>`;
