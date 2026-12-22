@@ -244,19 +244,22 @@ export function openMinigolfSvgModal() {
   if (legendEl) {
     const items = [];
     if (obs && obs.type === 'tunnel') {
-      items.push('<span class="badge badge-green">🟢 Triple (2) &amp; Petit Simple (3)</span>');
-      items.push('<span class="badge badge-red">⛔ Double &amp; G.Simple bloqués (5)</span>');
+      items.push('<span class="badge badge-green">🟢 Valides : Triple (2) &amp; Petit Simple (3)</span>');
+      items.push('<span class="badge badge-red">⛔ Bloqués : Double &amp; G.Simple (5)</span>');
     } else {
-      items.push(`<span class="badge badge-green">🟢 Secteur ${hole.targetNum}</span>`);
+      items.push(`<span class="badge badge-green">🟢 À viser : secteur ${hole.targetNum}</span>`);
     }
     if (obs && obs.type === 'water') {
-      items.push(`<span class="badge badge-blue">🔵 Eau : ${obs.waterSectors.join(' &amp; ')} (+1)</span>`);
+      items.push(`<span class="badge badge-blue">🔵 Zones d'eau : ${obs.waterSectors.join(' &amp; ')} (+1 coup)</span>`);
     }
     if (obs && obs.type === 'ramp') {
-      items.push('<span class="badge badge-amber">🟡 Bulle = 1 coup</span>');
+      items.push('<span class="badge badge-amber">🟡 Bulle (25/50) = 1 coup</span>');
     }
     if (obs && obs.type === 'wind') {
-      items.push(`<span class="badge badge-muted">⚪ Origine : ${hole.holeNum}</span>`);
+      items.push(`<span class="badge badge-muted">⚪ Trou d'origine : ${hole.holeNum}</span>`);
+    }
+    if (obs && obs.type === 'sand') {
+      items.push('<span class="badge badge-amber">🏖️ 3 fléchettes obligatoires</span>');
     }
     legendEl.innerHTML = items.join('');
   }

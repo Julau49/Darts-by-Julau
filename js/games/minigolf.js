@@ -73,19 +73,19 @@ function buildObstacleDescriptor(type, holeNum) {
     return {
       ...meta,
       waterSectors: [left, right],
-      shortDesc: `Eau sur ${left} et ${right} : Raté (5) + 1 pénalité par flèche.`
+      shortDesc: `Zones d'eau (${left} et ${right}) : toucher l'eau compte raté et ajoute +1 coup de pénalité.`
     };
   }
   if (type === 'ramp') {
     return {
       ...meta,
-      shortDesc: 'Bulle (25/50) = raccourci Hole-in-One (1 coup) !'
+      shortDesc: 'Raccourci actif : toucher la Bulle (25 ou 50) valide directement 1 coup !'
     };
   }
   if (type === 'tunnel') {
     return {
       ...meta,
-      shortDesc: 'Seuls Triple (2) et Petit Simple (3) comptent : Double & G.Simple = 5.'
+      shortDesc: 'Passage étroit : seuls le Triple (2) et le Petit Simple (3) sont valides (sinon raté = 5).'
     };
   }
   if (type === 'wind') {
@@ -96,12 +96,12 @@ function buildObstacleDescriptor(type, holeNum) {
       ...meta,
       windDir,
       shiftedTarget: shifted,
-      shortDesc: `Vent ${arrow} — Trou ${holeNum} décalé → Visez le ${shifted}`
+      shortDesc: `Vent ${arrow} : cible décalée du ${holeNum} vers le ${shifted} (visez le ${shifted}).`
     };
   }
   return {
     ...meta,
-    shortDesc: 'Sable : 3 fléchettes obligatoires, seule la 3e détermine le score.'
+    shortDesc: 'Bunker de sable : 3 fléchettes obligatoires, seule la 3e fléchette compte.'
   };
 }
 
