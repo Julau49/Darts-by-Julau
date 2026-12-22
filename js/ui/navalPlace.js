@@ -165,5 +165,4 @@ export function navalConfirmFleet(onStartPlay) {
   renderGame(true);
   if (onStartPlay) onStartPlay();
   playSound('win');
-  showToast('⚓ Flottes en place ! Feu à volonté !');
 }

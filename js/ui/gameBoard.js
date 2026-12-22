@@ -102,10 +102,15 @@ export function renderCardsBoard(scroll) {
       const dartCount = m === 'custom' ? g.customRule.dartsPerRound : 3;
       for (let i = 0; i < dartCount; i++) {
         const d = p.roundDarts[i];
-        const cls = d ? (d.isMalus ? 'malus' : (d.isBoosted ? 'boosted' : (d.isBull ? 'bull' : (isAct ? 'live' : 'filled')))) : '';
-        pills += d
-          ? `<span class="dart-pill ${cls}">${esc(d.label)}</span>`
-          : '<span class="dart-pill">•</span>';
+        if (d && d.isMalus) {
+          const cleanLbl = d.label.replace(/^💀\s*/, '');
+          pills += `<span class="dart-pill malus"><span class="malus-ico">💀</span><span class="malus-lbl">${esc(cleanLbl)}</span></span>`;
+        } else {
+          const cls = d ? (d.isBoosted ? 'boosted' : (d.isBull ? 'bull' : (isAct ? 'live' : 'filled'))) : '';
+          pills += d
+            ? `<span class="dart-pill ${cls}">${esc(d.label)}</span>`
+            : '<span class="dart-pill">•</span>';
+        }
       }
     } else if (m === 'naval') {
       const d = p.lastVisit[0];
@@ -164,7 +169,7 @@ export function renderCardsBoard(scroll) {
       const ships = Array.isArray(p.ships) ? p.ships : [];
       const alive = ships.filter((s) => s.hp > 0).length;
       const aliveColor = alive <= 1 ? '#fca5a5' : (isAct ? 'var(--cyan)' : 'var(--text)');
-      right = `<span class="badge badge-muted">Flotte ${alive}/3</span><span class="p-score" style="color:${aliveColor};">${alive}⚓</span>`;
+      right = `<span class="p-score" style="color:${aliveColor};">${alive}<span style="font-size:12px;font-weight:800;opacity:0.75;">/3 ⚓</span></span>`;
 
       const shipsHtml = `<div class="naval-ships-row">${ships.map((s) => {
         const isSunk = s.hp <= 0;
@@ -693,7 +698,7 @@ function renderKoArenaUI(g) {
 
   let subHtml = '';
   if (hits.length <= 1) {
-    subHtml = `<div class="ko-arena-sub"><strong>${esc(ev.attackerName)}</strong> frappe <strong>${esc(ev.victimName)}</strong> (${ev.attackerScore} vs ${ev.victimScore})</div>`;
+    subHtml = `<div class="ko-arena-sub"><strong>${esc(ev.attackerName)}</strong> frappe <strong>${esc(ev.victimName)}</strong> <span style="white-space:nowrap;">(${ev.attackerScore} vs ${ev.victimScore})</span></div>`;
   } else {
     const pills = hits.map((h) => `<span class="ko-hit-pill ${h.isCrit || h.ko ? 'is-crit' : ''}">${esc(h.name)} -${h.dmg} PV${h.ko ? ' 💀' : ''}</span>`).join('');
     subHtml = `<div class="ko-arena-sub"><strong>${esc(ev.attackerName)}</strong> mène (${ev.leaderScore} pts)</div><div class="ko-hits-pills">${pills}</div>`;

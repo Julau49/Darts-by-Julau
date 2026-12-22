@@ -240,7 +240,6 @@ export function applyCustomDart(game, val, mult, hooks) {
         };
         game.activeIdx = others[0];
         hooks.playSound('bull');
-        hooks.showToast(`🎯 Bulle de ${p.name} ! ${game.players[others[0]].name} doit répondre (25 ou 50) !`);
       }
       return;
     }
@@ -248,10 +247,8 @@ export function applyCustomDart(game, val, mult, hooks) {
 
   if (isMalus) {
     hooks.playSound('bust');
-    hooks.showToast(`💀 MALUS ! Secteur ${bs.malusNum} touché : 0 pt sur cette fléchette !`);
   } else if (isBoosted) {
     hooks.playSound('ton');
-    hooks.showToast(`⚡ BONUS ! Secteur ${bs.num} ×${bs.mult} : +${pts} pts !`);
   } else {
     hooks.playSound(isBull ? 'bull' : (mult > 1 ? 'multi' : 'dart'));
   }

@@ -74,6 +74,12 @@ export function renderSetupRulesDesc() {
   const el = document.getElementById('setup-rules-desc');
   if (!el) return;
   const s = state.setup;
+  if (s.mode === 'naval') {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.remove('hidden');
   const isTeam = (s.mode === '501' || s.mode === '301') && s.isTeamMode;
   const customRule = s.mode === 'custom' ? getSetupCustomRule() : null;
 
@@ -153,10 +159,7 @@ export function renderSetupOptions() {
     `;
   } else if (m === 'naval') {
     box.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-        <div style="font-size:16px;font-weight:900;">⚓ Bataille navale</div>
-        <span class="badge" style="font-size:10px;background:rgba(6,182,212,0.16);color:#67e8f9;border:1px solid rgba(6,182,212,0.35);">⚓ 2 joueurs max</span>
-      </div>
+      <div style="font-size:16px;font-weight:900;margin-bottom:10px;">⚓ Bataille navale</div>
       <div style="font-size:12.5px;color:#cbd5e1;line-height:1.5;display:flex;flex-direction:column;gap:6px;">
         <div>🔒 Chaque joueur place secrètement <b>3 bateaux</b> (3 PV chacun) sur les secteurs <b>1 à 20</b> avant le début du duel.</div>
         <div>🎯 <b>Ordre imposé :</b> 1 fléchette par 1 fléchette alternée.</div>

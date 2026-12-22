@@ -441,6 +441,21 @@
     grid-template-columns: repeat(2, 1fr);
   }
 
+  #view-training-summary .scroll-area.centered:not(.no-svg) {
+    padding-top: 6px;
+    padding-bottom: 10px;
+    row-gap: 4px;
+  }
+
+  #view-training-summary .scroll-area.centered:not(.no-svg) #tr-sum-title {
+    font-size: 18px !important;
+    margin: 2px 0 !important;
+  }
+
+  #view-training-summary .scroll-area.centered:not(.no-svg) .tr-sum-svg-wrap {
+    max-width: min(200px, 46dvh);
+  }
+
   #view-win .scroll-area.centered {
     max-width: 720px;
     margin: 0 auto;

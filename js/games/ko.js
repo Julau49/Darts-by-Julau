@@ -164,10 +164,8 @@ export function applyKoDart(game, val, mult, hooks) {
 
   if (isMalus) {
     hooks.playSound('bust');
-    hooks.showToast(`💀 MALUS ! Secteur ${bs.malusNum} touché : 0 pt sur cette fléchette !`);
   } else if (isBoosted) {
     hooks.playSound('ton');
-    hooks.showToast(`⚡ BONUS ! Secteur ${bs.num} ×${bs.mult} : +${pts} pts !`);
   } else {
     hooks.playSound(isBull ? 'bull' : (mult > 1 ? 'multi' : 'dart'));
   }

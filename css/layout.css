@@ -79,7 +79,7 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
   flex: 1;
 }
@@ -117,7 +117,7 @@
 }
 
 .brand-title {
-  font-size: 18px;
+  font-size: clamp(16px, 4.2vw, 18px);
   font-weight: 900;
   letter-spacing: -0.3px;
   line-height: 1.15;
@@ -179,6 +179,18 @@
 
   #view-game .header-actions {
     gap: 4px;
+  }
+}
+
+@media (max-width: 410px) {
+  .logo-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .brand {
+    gap: 8px;
   }
 }
 

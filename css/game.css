@@ -109,6 +109,13 @@
   border-color: var(--red-bd);
   color: #fca5a5;
   background: var(--red-bg);
+}
+
+.dart-pill.malus .malus-ico {
+  margin-right: 1px;
+}
+
+.dart-pill.malus .malus-lbl {
   text-decoration: line-through;
 }
 
@@ -293,6 +300,24 @@
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(17, 22, 34, 0.96) 52%, rgba(239, 68, 68, 0.18) 100%);
   border-color: rgba(251, 191, 36, 0.45);
   padding: 8px 10px;
+}
+
+.boost-card.has-malus .boost-values {
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.boost-card.has-malus .boost-pills {
+  gap: 4px;
+}
+
+.boost-card.has-malus .boost-pill {
+  min-width: 40px;
+  padding: 4px 7px;
+}
+
+.boost-card.has-malus .boost-pill-val {
+  font-size: 17px;
 }
 
 .bonus-malus-split {

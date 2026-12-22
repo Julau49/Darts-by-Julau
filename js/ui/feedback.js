@@ -16,6 +16,13 @@ export function esc(str) {
 export function showToast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
+  const activeHdr = document.querySelector('.view:not(.hidden) .header');
+  if (activeHdr) {
+    const rect = activeHdr.getBoundingClientRect();
+    el.style.top = rect.height > 0 ? `${Math.round(rect.bottom) + 8}px` : '';
+  } else {
+    el.style.top = '';
+  }
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
