@@ -66,6 +66,18 @@ export function buildModeDescription(mode, cfg) {
   if (mode === 'naval') {
     return 'Placement secret de <strong>3 bateaux</strong> (3 PV chacun) sur les secteurs <strong>1 à 20</strong>. Tir en <strong>1 par 1 alterné</strong> : Simple <strong>-1 PV</strong>, Double <strong>-2 PV</strong>, Triple <strong>-3 PV (Coulé direct)</strong>. Toute <strong>Bulle (25 ou 50)</strong> révèle un <strong>indice radar</strong> sur l\'arc d\'un bateau adverse.';
   }
+  if (mode === 'minigolf') {
+    const holes = Number(c.minigolfHoles || 9);
+    const ordTxt = c.minigolfOrder === 'random' ? 'numéros aléatoires sans doublon' : `dans l'ordre (1 à ${holes})`;
+    const isSkins = c.minigolfScoring === 'skins' && (c.participantCount || 1) >= 2;
+    const scoreTxt = isSkins
+      ? '<strong>Match Play / Skins</strong> (meilleur score du trou = 1 pt, égalité reportée au trou suivant)'
+      : '<strong>Stroke Play</strong> (total le plus bas gagne)';
+    const obsTxt = c.minigolfObstacles !== false
+      ? '<strong>Obstacles activés</strong> (Eau, Rampe, Tunnel, Vent, Sable sur ~35 % des trous).'
+      : '<strong>Golf classique</strong> sans obstacles.';
+    return `Parcours de <strong>${holes} trous</strong> (${ordTxt}, Par 3 par trou) en ${scoreTxt}. Barème : Double <strong>1</strong>, Triple <strong>2</strong>, Petit Simple <strong>3</strong>, Grand Simple <strong>4</strong>, Raté <strong>5</strong>. Seule la <strong>dernière fléchette</strong> (max 3) compte : validez quand vous voulez ! ${obsTxt}`;
+  }
   if (mode === 'custom' && c.customRule) {
     return describeCustomRule(c.customRule);
   }
@@ -94,6 +106,10 @@ export function syncSetupFromGame() {
     koMaxHp: g.koMaxHp || 100,
     koBoostedSector: !!g.koBoostedSector,
     decathlonRounds: g.mode === 'decathlon' ? (g.legsToWin || 6) : state.setup.decathlonRounds,
+    minigolfHoles: g.mode === 'minigolf' ? (g.mgCourse ? g.mgCourse.length : 9) : state.setup.minigolfHoles,
+    minigolfOrder: g.mode === 'minigolf' ? (g.mgOrder || 'ordered') : state.setup.minigolfOrder,
+    minigolfScoring: g.mode === 'minigolf' ? (g.minigolfScoring || 'stroke') : state.setup.minigolfScoring,
+    minigolfObstacles: g.mode === 'minigolf' ? (g.mgObstacles !== false) : state.setup.minigolfObstacles,
     vsBot: !!botPlayer,
     botDifficulty: (botPlayer && botPlayer.botDifficulty) ? botPlayer.botDifficulty : state.setup.botDifficulty
   });

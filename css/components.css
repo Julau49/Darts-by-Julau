@@ -231,6 +231,11 @@
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, var(--surface) 60%, rgba(245, 158, 11, 0.10) 100%);
 }
 
+.mode-card.minigolf-card {
+  border-color: rgba(16, 185, 129, 0.44);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, var(--surface) 62%, rgba(56, 189, 248, 0.10) 100%);
+}
+
 /* BADGES */
 .badge {
   display: inline-flex;

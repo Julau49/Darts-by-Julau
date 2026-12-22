@@ -8,6 +8,8 @@ import { rankBadge } from '../games/entities.js';
 import { getCustomMatchTarget, getCustomCardInsight } from '../games/custom/engine.js';
 import { getKoCardInsight } from '../games/ko.js';
 import { getDecathlonChallengeById, getDecathlonPlayerStatus } from '../games/decathlon.js';
+import { formatParDiff } from '../games/minigolf.js';
+import { renderMinigolfArena, renderMinigolfKeypad } from './minigolfBoard.js';
 import { esc, openModal } from './feedback.js';
 
 let lastAnimatedKoEventId = null;
@@ -116,6 +118,24 @@ export function renderCardsBoard(scroll) {
       const d = p.lastVisit[0];
       const cls = d ? (d.isBull ? 'bull' : 'filled') : '';
       pills = d ? `<span class="dart-pill ${cls}">${esc(d.label)}</span>` : '<span class="dart-pill">•</span>';
+    } else if (m === 'minigolf') {
+      const doneHole = Array.isArray(p.mgHoles) ? p.mgHoles[g.mgHoleIdx] : null;
+      const src = doneHole ? (doneHole.darts || []) : (p.mgCurrentDarts || []);
+      if (doneHole) {
+        pills += `<span class="badge ${doneHole.total <= 2 ? 'badge-green' : (doneHole.total >= 4 ? 'badge-red' : 'badge-muted')}" style="font-size:10px;padding:2px 6px;">✓ ${doneHole.total}</span>`;
+      }
+      for (let i = 0; i < 3; i++) {
+        const d = src[i];
+        if (!d) {
+          pills += '<span class="dart-pill">•</span>';
+        } else {
+          let cls = 'filled';
+          if (d.isRampHit || d.baseScore === 1) cls = 'boosted';
+          else if (d.isWater || d.isTunnelMiss || d.baseScore >= 5) cls = 'badge-red';
+          else if (d.baseScore === 2) cls = 'live';
+          pills += `<span class="dart-pill ${cls === 'badge-red' ? 'mg-bad' : cls}">${esc(d.label)}</span>`;
+        }
+      }
     } else {
       const live = isAct && p.turnDarts.length > 0;
       const src = live ? p.turnDarts : p.lastVisit;
@@ -198,6 +218,29 @@ export function renderCardsBoard(scroll) {
         const det = p.roundDarts.length > 0 && status.detailTxt ? ` • ${status.detailTxt}` : '';
         extra = `<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="party-live-pill ${pillCls}">${esc(txt)}${esc(det)}</span></div>`;
       }
+    } else if (m === 'minigolf') {
+      const strokes = p.mgTotalStrokes || 0;
+      const holesDone = (p.mgHoles || []).length;
+      const parDone = holesDone * 3;
+      const diff = strokes - parDone;
+      const diffTxt = holesDone > 0 ? formatParDiff(diff) : 'E';
+      const parCls = diff < 0 ? 'badge-green' : (diff > 0 ? 'badge-red' : 'badge-muted');
+      if (g.minigolfScoring === 'skins') {
+        right = `<span class="badge ${parCls}">${strokes} c. (${diffTxt})</span><span class="p-score" style="color:${isAct ? 'var(--green)' : 'var(--text)'};">${p.mgSkins || 0} <span style="font-size:12px;font-weight:800;opacity:0.75;">sk.</span></span>`;
+      } else {
+        right = `<span class="badge ${parCls}">Par ${diffTxt}</span><span class="p-score" style="color:${isAct ? 'var(--green)' : 'var(--text)'};">${strokes}</span>`;
+      }
+      const pen = p.mgWaterPenalties || 0;
+      const lastH = holesDone > 0 ? p.mgHoles[holesDone - 1] : null;
+      const subParts = [];
+      if (pen > 0) subParts.push(`<span class="badge badge-blue" style="font-size:10px;">💧 +${pen} pénalité</span>`);
+      if ((p.mgHios || 0) > 0) subParts.push(`<span class="badge badge-amber" style="font-size:10px;">🕳️ ${p.mgHios} HIO</span>`);
+      if (subParts.length === 0 && lastH) {
+        subParts.push(`<span style="font-size:10.5px;color:var(--muted);font-weight:700;">T${lastH.holeNumber} : ${lastH.total} coup${lastH.total > 1 ? 's' : ''}</span>`);
+      }
+      if (subParts.length > 0) {
+        extra = `<div style="margin-top:5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${subParts.join('')}</div>`;
+      }
     } else {
       const r = g.customRule;
       const neededLegs = getCustomMatchTarget(g);
@@ -233,7 +276,7 @@ export function renderCardsBoard(scroll) {
         ${extra}
         <div class="p-stats-row">
           <div class="darts-strip">${pills}</div>
-          <span class="avg-badge">${m === 'horloge' ? `${p.totalDarts} fl.` : (m === 'naval' ? `${p.navalHits || 0}/${p.navalShots || 0} touches` : `Moy. ${avg}`)}</span>
+          <span class="avg-badge">${m === 'horloge' ? `${p.totalDarts} fl.` : (m === 'naval' ? `${p.navalHits || 0}/${p.navalShots || 0} touches` : (m === 'minigolf' ? ((p.mgHoles || []).length > 0 ? `${(p.mgTotalStrokes / p.mgHoles.length).toFixed(1)}/trou` : 'Par 3') : `Moy. ${avg}`))}</span>
         </div>
       </div>
     `;
@@ -817,6 +860,11 @@ export function renderGame(scroll) {
   } else if (m === 'decathlon') {
     titleEl.textContent = '🎪 Party';
     subEl.textContent = `M.${g.legNumber}/${g.legsToWin} • ${g.players.length} j.`;
+  } else if (m === 'minigolf') {
+    const holeIdx = (g.mgHoleIdx || 0) + 1;
+    const totalH = g.mgCourse ? g.mgCourse.length : 9;
+    titleEl.textContent = `⛳ Mini-Golf ${g.minigolfScoring === 'skins' ? '(Skins)' : ''}`;
+    subEl.textContent = `Trou ${holeIdx}/${totalH} • Par ${totalH * 3}`;
   } else {
     titleEl.textContent = g.customRule.name;
     subEl.textContent = `M.${g.legNumber} • 1er à ${g.customRule.targetWins}${g.customRule.twoAhead ? ' (éc.2)' : ''}`;
@@ -842,12 +890,15 @@ export function renderGame(scroll) {
   const kpStd = document.getElementById('keypad-standard');
   const kpCk = document.getElementById('keypad-cricket');
   const kpHor = document.getElementById('keypad-horloge');
-  kpStd.classList.toggle('hidden', m === 'cricket' || m === 'horloge');
+  const kpMg = document.getElementById('keypad-minigolf');
+  kpStd.classList.toggle('hidden', m === 'cricket' || m === 'horloge' || m === 'minigolf');
   kpCk.classList.toggle('hidden', m !== 'cricket');
   kpHor.classList.toggle('hidden', m !== 'horloge');
+  if (kpMg) kpMg.classList.toggle('hidden', m !== 'minigolf');
   kpStd.classList.toggle('is-locked', botActive);
   kpCk.classList.toggle('is-locked', botActive);
   kpHor.classList.toggle('is-locked', botActive);
+  if (kpMg) kpMg.classList.toggle('is-locked', botActive);
 
   if (m === 'cricket') {
     renderCricketBoard(scroll);
@@ -855,6 +906,8 @@ export function renderGame(scroll) {
     renderCardsBoard(scroll);
     if (m === 'horloge') renderHorlogeKeypad();
   }
+  renderMinigolfArena(g);
+  renderMinigolfKeypad(g);
   renderKoArenaUI(g);
   renderNavalArenaUI(g);
   renderDecathlonArenaUI(g);

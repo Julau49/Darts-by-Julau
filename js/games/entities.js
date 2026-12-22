@@ -40,7 +40,19 @@ export function makeEntity(name, members, startScore, isBot, botDifficulty) {
     navalHits: 0,
     navalDmg: 0,
     navalOneShots: 0,
-    perfectRounds: 0
+    perfectRounds: 0,
+    mgHoles: [],
+    mgCurrentDarts: [],
+    mgWaterPenalties: 0,
+    mgTotalStrokes: 0,
+    mgTotalPar: 0,
+    mgHios: 0,
+    mgBirdies: 0,
+    mgMisses: 0,
+    mgSkins: 0,
+    mgBestSkinPot: 0,
+    mgWaterCount: 0,
+    mgRampHits: 0
   };
 }
 
@@ -90,6 +102,18 @@ export function computeRanking(game) {
           || (b.p.legs - a.p.legs)
           || ((b.p.perfectRounds || 0) - (a.p.perfectRounds || 0))
           || (b.p.totalPoints - a.p.totalPoints);
+      }
+      if (game.mode === 'minigolf') {
+        if (game.minigolfScoring === 'skins') {
+          return (b.p.score - a.p.score)
+            || ((a.p.mgTotalStrokes || 0) - (b.p.mgTotalStrokes || 0))
+            || ((b.p.mgHios || 0) - (a.p.mgHios || 0))
+            || ((b.p.mgBirdies || 0) - (a.p.mgBirdies || 0));
+        }
+        return ((a.p.mgTotalStrokes || 0) - (b.p.mgTotalStrokes || 0))
+          || ((b.p.mgHios || 0) - (a.p.mgHios || 0))
+          || ((b.p.mgBirdies || 0) - (a.p.mgBirdies || 0))
+          || (a.p.totalDarts - b.p.totalDarts);
       }
       return b.p.legs - a.p.legs;
     });

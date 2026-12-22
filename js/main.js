@@ -5,7 +5,7 @@ import { state } from './state.js';
 import { initPlayers, updateHomePlayersCount } from './storage.js';
 import { initSound, toggleSound, playSound } from './audio.js';
 import { initSW, initWakeLock, toggleWakeLock } from './pwa.js';
-import { initStats, renderStatsView, setStatsMode, setStatsVariant, setStatsScope, setStatsBotDiff, setStatsSort, confirmResetStats, bindStatsEvents } from './stats.js';
+import { initStats, renderStatsView, setStatsMode, setStatsVariant, setStatsMgFilter, setStatsScope, setStatsBotDiff, setStatsSort, confirmResetStats, bindStatsEvents } from './stats.js';
 import { ensureRulesSeeded } from './games/custom/schema.js';
 import {
   startGame,
@@ -15,6 +15,8 @@ import {
   inputDart,
   inputCricket,
   inputHorloge,
+  inputMinigolfShot,
+  validateMinigolfTurn,
   clearBotTimer,
   confirmExitGame,
   showGameRulesModal,
@@ -31,6 +33,11 @@ import {
   navalConfirmFleet
 } from './ui/navalPlace.js';
 import { openNavalMissHistory } from './ui/gameBoard.js';
+import {
+  openMinigolfSvgModal,
+  closeMinigolfSvgModal,
+  openMinigolfScorecard
+} from './ui/minigolfBoard.js';
 import { openLogoZoom, closeLogoZoom, replayLogoZoom } from './ui/logoAnim.js';
 import { registerViewHandler, showView } from './ui/navigation.js';
 import {
@@ -184,6 +191,21 @@ function bindGlobalActions() {
       case 'input-horloge':
         inputHorloge(Number(el.dataset.steps));
         break;
+      case 'mg-shot':
+        inputMinigolfShot(el.dataset.shot, false);
+        break;
+      case 'mg-validate':
+        validateMinigolfTurn(false);
+        break;
+      case 'mg-open-svg':
+        openMinigolfSvgModal();
+        break;
+      case 'close-minigolf-svg':
+        closeMinigolfSvgModal();
+        break;
+      case 'mg-open-scorecard':
+        openMinigolfScorecard();
+        break;
 
       // Fin de match
       case 'rematch':
@@ -199,6 +221,9 @@ function bindGlobalActions() {
         break;
       case 'stats-variant':
         setStatsVariant(el.dataset.variant);
+        break;
+      case 'stats-mg-filter':
+        setStatsMgFilter(el.dataset.k, el.dataset.v);
         break;
       case 'stats-scope':
         setStatsScope(el.dataset.scope);

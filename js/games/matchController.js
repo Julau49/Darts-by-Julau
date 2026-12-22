@@ -16,6 +16,12 @@ import { applyCustomDart, rollBoostedSector } from './custom/engine.js';
 import { applyKoDart } from './ko.js';
 import { applyNavalDart, generateRandomShips } from './naval.js';
 import { applyDecathlonDart, drawDecathlonChallengeIds } from './decathlon.js';
+import {
+  generateMinigolfCourse,
+  applyMinigolfShot,
+  finalizeMinigolfHole,
+  canValidateMinigolfNow
+} from './minigolf.js';
 import { openModal, showToast } from '../ui/feedback.js';
 import { showView, buildModeDescription, syncSetupFromGame } from '../ui/navigation.js';
 import { openSetup } from '../ui/setup.js';
@@ -61,6 +67,10 @@ export function pushHistory() {
     decathlonChallengeId: g.decathlonChallengeId || null,
     decathlonPool: g.decathlonPool || null,
     lastDecathlonEvent: g.lastDecathlonEvent || null,
+    mgHoleIdx: g.mgHoleIdx ?? 0,
+    mgPot: g.mgPot ?? 1,
+    mgHoleResults: g.mgHoleResults || null,
+    mgLastHoleEvent: g.mgLastHoleEvent || null,
     finishedOrder: g.finishedOrder,
     indivStats: g.indivStats,
     players: g.players
@@ -247,6 +257,26 @@ export function inputHorloge(steps, fromBot) {
   }
 }
 
+export function inputMinigolfShot(shotType, fromBot) {
+  const g = state.game;
+  if (!g || g.mode !== 'minigolf' || g.statsRecorded || (!fromBot && isBotTurn())) return;
+  pushHistory();
+  applyMinigolfShot(g, shotType, engineHooks);
+  afterHumanOrBotMove(g.statsRecorded);
+}
+
+export function validateMinigolfTurn(fromBot) {
+  const g = state.game;
+  if (!g || g.mode !== 'minigolf' || g.statsRecorded || (!fromBot && isBotTurn())) return;
+  if (!canValidateMinigolfNow(g)) {
+    showToast('Lancez vos fléchettes requises avant de valider');
+    return;
+  }
+  pushHistory();
+  finalizeMinigolfHole(g, engineHooks);
+  afterHumanOrBotMove(g.statsRecorded);
+}
+
 export function executeBotDart() {
   if (!isBotTurn()) return;
   const action = computeBotAction(state.game);
@@ -258,6 +288,10 @@ export function executeBotDart() {
   else if (action.mode === 'ko') handleKoDart(action.val, action.mult, true);
   else if (action.mode === 'naval') handleNavalDart(action.val, action.mult, true);
   else if (action.mode === 'decathlon') handleDecathlonDart(action.val, action.mult, true);
+  else if (action.mode === 'minigolf') {
+    if (action.validate) validateMinigolfTurn(true);
+    else inputMinigolfShot(action.shotType, true);
+  }
 }
 
 export function scheduleBotIfNeeded() {
@@ -294,7 +328,7 @@ export function startGame(customEntities, customRuleOverride) {
   let players = [];
   const indivStats = {};
 
-  if (Array.isArray(customEntities) && customEntities.length >= 2) {
+  if (Array.isArray(customEntities) && customEntities.length >= (m === 'minigolf' ? 1 : 2)) {
     players = customEntities.map((e) => makeEntity(e.name, e.members || [], startScore, e.isBot, e.botDifficulty));
     if (isTeam) {
       players.forEach((t) => t.members.forEach((mem) => {
@@ -330,7 +364,16 @@ export function startGame(customEntities, customRuleOverride) {
       showToast('Sélectionnez exactement 2 joueurs (ou activez le Bot)');
       return;
     }
-    if (s.selectedPlayers.length < 2) {
+    if (m === 'minigolf') {
+      if (s.selectedPlayers.length < 1) {
+        showToast('Sélectionnez au moins 1 joueur pour le Mini-Golf');
+        return;
+      }
+      if (s.minigolfScoring === 'skins' && s.selectedPlayers.length < 2) {
+        showToast('Match Play / Skins nécessite au moins 2 joueurs');
+        return;
+      }
+    } else if (s.selectedPlayers.length < 2) {
       showToast('Minimum 2 joueurs requis (ou activez le Bot pour jouer solo)');
       return;
     }
@@ -357,12 +400,19 @@ export function startGame(customEntities, customRuleOverride) {
 
   const decathlonRounds = Math.max(5, Math.min(10, Number(s.decathlonRounds || 6)));
   const decathlonPool = m === 'decathlon' ? drawDecathlonChallengeIds(decathlonRounds) : [];
+  const minigolfHoles = Number(s.minigolfHoles) === 18 ? 18 : 9;
+  const minigolfOrder = s.minigolfOrder === 'random' ? 'random' : 'ordered';
+  const minigolfObstacles = s.minigolfObstacles !== false;
+  const minigolfScoring = (s.minigolfScoring === 'skins' && players.length >= 2) ? 'skins' : 'stroke';
+  const mgCourse = m === 'minigolf'
+    ? generateMinigolfCourse(minigolfHoles, minigolfOrder, minigolfObstacles)
+    : [];
 
   state.game = {
     mode: m,
     isTeamMode: isTeam,
     outMode: s.outMode === 'straight' ? 'straight' : 'double',
-    legsToWin: m === 'custom' ? customRule.targetWins : (m === 'decathlon' ? decathlonRounds : s.legsToWin),
+    legsToWin: m === 'custom' ? customRule.targetWins : (m === 'decathlon' ? decathlonRounds : (m === 'minigolf' ? minigolfHoles : s.legsToWin)),
     cricketVariant: s.cricketVariant,
     horlogeBull: s.horlogeBull,
     horlogeFast: s.horlogeFast,
@@ -381,6 +431,14 @@ export function startGame(customEntities, customRuleOverride) {
     decathlonPool,
     decathlonChallengeId: decathlonPool[0] || null,
     lastDecathlonEvent: null,
+    mgCourse,
+    mgHoleIdx: 0,
+    mgOrder: minigolfOrder,
+    minigolfScoring,
+    mgObstacles: minigolfObstacles,
+    mgPot: 1,
+    mgHoleResults: [],
+    mgLastHoleEvent: null,
     bullChallenge: null,
     boostedSector: ((m === 'custom' && customRule && customRule.boostedSector) || koBoosted)
       ? rollBoostedSector()
@@ -543,6 +601,10 @@ export function showGameRulesModal() {
     horlogeFast: g.horlogeFast,
     koTurnOrder: g.koTurnOrder,
     koBoostedSector: g.koBoostedSector,
+    minigolfHoles: g.mgCourse ? g.mgCourse.length : 9,
+    minigolfOrder: g.mgOrder,
+    minigolfScoring: g.minigolfScoring,
+    minigolfObstacles: g.mgObstacles,
     customRule: g.customRule,
     participantCount: g.players.length
   });

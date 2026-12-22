@@ -35,6 +35,12 @@ export function openSetup(mode, customRuleId, preserveCustomOpts) {
   } else if (mode === 'decathlon') {
     if (s.vsBot && s.selectedPlayers.length > 1) s.selectedPlayers = s.selectedPlayers.slice(0, 1);
     if (![5, 6, 7, 8, 9, 10].includes(Number(s.decathlonRounds))) s.decathlonRounds = 6;
+  } else if (mode === 'minigolf') {
+    if (s.vsBot && s.selectedPlayers.length > 1) s.selectedPlayers = s.selectedPlayers.slice(0, 1);
+    if (![9, 18].includes(Number(s.minigolfHoles))) s.minigolfHoles = 9;
+    if (s.minigolfOrder !== 'ordered' && s.minigolfOrder !== 'random') s.minigolfOrder = 'ordered';
+    if (s.minigolfScoring !== 'stroke' && s.minigolfScoring !== 'skins') s.minigolfScoring = 'stroke';
+    if (s.minigolfObstacles === undefined) s.minigolfObstacles = true;
   }
 
   const titles = {
@@ -45,7 +51,8 @@ export function openSetup(mode, customRuleId, preserveCustomOpts) {
     custom: 'Duel 3 fléchettes',
     ko: 'Mode Boxe (KO)',
     naval: 'Bataille navale',
-    decathlon: 'Party'
+    decathlon: 'Party',
+    minigolf: 'Mini-Golf'
   };
   document.getElementById('setup-title').textContent = titles[mode] || 'Configuration';
 
@@ -94,6 +101,10 @@ export function renderSetupRulesDesc() {
     koMaxHp: s.koMaxHp || 100,
     koBoostedSector: s.koBoostedSector,
     decathlonRounds: s.decathlonRounds || 6,
+    minigolfHoles: s.minigolfHoles || 9,
+    minigolfOrder: s.minigolfOrder || 'ordered',
+    minigolfScoring: s.minigolfScoring || 'stroke',
+    minigolfObstacles: s.minigolfObstacles !== false,
     customRule,
     participantCount: isTeam ? s.teams.length : (s.selectedPlayers.length + (s.vsBot ? 1 : 0))
   });
@@ -221,6 +232,54 @@ export function renderSetupOptions() {
       </div>
       <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">
         🎲 À chaque manche, un défi unique parmi <strong>150 épreuves</strong> (sans dépasser, contrats, cibles, précision…). Le meilleur gagne le max de points selon le nombre de joueurs !
+      </div>
+    `;
+  } else if (m === 'minigolf') {
+    const holes = Number(s.minigolfHoles) === 18 ? 18 : 9;
+    s.minigolfHoles = holes;
+    const order = s.minigolfOrder === 'random' ? 'random' : 'ordered';
+    s.minigolfOrder = order;
+    const pCount = s.selectedPlayers.length + (s.vsBot ? 1 : 0);
+    const skinsAllowed = pCount >= 2;
+    if (!skinsAllowed && s.minigolfScoring === 'skins') s.minigolfScoring = 'stroke';
+    const scoring = s.minigolfScoring === 'skins' ? 'skins' : 'stroke';
+    const obsOn = s.minigolfObstacles !== false;
+
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <div style="font-size:16px;font-weight:900;">⛳ Mini-Golf</div>
+        <span class="badge badge-green" style="font-size:10px;">⛳ 1 à 8 joueurs • Par 3</span>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Nombre de trous</div>
+        <div class="seg-group">
+          <button type="button" class="seg-btn ${holes === 9 ? 'active' : ''}" data-action="setup-opt" data-k="minigolfHoles" data-v="9" data-type="number">9 trous</button>
+          <button type="button" class="seg-btn ${holes === 18 ? 'active' : ''}" data-action="setup-opt" data-k="minigolfHoles" data-v="18" data-type="number">18 trous</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Ordre des trous</div>
+        <div class="seg-group">
+          <button type="button" class="seg-btn ${order === 'ordered' ? 'active' : ''}" data-action="setup-opt" data-k="minigolfOrder" data-v="ordered">Dans l'ordre (1→${holes})</button>
+          <button type="button" class="seg-btn ${order === 'random' ? 'active' : ''}" data-action="setup-opt" data-k="minigolfOrder" data-v="random">Aléatoire (1–20)</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Mode de scoring</div>
+        <div class="seg-group">
+          <button type="button" class="seg-btn ${scoring === 'stroke' ? 'active' : ''}" data-action="setup-opt" data-k="minigolfScoring" data-v="stroke">Stroke Play</button>
+          <button type="button" class="seg-btn ${scoring === 'skins' ? 'active' : ''} ${!skinsAllowed ? 'is-disabled' : ''}" ${!skinsAllowed ? 'disabled' : ''} data-action="setup-opt" data-k="minigolfScoring" data-v="skins">Match Play / Skins</button>
+        </div>
+        ${!skinsAllowed ? '<div class="warn-note">⚠️ <strong>Match Play / Skins</strong> nécessite au moins 2 joueurs (en solo, seul <strong>Stroke Play</strong> est disponible).</div>' : ''}
+      </div>
+      <div class="field-group" style="margin-bottom:0;">
+        <div class="toggle-row" data-action="setup-opt" data-k="minigolfObstacles" data-v="${!obsOn}" data-type="bool">
+          <div>
+            <div style="font-size:13px;font-weight:800;">⛳ Obstacles Mini-Golf</div>
+            <div style="font-size:11px;color:var(--muted);">Eau (+1), Rampe (Bulle=1), Tunnel, Vent &amp; Sable (~35 % des trous)</div>
+          </div>
+          <div class="switch ${obsOn ? 'on' : ''}"></div>
+        </div>
       </div>
     `;
   } else {
@@ -364,7 +423,9 @@ export function renderSetupParticipants() {
     }
 
     document.getElementById('solo-selected-list').innerHTML = rowsHtml ||
-      '<div style="font-size:12px;color:var(--muted);padding:6px 0;">Sélectionnez au moins 2 joueurs (ou activez le Bot pour jouer solo).</div>';
+      (s.mode === 'minigolf'
+        ? '<div style="font-size:12px;color:var(--muted);padding:6px 0;">Sélectionnez 1 à 8 joueurs (ou activez le Bot).</div>'
+        : '<div style="font-size:12px;color:var(--muted);padding:6px 0;">Sélectionnez au moins 2 joueurs (ou activez le Bot pour jouer solo).</div>');
 
     document.getElementById('solo-saved-chips').innerHTML = state.savedPlayers.length === 0
       ? '<span style="font-size:12px;color:var(--muted);">Aucun joueur enregistré</span>'
@@ -402,7 +463,7 @@ export function renderSetupParticipants() {
           return `<button type="button" class="chip ${isAsg ? 'assigned' : ''}" data-action="assign-team-saved" data-name="${esc(n)}">${esc(n)}${isAsg ? ` (Éq.${assigned[n] + 1})` : ''}</button>`;
         }).join('');
   }
-  if (s.mode === 'ko') {
+  if (s.mode === 'ko' || s.mode === 'minigolf') {
     renderSetupOptions();
   }
   renderSetupRulesDesc();

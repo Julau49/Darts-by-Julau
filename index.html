@@ -108,6 +108,12 @@
               <span class="badge badge-purple">2–8 j. • 150 défis</span>
             </div>
           </button>
+          <button class="mode-card minigolf-card" data-action="open-setup" data-mode="minigolf">
+            <div class="mode-card-top">
+              <span class="mode-title md">⛳ Mini-Golf</span>
+              <span class="badge badge-green">1–8 j. • Parcours</span>
+            </div>
+          </button>
         </div>
 
         <!-- Section 3 : Entraînement Solo -->
@@ -287,6 +293,7 @@
         <div id="naval-arena-slot" class="naval-arena-slot hidden"></div>
         <div id="ko-arena-slot" class="ko-arena-slot hidden"></div>
         <div id="decathlon-arena-slot" class="decathlon-arena-slot hidden"></div>
+        <div id="minigolf-arena-slot" class="minigolf-arena-slot hidden"></div>
         <div id="boosted-sector-slot" class="boost-slot hidden"></div>
       </div>
 
@@ -334,6 +341,39 @@
         <div id="horloge-grid" class="clock-hit-grid cols-3"></div>
         <button class="action-key full" data-action="input-horloge" data-steps="0">Raté (0)</button>
       </div>
+
+      <!-- Clavier Mini-Golf (5 zones + contextuel + cible SVG + Valider) -->
+      <div id="keypad-minigolf" class="keypad mg-keypad hidden">
+        <div class="mg-key-row cols-2">
+          <button id="mg-btn-double" class="mg-key-btn is-hio" data-action="mg-shot" data-shot="double">
+            <strong>🎯 Double</strong>
+            <span id="mg-sub-double">1 coup</span>
+          </button>
+          <button id="mg-btn-triple" class="mg-key-btn is-birdie" data-action="mg-shot" data-shot="triple">
+            <strong>🔥 Triple</strong>
+            <span id="mg-sub-triple">2 coups</span>
+          </button>
+        </div>
+        <div class="mg-key-row cols-2">
+          <button id="mg-btn-inner" class="mg-key-btn is-par" data-action="mg-shot" data-shot="inner">
+            <strong>Petit Simple</strong>
+            <span id="mg-sub-inner">3 coups</span>
+          </button>
+          <button id="mg-btn-outer" class="mg-key-btn is-bogey" data-action="mg-shot" data-shot="outer">
+            <strong>Grand Simple</strong>
+            <span id="mg-sub-outer">4 coups</span>
+          </button>
+        </div>
+        <div id="mg-row-3" class="mg-key-row mg-row-actions">
+          <button id="mg-btn-miss" class="mg-key-btn is-miss" data-action="mg-shot" data-shot="miss">
+            <strong>❌ Raté</strong>
+            <span>5 coups</span>
+          </button>
+          <button id="mg-btn-extra" class="mg-key-btn is-extra hidden" data-action="mg-shot" data-shot=""></button>
+          <button id="mg-btn-svg" class="mg-key-svg-btn" type="button" data-action="mg-open-svg" aria-label="Voir la cible du trou" title="Voir la cible du trou">🎯</button>
+        </div>
+        <button id="mg-btn-validate" class="mg-validate-btn" type="button" data-action="mg-validate">✅ Valider le score</button>
+      </div>
     </section>
 
     <!-- ==================== 4. FIN DE MATCH & REVANCHE ==================== -->
@@ -352,6 +392,7 @@
 
         <div class="section-label" style="text-align:left;">Classement</div>
         <div id="win-ranking"></div>
+        <button id="win-mg-scorecard-btn" class="btn-secondary hidden" style="margin-top:8px;" data-action="mg-open-scorecard">📋 Voir la Scorecard complète</button>
 
         <div id="win-indiv-wrap" class="hidden" style="margin-top:14px;">
           <div class="section-label" style="text-align:left;">Stats individuelles (enregistrées en solo)</div>
@@ -408,11 +449,14 @@
           <button type="button" class="stats-tab" data-action="stats-tab" data-mode="ko">KO</button>
           <button type="button" class="stats-tab" data-action="stats-tab" data-mode="naval">Naval</button>
           <button type="button" class="stats-tab" data-action="stats-tab" data-mode="decathlon">Party</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="minigolf">Mini-Golf</button>
         </div>
 
         <div id="stats-variant-row" class="stats-variant-row hidden">
           <div class="seg-group" id="stats-variant-seg" style="flex:1;"></div>
         </div>
+
+        <div id="stats-mg-filters" class="stats-mg-filters hidden"></div>
 
         <div class="stats-scope-row">
           <div class="seg-group" id="stats-scope-seg" style="flex:1;">
@@ -543,6 +587,19 @@
           <button class="btn-secondary" data-action="close-sniper-modal">Annuler</button>
           <button class="btn-primary" data-action="launch-sniper">🎯 Lancer Sniper</button>
         </div>
+      </div>
+    </div>
+
+    <!-- MODALE CIBLE SVG MINI-GOLF -->
+    <div id="minigolf-svg-modal" class="modal-backdrop logo-zoom-backdrop hidden" data-action="close-minigolf-svg" role="dialog" aria-modal="true" aria-label="Cible Mini-Golf">
+      <div class="mg-svg-overlay-wrap">
+        <div id="mg-svg-title" class="mg-svg-title"></div>
+        <div id="mg-svg-sub" class="mg-svg-sub"></div>
+        <div class="mg-svg-stage">
+          <svg id="minigolf-svg-board" viewBox="-225 -225 450 450" aria-label="Cible Mini-Golf"></svg>
+        </div>
+        <div id="mg-svg-legend" class="mg-svg-legend"></div>
+        <div class="logo-zoom-hint">Touchez n'importe où pour revenir</div>
       </div>
     </div>
 

@@ -54,7 +54,103 @@ function resolveGameVariant(game) {
   if (game.mode === 'horloge') {
     return game.horlogeFast ? 'fast' : 'classic';
   }
+  if (game.mode === 'minigolf') {
+    const h = game.mgCourse && game.mgCourse.length === 18 ? '18' : '9';
+    const sc = game.minigolfScoring === 'skins' ? 'skins' : 'stroke';
+    const ob = game.mgObstacles !== false ? 'obs' : 'noobs';
+    return `${h}_${sc}_${ob}`;
+  }
   return null;
+}
+
+const MG_ATOMIC_COMBOS = [];
+['9', '18'].forEach((h) => {
+  ['stroke', 'skins'].forEach((sc) => {
+    ['obs', 'noobs'].forEach((ob) => {
+      MG_ATOMIC_COMBOS.push({
+        key: `${h}_${sc}_${ob}`,
+        holes: h,
+        scoring: sc,
+        obstacles: ob,
+        label: `${h}T • ${sc === 'skins' ? 'Skins' : 'Stroke'} • ${ob === 'obs' ? 'Obstacles' : 'Classique'}`
+      });
+    });
+  });
+});
+
+function formatMgParDiff(diff) {
+  if (diff === null || diff === undefined) return '—';
+  if (diff === 0) return 'E';
+  return diff > 0 ? `+${diff}` : `${diff}`;
+}
+
+function getMatchingMgCombos(filter) {
+  const f = filter || { holes: 'all', scoring: 'all', obstacles: 'all' };
+  return MG_ATOMIC_COMBOS.filter((c) =>
+    (f.holes === 'all' || c.holes === f.holes)
+    && (f.scoring === 'all' || c.scoring === f.scoring)
+    && (f.obstacles === 'all' || c.obstacles === f.obstacles)
+  );
+}
+
+function isMgFilterAll(filter) {
+  const f = filter || {};
+  return (f.holes || 'all') === 'all'
+    && (f.scoring || 'all') === 'all'
+    && (f.obstacles || 'all') === 'all';
+}
+
+function mergeModeStatBuckets(container, keys) {
+  const merged = ensureModeStat({ _tmp: {} }, '_tmp');
+  merged.mgBestParDiff = null;
+  let found = 0;
+  keys.forEach((sk) => {
+    const raw = container && container[sk];
+    if (!raw || !raw.games) return;
+    found += 1;
+    SUM_STAT_FIELDS.forEach((f) => {
+      merged[f] += Number(raw[f] || 0);
+    });
+    if ((raw.bestHit || 0) > merged.bestHit) merged.bestHit = raw.bestHit;
+    if ((raw.bestVisit || 0) > merged.bestVisit) merged.bestVisit = raw.bestVisit;
+    if ((raw.bestCheckout || 0) > merged.bestCheckout) merged.bestCheckout = raw.bestCheckout;
+    if ((raw.bestStreak || 0) > merged.bestStreak) merged.bestStreak = raw.bestStreak;
+    if ((raw.streak || 0) > merged.streak) merged.streak = raw.streak;
+    if ((raw.mgBestSkinPot || 0) > merged.mgBestSkinPot) merged.mgBestSkinPot = raw.mgBestSkinPot;
+    if ((raw.bestDarts || 0) > 0 && (merged.bestDarts === 0 || raw.bestDarts < merged.bestDarts)) {
+      merged.bestDarts = raw.bestDarts;
+    }
+    if ((raw.mgBestScore || 0) > 0) {
+      const rDiff = typeof raw.mgBestParDiff === 'number'
+        ? raw.mgBestParDiff
+        : ((raw.mgBestScore || 0) - (raw.mgBestPar || 0));
+      if (
+        merged.mgBestScore === 0
+        || merged.mgBestParDiff === null
+        || rDiff < merged.mgBestParDiff
+        || (rDiff === merged.mgBestParDiff && raw.mgBestScore < merged.mgBestScore)
+      ) {
+        merged.mgBestScore = raw.mgBestScore;
+        merged.mgBestPar = raw.mgBestPar || 0;
+        merged.mgBestParDiff = rDiff;
+      }
+    }
+    Object.entries(raw.h2h || {}).forEach(([opp, rec]) => {
+      if (!merged.h2h[opp]) merged.h2h[opp] = { games: 0, wins: 0 };
+      merged.h2h[opp].games += rec.games || 0;
+      merged.h2h[opp].wins += rec.wins || 0;
+    });
+  });
+  return found > 0 && merged.games > 0 ? merged : null;
+}
+
+function getMgFilterLabel(filter) {
+  const f = filter || {};
+  const parts = [];
+  if (f.holes && f.holes !== 'all') parts.push(`${f.holes}T`);
+  if (f.scoring && f.scoring !== 'all') parts.push(f.scoring === 'skins' ? 'Match Play' : 'Stroke Play');
+  if (f.obstacles && f.obstacles !== 'all') parts.push(f.obstacles === 'obs' ? 'Avec obstacles' : 'Classique');
+  return parts.join(' • ');
 }
 
 const MODE_CONFIG = {
@@ -145,6 +241,17 @@ const MODE_CONFIG = {
       { key: 'perfectRounds', label: 'Parfaits' },
       { key: 'bestStreak', label: 'Série' }
     ]
+  },
+  minigolf: {
+    label: 'Mini-Golf',
+    desc: 'Classement Mini-Golf — écart au Par, moyenne par trou, Hole-in-One, Skins et obstacles.',
+    sorts: [
+      { key: 'wins', label: 'Victoires' },
+      { key: 'winRate', label: '% V' },
+      { key: 'mgBestDiff', label: 'Record Par' },
+      { key: 'mgAvgHole', label: 'Moy./trou' },
+      { key: 'mgHios', label: 'HIO 🕳️' }
+    ]
   }
 };
 
@@ -215,13 +322,28 @@ function ensureModeStat(container, mode) {
   if (m.roundsWon === undefined) m.roundsWon = 0;
   if (m.roundsPlayed === undefined) m.roundsPlayed = 0;
   if (m.perfectRounds === undefined) m.perfectRounds = 0;
+  if (m.mgHolesPlayed === undefined) m.mgHolesPlayed = 0;
+  if (m.mgTotalStrokes === undefined) m.mgTotalStrokes = 0;
+  if (m.mgTotalPar === undefined) m.mgTotalPar = 0;
+  if (m.mgMultiGames === undefined) m.mgMultiGames = 0;
+  if (m.mgMultiWins === undefined) m.mgMultiWins = 0;
+  if (m.mgHios === undefined) m.mgHios = 0;
+  if (m.mgBirdies === undefined) m.mgBirdies = 0;
+  if (m.mgMisses === undefined) m.mgMisses = 0;
+  if (m.mgSkins === undefined) m.mgSkins = 0;
+  if (m.mgBestSkinPot === undefined) m.mgBestSkinPot = 0;
+  if (m.mgWaterCount === undefined) m.mgWaterCount = 0;
+  if (m.mgRampHits === undefined) m.mgRampHits = 0;
+  if (m.mgBestScore === undefined) m.mgBestScore = 0;
+  if (m.mgBestPar === undefined) m.mgBestPar = 0;
+  if (m.mgBestParDiff === undefined) m.mgBestParDiff = null;
   if (!m.h2h || typeof m.h2h !== 'object') m.h2h = {};
   return m;
 }
 
 function applyModeEntry(ms, game, pos, rankingCount, data) {
   ms.games += 1;
-  if (pos === 0) ms.wins += 1;
+  if (pos === 0 && !(game.mode === 'minigolf' && rankingCount < 2)) ms.wins += 1;
   if (pos < 3 && rankingCount >= 3) ms.podiums += 1;
 
   if (game.mode === '501' || game.mode === '301') {
@@ -316,6 +438,45 @@ function applyModeEntry(ms, game, pos, rankingCount, data) {
         if (pos === 0) ms.h2h[oppName].wins += 1;
       });
     }
+  } else if (game.mode === 'minigolf') {
+    const holesCount = data.mgHolesPlayed || 0;
+    const strokes = data.mgTotalStrokes || 0;
+    const par = data.mgTotalPar || 0;
+    const diff = strokes - par;
+    ms.darts += data.darts || 0;
+    ms.mgHolesPlayed += holesCount;
+    ms.mgTotalStrokes += strokes;
+    ms.mgTotalPar += par;
+    if (rankingCount >= 2) {
+      ms.mgMultiGames += 1;
+      if (pos === 0) ms.mgMultiWins += 1;
+    }
+    ms.mgHios += data.mgHios || 0;
+    ms.mgBirdies += data.mgBirdies || 0;
+    ms.mgMisses += data.mgMisses || 0;
+    ms.mgSkins += data.mgSkins || 0;
+    if ((data.mgBestSkinPot || 0) > ms.mgBestSkinPot) ms.mgBestSkinPot = data.mgBestSkinPot;
+    ms.mgWaterCount += data.mgWaterCount || 0;
+    ms.mgRampHits += data.mgRampHits || 0;
+    if (holesCount > 0) {
+      if (
+        ms.mgBestScore === 0
+        || ms.mgBestParDiff === null
+        || diff < ms.mgBestParDiff
+        || (diff === ms.mgBestParDiff && strokes < ms.mgBestScore)
+      ) {
+        ms.mgBestScore = strokes;
+        ms.mgBestPar = par;
+        ms.mgBestParDiff = diff;
+      }
+    }
+    if (Array.isArray(data.opponents)) {
+      data.opponents.forEach((oppName) => {
+        if (!ms.h2h[oppName]) ms.h2h[oppName] = { games: 0, wins: 0 };
+        ms.h2h[oppName].games += 1;
+        if (pos === 0) ms.h2h[oppName].wins += 1;
+      });
+    }
   }
 }
 
@@ -342,14 +503,30 @@ function buildPlayerEntryData(game, p, opp, totalLegsAll, isBot1v1) {
     roundsWon: p.legs || 0,
     roundsPlayed: game.legsToWin || 0,
     perfectRounds: p.perfectRounds || 0,
+    mgHolesPlayed: (p.mgHoles || []).length,
+    mgTotalStrokes: p.mgTotalStrokes || 0,
+    mgTotalPar: p.mgTotalPar || 0,
+    mgHios: p.mgHios || 0,
+    mgBirdies: p.mgBirdies || 0,
+    mgMisses: p.mgMisses || 0,
+    mgSkins: p.mgSkins || 0,
+    mgBestSkinPot: p.mgBestSkinPot || 0,
+    mgWaterCount: p.mgWaterCount || 0,
+    mgRampHits: p.mgRampHits || 0,
     opponents: game.players.filter((pl) => pl.name !== p.name).map((pl) => pl.name)
   };
+}
+
+function getStatStorageKeyForMatch(mKey, variantKey) {
+  if (!variantKey || variantKey === 'all') return mKey;
+  if (mKey === 'minigolf') return `${mKey}__${variantKey}`;
+  return getStatStorageKey(mKey, variantKey);
 }
 
 export function recordMatchStats(game, ranking) {
   const mKey = game.mode;
   const variantKey = resolveGameVariant(game);
-  const statKeys = variantKey ? [mKey, getStatStorageKey(mKey, variantKey)] : [mKey];
+  const statKeys = variantKey ? [mKey, getStatStorageKeyForMatch(mKey, variantKey)] : [mKey];
   const botPlayer = game.players.find((p) => p.isBot);
   const isBotMatch = !!botPlayer;
   const isBot1v1 = isBotMatch && !game.isTeamMode && game.players.length === 2;
@@ -408,7 +585,7 @@ export function recordMatchStats(game, ranking) {
       const opp = game.players.find((pl) => pl.name !== p.name);
       const st = ensureStat(p.name);
       st.games += 1;
-      if (pos === 0) st.wins += 1;
+      if (pos === 0 && !(game.mode === 'minigolf' && ranking.length < 2)) st.wins += 1;
       if (pos < 3 && ranking.length >= 3) st.podiums += 1;
       if (game.mode === '501' || game.mode === '301') {
         st.x01Darts += p.totalDarts;
@@ -447,6 +624,20 @@ export function setStatsVariant(variant) {
   playSound('dart');
 }
 
+export function setStatsMgFilter(key, val) {
+  if (!state.statsMgFilter) state.statsMgFilter = { holes: 'all', scoring: 'all', obstacles: 'all' };
+  const validMap = {
+    holes: ['all', '9', '18'],
+    scoring: ['all', 'stroke', 'skins'],
+    obstacles: ['all', 'obs', 'noobs']
+  };
+  if (validMap[key] && validMap[key].includes(val)) {
+    state.statsMgFilter[key] = val;
+  }
+  renderStatsView();
+  playSound('dart');
+}
+
 export function setStatsScope(scope) {
   state.statsScope = scope === 'bot' ? 'bot' : 'human';
   renderStatsView();
@@ -473,6 +664,48 @@ function getAllowedSorts(mode) {
 function buildVariantBar(mode) {
   const row = document.getElementById('stats-variant-row');
   const seg = document.getElementById('stats-variant-seg');
+  const mgRow = document.getElementById('stats-mg-filters');
+  if (mgRow) {
+    if (mode !== 'minigolf') {
+      mgRow.classList.add('hidden');
+      mgRow.innerHTML = '';
+    } else {
+      const f = state.statsMgFilter || { holes: 'all', scoring: 'all', obstacles: 'all' };
+      mgRow.classList.remove('hidden');
+      mgRow.innerHTML = `
+        <div class="mg-filter-group">
+          <span class="mg-filter-lbl">Format</span>
+          <div class="seg-group">
+            ${[
+              { k: 'all', l: 'Tous' },
+              { k: '9', l: '9 trous' },
+              { k: '18', l: '18 trous' }
+            ].map((o) => `<button type="button" class="seg-btn ${f.holes === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="holes" data-v="${o.k}">${o.l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="mg-filter-group">
+          <span class="mg-filter-lbl">Scoring</span>
+          <div class="seg-group">
+            ${[
+              { k: 'all', l: 'Tous' },
+              { k: 'stroke', l: 'Stroke Play' },
+              { k: 'skins', l: 'Match Play' }
+            ].map((o) => `<button type="button" class="seg-btn ${f.scoring === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="scoring" data-v="${o.k}">${o.l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="mg-filter-group">
+          <span class="mg-filter-lbl">Obstacles</span>
+          <div class="seg-group">
+            ${[
+              { k: 'all', l: 'Tous' },
+              { k: 'obs', l: 'Activés' },
+              { k: 'noobs', l: 'Classique' }
+            ].map((o) => `<button type="button" class="seg-btn ${f.obstacles === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="obstacles" data-v="${o.k}">${o.l}</button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+  }
   if (!row || !seg) return;
   const list = MODE_VARIANTS[mode];
   if (!list) {
@@ -513,17 +746,62 @@ function enrichRow(name, rawMs, mode) {
   const legsRate = totalLegs > 0 ? Math.round((ms.legsWon / totalLegs) * 100) : 0;
   const navalAcc = ms.darts > 0 ? Math.round((ms.navalHits / ms.darts) * 100) : 0;
   const roundRate = ms.roundsPlayed > 0 ? Math.round((ms.roundsWon / ms.roundsPlayed) * 100) : 0;
-  return { name, ms, losses, rate, avg, mpr, avgWinDarts, totalLegs, legsRate, navalAcc, roundRate };
+  const mgAvgHole = ms.mgHolesPlayed > 0 ? (ms.mgTotalStrokes / ms.mgHolesPlayed) : 0;
+  const mgAvgStrokes = ms.games > 0 ? (ms.mgTotalStrokes / ms.games) : 0;
+  const mgAvgDiff = ms.games > 0 ? ((ms.mgTotalStrokes - ms.mgTotalPar) / ms.games) : 0;
+  const mgMultiLosses = Math.max(0, ms.mgMultiGames - ms.mgMultiWins);
+  const mgMultiRate = ms.mgMultiGames > 0 ? Math.round((ms.mgMultiWins / ms.mgMultiGames) * 100) : 0;
+  const mgHioPct = ms.mgHolesPlayed > 0 ? Math.round((ms.mgHios / ms.mgHolesPlayed) * 100) : 0;
+  const mgUnderParPct = ms.mgHolesPlayed > 0 ? Math.round((ms.mgBirdies / ms.mgHolesPlayed) * 100) : 0;
+  const mgMissPct = ms.mgHolesPlayed > 0 ? Math.round((ms.mgMisses / ms.mgHolesPlayed) * 100) : 0;
+  return {
+    name,
+    ms,
+    losses,
+    rate,
+    avg,
+    mpr,
+    avgWinDarts,
+    totalLegs,
+    legsRate,
+    navalAcc,
+    roundRate,
+    mgAvgHole,
+    mgAvgStrokes,
+    mgAvgDiff,
+    mgMultiLosses,
+    mgMultiRate,
+    mgHioPct,
+    mgUnderParPct,
+    mgMissPct
+  };
 }
 
 function sortRows(rows, sortKey, mode, scope) {
   const useX01BotLegs = scope === 'bot' && (mode === '501' || mode === '301');
-  const getWinsVal = (r) => (useX01BotLegs && r.totalLegs > 0 ? r.ms.legsWon : r.ms.wins);
-  const getRateVal = (r) => (useX01BotLegs && r.totalLegs > 0 ? r.legsRate : r.rate);
+  const getWinsVal = (r) => {
+    if (mode === 'minigolf') return r.ms.mgMultiWins;
+    return (useX01BotLegs && r.totalLegs > 0) ? r.ms.legsWon : r.ms.wins;
+  };
+  const getRateVal = (r) => {
+    if (mode === 'minigolf') return r.ms.mgMultiGames > 0 ? r.mgMultiRate : -1;
+    return (useX01BotLegs && r.totalLegs > 0) ? r.legsRate : r.rate;
+  };
 
   rows.sort((a, b) => {
-    if (sortKey === 'wins') return getWinsVal(b) - getWinsVal(a) || getRateVal(b) - getRateVal(a) || b.ms.games - a.ms.games;
+    if (sortKey === 'wins') return getWinsVal(b) - getWinsVal(a) || getRateVal(b) - getRateVal(a) || (mode === 'minigolf' ? ((a.mgAvgHole || 99) - (b.mgAvgHole || 99)) : (b.ms.games - a.ms.games));
     if (sortKey === 'winRate') return getRateVal(b) - getRateVal(a) || getWinsVal(b) - getWinsVal(a) || b.ms.games - a.ms.games;
+    if (sortKey === 'mgBestDiff') {
+      const ad = a.ms.mgBestParDiff !== null ? a.ms.mgBestParDiff : 9999;
+      const bd = b.ms.mgBestParDiff !== null ? b.ms.mgBestParDiff : 9999;
+      return ad - bd || (a.ms.mgBestScore || 9999) - (b.ms.mgBestScore || 9999) || (a.mgAvgHole || 99) - (b.mgAvgHole || 99);
+    }
+    if (sortKey === 'mgAvgHole') {
+      const av = a.mgAvgHole > 0 ? a.mgAvgHole : 999;
+      const bv = b.mgAvgHole > 0 ? b.mgAvgHole : 999;
+      return av - bv || b.ms.mgHios - a.ms.mgHios;
+    }
+    if (sortKey === 'mgHios') return b.ms.mgHios - a.ms.mgHios || b.mgUnderParPct - a.mgUnderParPct || (a.mgAvgHole || 99) - (b.mgAvgHole || 99);
     if (sortKey === 'avg') return b.avg - a.avg || b.ms.wins - a.ms.wins;
     if (sortKey === 'bestVisit') return b.ms.bestVisit - a.ms.bestVisit || b.avg - a.avg;
     if (sortKey === 'bulls') return b.ms.bulls - a.ms.bulls || b.ms.wins - a.ms.wins;
@@ -619,6 +897,20 @@ function renderCardBadges(row, mode, scope) {
       ${streakBadge}
     `;
   }
+  if (mode === 'minigolf') {
+    const { mgAvgHole, mgMultiLosses, mgMultiRate, mgHioPct } = row;
+    const primary = ms.mgMultiGames > 0
+      ? `<span class="badge badge-green">🏆 ${ms.mgMultiWins}V • ${mgMultiLosses}D (${mgMultiRate}%)</span>`
+      : `<span class="badge badge-muted">⛳ ${ms.games} partie${ms.games > 1 ? 's' : ''} (Solo)</span>`;
+    const recBadge = ms.mgBestScore > 0
+      ? `<span class="badge badge-amber">⛳ Rec. ${ms.mgBestScore} (${formatMgParDiff(ms.mgBestParDiff)})</span>`
+      : '';
+    const avgBadge = `<span class="badge badge-blue">${ms.mgHolesPlayed > 0 ? mgAvgHole.toFixed(2) + '/trou' : '—'}</span>`;
+    const hioBadge = ms.mgHios > 0
+      ? `<span class="badge badge-purple">🕳️ ${ms.mgHios} HIO (${mgHioPct}%)</span>`
+      : '';
+    return `${primary}${recBadge}${avgBadge}${hioBadge}`;
+  }
   // custom (Duel 3 Flèches — sans bulles)
   const streakBadge = ms.streak >= 2
     ? `<span class="badge badge-amber">🔥 Série ${ms.streak}</span>`
@@ -639,6 +931,9 @@ function formatBotLevelHighlight(row, mode) {
   if (mode === 'ko') return `Max -${ms.bestHit} PV`;
   if (mode === 'naval') return ms.darts > 0 ? `Préc. ${navalAcc}%` : '—';
   if (mode === 'decathlon') return `${ms.roundsWon}M (${roundRate}%)`;
+  if (mode === 'minigolf') {
+    return ms.mgBestScore > 0 ? `Rec. ${ms.mgBestScore} (${formatMgParDiff(ms.mgBestParDiff)})` : '—';
+  }
   return totalLegs > 0 ? `${ms.legsWon}M-${ms.legsLost}M (${legsRate}%)` : `${ms.games} duel${ms.games > 1 ? 's' : ''}`;
 }
 
@@ -646,14 +941,57 @@ function formatStatRowScore(r, mode, scope) {
   if (scope === 'bot' && (mode === '501' || mode === '301') && r.totalLegs > 0) {
     return `<strong>${r.ms.legsWon}V • ${r.ms.legsLost}D manches</strong><span class="stat-mode-sub">(${r.legsRate}% • ${esc(formatBotLevelHighlight(r, mode))})</span>`;
   }
+  if (mode === 'minigolf') {
+    if (r.ms.mgMultiGames > 0) {
+      return `<strong>${r.ms.mgMultiWins}V • ${r.mgMultiLosses}D</strong><span class="stat-mode-sub">(${r.mgMultiRate}% • ${esc(formatBotLevelHighlight(r, mode))})</span>`;
+    }
+    return `<strong>${r.ms.games} partie${r.ms.games > 1 ? 's' : ''}</strong><span class="stat-mode-sub">(Solo • ${esc(formatBotLevelHighlight(r, mode))})</span>`;
+  }
   return `<strong>${r.ms.wins}V • ${r.losses}D</strong><span class="stat-mode-sub">(${r.rate}% • ${esc(formatBotLevelHighlight(r, mode))})</span>`;
 }
 
-function getPlayerRawBucket(st, mode, variant, scope, botDiff) {
+function getContainerForScope(st, scope, botDiff) {
+  if (!st) return null;
+  if (scope === 'human') return st.byMode;
+  if (botDiff === 'all') return st.botByMode;
+  return st.botByLevel && st.botByLevel[botDiff];
+}
+
+function getPlayerRawBucket(st, mode, variant, scope, botDiff, mgFilter) {
+  const container = getContainerForScope(st, scope, botDiff);
+  if (!container) return null;
+  if (mode === 'minigolf') {
+    const f = mgFilter || state.statsMgFilter;
+    if (isMgFilterAll(f) && container.minigolf) return container.minigolf;
+    const keys = getMatchingMgCombos(f).map((c) => `minigolf__${c.key}`);
+    return mergeModeStatBuckets(container, keys);
+  }
   const storageKey = getStatStorageKey(mode, variant);
-  if (scope === 'human') return st.byMode && st.byMode[storageKey];
-  if (botDiff === 'all') return st.botByMode && st.botByMode[storageKey];
-  return st.botByLevel && st.botByLevel[botDiff] && st.botByLevel[botDiff][storageKey];
+  return container[storageKey];
+}
+
+function renderMinigolfVariantBreakdown(name, scope, botDiff) {
+  const st = state.playerStats[name];
+  const container = getContainerForScope(st, scope, botDiff);
+  if (!container) return '';
+  const rows = MG_ATOMIC_COMBOS.map((c) => {
+    const raw = container[`minigolf__${c.key}`];
+    if (!raw || !raw.games) return '';
+    const r = enrichRow(name, raw, 'minigolf');
+    return `
+      <div class="stat-mode-row">
+        <span>⛳ <strong>${esc(c.label)}</strong></span>
+        <div>${formatStatRowScore(r, 'minigolf', scope)}</div>
+      </div>
+    `;
+  }).filter(Boolean);
+  if (!rows.length) return '';
+  return `
+    <div style="margin-top:8px;">
+      <div class="section-label" style="margin-bottom:4px;">📋 Détail par variante</div>
+      ${rows.join('')}
+    </div>
+  `;
 }
 
 function renderVariantBreakdown(name, mode, scope, botDiff) {
@@ -689,9 +1027,8 @@ function renderVariantBreakdown(name, mode, scope, botDiff) {
 function renderBotLevelBreakdown(name, mode, variant) {
   const st = state.playerStats[name];
   if (!st || !st.botByLevel) return '';
-  const storageKey = getStatStorageKey(mode, variant);
   const levelRows = BOT_DIFF_KEYS.map((diff) => {
-    const raw = st.botByLevel[diff] && st.botByLevel[diff][storageKey];
+    const raw = getPlayerRawBucket(st, mode, variant, 'bot', diff, state.statsMgFilter);
     if (!raw || !raw.games) return '';
     const r = enrichRow(name, raw, mode);
     const lbl = BOT_LEVELS[diff].label;
@@ -840,6 +1177,48 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
         </div>
       `;
     }
+  } else if (mode === 'minigolf') {
+    const { mgAvgHole, mgAvgStrokes, mgAvgDiff, mgMultiRate, mgHioPct, mgUnderParPct, mgMissPct } = row;
+    const avgDiffSign = mgAvgDiff > 0 ? `+${mgAvgDiff.toFixed(1)}` : (Math.abs(mgAvgDiff) < 0.05 ? 'E' : mgAvgDiff.toFixed(1));
+    const mgFilter = state.statsMgFilter || {};
+    const showSkins = ms.mgSkins > 0 || mgFilter.scoring === 'skins';
+    const showObs = ms.mgWaterCount > 0 || ms.mgRampHits > 0 || mgFilter.obstacles === 'obs';
+
+    kpis = `
+      <div class="stats-kpi-grid">
+        <div class="stats-kpi-box"><div class="stats-kpi-val">${ms.games}</div><div class="stats-kpi-lbl">Parties jouées</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--green);">${ms.mgMultiGames > 0 ? `${ms.mgMultiWins} (${mgMultiRate}%)` : 'Solo'}</div><div class="stats-kpi-lbl">Victoires (multi)</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${ms.mgBestScore > 0 ? `${ms.mgBestScore} (${formatMgParDiff(ms.mgBestParDiff)})` : '—'}</div><div class="stats-kpi-lbl">Record (vs Par)</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val">${ms.games > 0 ? `${mgAvgStrokes.toFixed(1)} (${avgDiffSign})` : '—'}</div><div class="stats-kpi-lbl">Score moyen</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--cyan);">${ms.mgHolesPlayed > 0 ? mgAvgHole.toFixed(2) : '—'}</div><div class="stats-kpi-lbl">Moy. / trou</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--purple);">${ms.mgHios} (${mgHioPct}%)</div><div class="stats-kpi-lbl">Hole-in-One</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--green);">${mgUnderParPct}%</div><div class="stats-kpi-lbl">Sous le Par (≤2)</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#fca5a5;">${mgMissPct}%</div><div class="stats-kpi-lbl">Taux de ratés (5+)</div></div>
+        ${showSkins ? `<div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${ms.mgSkins} pts${ms.mgBestSkinPot > 1 ? ` (max ${ms.mgBestSkinPot})` : ''}</div><div class="stats-kpi-lbl">Skins gagnés</div></div>` : ''}
+        ${showObs ? `<div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#7dd3fc;">💧 ${ms.mgWaterCount}</div><div class="stats-kpi-lbl">Pénalités eau</div></div>` : ''}
+        ${showObs ? `<div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#fde68a;">🌟 ${ms.mgRampHits}</div><div class="stats-kpi-lbl">Rampes réussies</div></div>` : ''}
+      </div>
+    `;
+
+    const h2hEntries = Object.entries(ms.h2h || {}).sort((a, b) => b[1].games - a[1].games);
+    if (h2hEntries.length > 0) {
+      const h2hRows = h2hEntries.map(([opp, rec]) => {
+        const oppLosses = Math.max(0, rec.games - rec.wins);
+        const pct = rec.games > 0 ? Math.round((rec.wins / rec.games) * 100) : 0;
+        return `
+          <div class="stat-mode-row">
+            <span>vs <strong>${esc(opp)}</strong></span>
+            <div><strong>${rec.wins}V • ${oppLosses}D</strong><span class="stat-mode-sub">(${pct}%)</span></div>
+          </div>
+        `;
+      }).join('');
+      extraHtml = `
+        <div style="margin-top:6px;">
+          <div class="section-label" style="margin-bottom:4px;">⛳ Face-à-face</div>
+          ${h2hRows}
+        </div>
+      `;
+    }
   } else {
     // Duel 3 Flèches
     kpis = `
@@ -871,12 +1250,13 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
     }
   }
 
-  const variantHtml = (variant === 'all' && MODE_VARIANTS[mode])
-    ? renderVariantBreakdown(row.name, mode, scope, botDiff)
-    : '';
+  const variantHtml = mode === 'minigolf'
+    ? (isMgFilterAll(state.statsMgFilter) ? renderMinigolfVariantBreakdown(row.name, scope, botDiff) : '')
+    : ((variant === 'all' && MODE_VARIANTS[mode]) ? renderVariantBreakdown(row.name, mode, scope, botDiff) : '');
   const botLevelHtml = (scope === 'bot' && botDiff === 'all')
     ? renderBotLevelBreakdown(row.name, mode, variant)
     : '';
+  const isFilteredVariant = mode === 'minigolf' ? !isMgFilterAll(state.statsMgFilter) : (variant !== 'all');
 
   return `
     <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
@@ -885,7 +1265,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
       ${variantHtml}
       ${botLevelHtml}
       <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
-        <button class="btn-danger btn-sm" data-action="delete-player-mode-stat" data-name="${esc(row.name)}" data-mode="${mode}" data-variant="${esc(variant)}" data-scope="${scope}" data-diff="${esc(botDiff)}">🗑️ Effacer ${variant !== 'all' ? 'cette variante' : 'ce mode'}</button>
+        <button class="btn-danger btn-sm" data-action="delete-player-mode-stat" data-name="${esc(row.name)}" data-mode="${mode}" data-variant="${esc(variant)}" data-scope="${scope}" data-diff="${esc(botDiff)}">🗑️ Effacer ${isFilteredVariant ? 'cette variante' : 'ce mode'}</button>
       </div>
     </div>
   `;
@@ -970,13 +1350,14 @@ export function renderStatsView() {
   if (summaryEl) {
     const isBotX01 = scope === 'bot' && (mode === '501' || mode === '301');
     const hasLegs = isBotX01 && rows.some((r) => r.totalLegs > 0);
-    const totalWins = rows.reduce((sum, r) => sum + (hasLegs ? r.ms.legsWon : r.ms.wins), 0);
+    const totalWins = rows.reduce((sum, r) => sum + (mode === 'minigolf' ? r.ms.mgMultiWins : (hasLegs ? r.ms.legsWon : r.ms.wins)), 0);
     const winUnit = hasLegs ? (totalWins > 1 ? 'manches V' : 'manche V') : 'V';
     const scopeTag = scope === 'bot'
       ? (botDiff === 'all' ? 'VS Bot (Tous)' : `VS Bot ${BOT_LEVELS[botDiff].label}`)
       : 'Entre humains';
     const vMeta = getVariantMeta(mode, variant);
-    const variantTag = (vMeta && variant !== 'all') ? ` • ${vMeta.label}` : '';
+    const mgTag = mode === 'minigolf' ? getMgFilterLabel(state.statsMgFilter) : '';
+    const variantTag = mgTag ? ` • ${mgTag}` : ((vMeta && variant !== 'all') ? ` • ${vMeta.label}` : '');
     summaryEl.innerHTML = `
       <span>${esc(cfg.desc)}</span>
       <span class="badge ${scope === 'bot' ? 'badge-purple' : 'badge-muted'}">${esc(scopeTag)}${esc(variantTag)} • ${rows.length} joueur${rows.length > 1 ? 's' : ''} • ${totalWins} ${winUnit}</span>
@@ -991,7 +1372,8 @@ export function renderStatsView() {
       ? (botDiff === 'all' ? 'contre le Bot' : `contre le Bot ${BOT_LEVELS[botDiff].label}`)
       : 'entre humains';
     const vMeta = getVariantMeta(mode, variant);
-    const vTxt = (vMeta && variant !== 'all') ? ` (${vMeta.label})` : '';
+    const mgTag = mode === 'minigolf' ? getMgFilterLabel(state.statsMgFilter) : '';
+    const vTxt = mgTag ? ` (${mgTag})` : ((vMeta && variant !== 'all') ? ` (${vMeta.label})` : '');
     box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Aucune statistique en <strong>${esc(cfg.label)}${esc(vTxt)}</strong> (${esc(scopeTxt)}).</div>`;
     return;
   }
@@ -999,7 +1381,10 @@ export function renderStatsView() {
   sortRows(rows, state.statsSort, mode, scope);
 
   const playerCardsHtml = rows.map((row, idx) => {
-    const expandKey = `${mode}:${variant}:${scope}:${scope === 'bot' ? botDiff : 'all'}:${row.name}`;
+    const mgKeyPart = mode === 'minigolf'
+      ? `${state.statsMgFilter?.holes || 'all'}-${state.statsMgFilter?.scoring || 'all'}-${state.statsMgFilter?.obstacles || 'all'}`
+      : variant;
+    const expandKey = `${mode}:${mgKeyPart}:${scope}:${scope === 'bot' ? botDiff : 'all'}:${row.name}`;
     const open = !!state.expandedStats[expandKey];
     return `
       <div class="card" style="margin-bottom:10px;padding:12px 14px;">
@@ -1028,8 +1413,20 @@ const SUM_STAT_FIELDS = [
   'games', 'wins', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
   'winDarts', 'winCountWithDarts', 'legsWon', 'legsLost', 'totalDmgDealt',
   'crits', 'shipsSunk', 'shipsLost', 'navalHits', 'oneShots',
-  'roundsWon', 'roundsPlayed', 'perfectRounds'
+  'roundsWon', 'roundsPlayed', 'perfectRounds',
+  'mgHolesPlayed', 'mgTotalStrokes', 'mgTotalPar', 'mgMultiGames',
+  'mgMultiWins', 'mgHios', 'mgBirdies', 'mgMisses', 'mgSkins',
+  'mgWaterCount', 'mgRampHits'
 ];
+
+function deleteMinigolfKeysAndRecompute(container, keysToDelete) {
+  if (!container) return;
+  keysToDelete.forEach((k) => delete container[k]);
+  const remKeys = MG_ATOMIC_COMBOS.map((c) => `minigolf__${c.key}`);
+  const merged = mergeModeStatBuckets(container, remKeys);
+  if (merged) container.minigolf = merged;
+  else delete container.minigolf;
+}
 
 function subtractFromAggregate(container, aggKey, deleted, remainingBuckets, h2hNamesToRemove = []) {
   const agg = container && container[aggKey];
@@ -1107,9 +1504,13 @@ function recomputePlayerTopTotals(st) {
 
 export function confirmDeletePlayerModeStat(name, mode, scope, botDiff = 'all', variant = 'all') {
   const cfg = MODE_CONFIG[mode] || { label: mode };
+  const mgFilter = state.statsMgFilter || { holes: 'all', scoring: 'all', obstacles: 'all' };
+  const isMgFiltered = mode === 'minigolf' && !isMgFilterAll(mgFilter);
   const activeVariant = (MODE_VARIANTS[mode] && variant !== 'all') ? variant : 'all';
   const vMeta = getVariantMeta(mode, activeVariant);
-  const modeLabel = (vMeta && activeVariant !== 'all') ? `${cfg.label} (${vMeta.label})` : cfg.label;
+  const modeLabel = isMgFiltered
+    ? `${cfg.label} (${getMgFilterLabel(mgFilter)})`
+    : ((vMeta && activeVariant !== 'all') ? `${cfg.label} (${vMeta.label})` : cfg.label);
   const activeDiff = (scope === 'bot' && BOT_DIFF_KEYS.includes(botDiff)) ? botDiff : 'all';
   const scopeLabel = scope === 'bot'
     ? (activeDiff === 'all' ? 'VS Bot' : `VS Bot ${BOT_LEVELS[activeDiff].label}`)
@@ -1125,7 +1526,46 @@ export function confirmDeletePlayerModeStat(name, mode, scope, botDiff = 'all', 
         onClick: () => {
           const st = state.playerStats[name];
           if (st) {
-            if (activeVariant === 'all') {
+            if (isMgFiltered) {
+              const delKeys = getMatchingMgCombos(mgFilter).map((c) => `minigolf__${c.key}`);
+              if (scope === 'human') {
+                deleteMinigolfKeysAndRecompute(st.byMode, delKeys);
+              } else {
+                const diffsToTouch = activeDiff === 'all' ? BOT_DIFF_KEYS : [activeDiff];
+                diffsToTouch.forEach((d) => {
+                  if (st.botByLevel && st.botByLevel[d]) {
+                    deleteMinigolfKeysAndRecompute(st.botByLevel[d], delKeys);
+                  }
+                });
+                const remAgg = MG_ATOMIC_COMBOS.map((c) => {
+                  const fullKey = `minigolf__${c.key}`;
+                  const perDiff = BOT_DIFF_KEYS
+                    .map((d) => st.botByLevel && st.botByLevel[d] && st.botByLevel[d][fullKey])
+                    .filter(Boolean);
+                  if (perDiff.length === 0) {
+                    if (st.botByMode) delete st.botByMode[fullKey];
+                    return null;
+                  }
+                  const mBucket = mergeModeStatBuckets(
+                    perDiff.reduce((acc, obj, i) => { acc[i] = obj; return acc; }, {}),
+                    perDiff.map((_, i) => String(i))
+                  );
+                  if (st.botByMode) {
+                    if (mBucket) st.botByMode[fullKey] = mBucket;
+                    else delete st.botByMode[fullKey];
+                  }
+                  return mBucket;
+                });
+                if (st.botByMode) {
+                  const topMg = mergeModeStatBuckets(
+                    remAgg.reduce((acc, obj, i) => { if (obj) acc[i] = obj; return acc; }, {}),
+                    remAgg.map((obj, i) => (obj ? String(i) : '')).filter(Boolean)
+                  );
+                  if (topMg) st.botByMode.minigolf = topMg;
+                  else delete st.botByMode.minigolf;
+                }
+              }
+            } else if (activeVariant === 'all') {
               if (scope === 'human') {
                 deleteModeFamily(st.byMode, mode);
               } else if (activeDiff === 'all') {
@@ -1174,7 +1614,7 @@ export function confirmDeletePlayerModeStat(name, mode, scope, botDiff = 'all', 
               delete state.playerStats[name];
             }
           }
-          delete state.expandedStats[`${mode}:${activeVariant}:${scope}:${activeDiff}:${name}`];
+          state.expandedStats = {};
           safeSave(KEYS.stats, state.playerStats);
           renderStatsView();
           playSound('undo');

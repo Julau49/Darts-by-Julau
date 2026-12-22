@@ -5,6 +5,7 @@ import { BOT_LEVELS, CRICKET_TARGETS, BOARD_ORDER } from './constants.js';
 import { polar, targetCenter, coordsToDart } from './boardGeometry.js';
 import { getCheckoutRoute, getBeatScoreCheckout, parseTokenTarget } from './checkout.js';
 import { getDecathlonChallengeById } from './games/decathlon.js';
+import { getCurrentMinigolfHole, canValidateMinigolfNow } from './games/minigolf.js';
 
 export function getBotRolls(game, p) {
   if (!game.botShotCache) game.botShotCache = {};
@@ -316,6 +317,88 @@ export function computeBotAction(game) {
 
     const shot = botAimAt(aim.val, aim.mult, lvl, rolls);
     return { mode: 'decathlon', val: shot.val, mult: shot.mult };
+  }
+
+  if (game.mode === 'minigolf') {
+    const hole = getCurrentMinigolfHole(game);
+    if (!hole) return null;
+    const obsType = hole.obstacle ? hole.obstacle.type : null;
+    const darts = p.mgCurrentDarts || [];
+    const waterPen = Number(p.mgWaterPenalties || 0);
+    const isSand = obsType === 'sand';
+    const isTunnel = obsType === 'tunnel';
+    const isRamp = obsType === 'ramp';
+    const isWater = obsType === 'water';
+
+    // 1. Décision "Stop ou Encore" après 1re ou 2e fléchette (sauf Sable)
+    if (darts.length > 0 && darts.length < 3 && !isSand && canValidateMinigolfNow(game)) {
+      const lastBase = darts[darts.length - 1].baseScore;
+      const oppBest = game.players
+        .filter((_, i) => i !== game.activeIdx && _.mgHoles && _.mgHoles[game.mgHoleIdx])
+        .reduce((mn, pl) => Math.min(mn, pl.mgHoles[game.mgHoleIdx].total), 99);
+      const curTotal = lastBase + waterPen;
+      const mustBeatOne = game.minigolfScoring === 'skins' && oppBest === 1;
+
+      if (lastBase === 2 && !mustBeatOne) {
+        return { mode: 'minigolf', validate: true };
+      }
+      if (lastBase === 3 && !mustBeatOne) {
+        const stopChance = lvl.checkoutMax <= 40
+          ? 0.85
+          : (lvl.checkoutMax <= 60 ? (isWater || darts.length === 2 ? 0.8 : 0.55) : (isWater && darts.length === 2 ? 0.72 : 0.28));
+        if (rolls[6] < stopChance || (game.minigolfScoring === 'skins' && curTotal < oppBest)) {
+          return { mode: 'minigolf', validate: true };
+        }
+      }
+    }
+
+    // 2. Choix de visée sur la cible réelle en mm
+    const target = hole.targetNum;
+    const tIdx = BOARD_ORDER.indexOf(target);
+    const deg = tIdx >= 0 ? tIdx * 18 : 0;
+    let center;
+
+    if (isRamp && (lvl.checkoutMax >= 60 || rolls[4] < 0.45)) {
+      center = { x: 0, y: 0 };
+    } else if (isTunnel) {
+      if (lvl.aimRing === 'T') center = polar(103.0, deg);
+      else center = polar(58.0, deg);
+    } else if (lvl.checkoutMax >= 150) {
+      const tryDbl = darts.length === 2 || rolls[5] < 0.45;
+      center = polar(tryDbl ? 166.0 : 103.0, deg);
+    } else if (lvl.checkoutMax >= 60) {
+      center = polar(rolls[5] < 0.4 ? 103.0 : 72.0, deg);
+    } else {
+      center = polar(lvl.singleRadius || 128, deg);
+    }
+
+    const sigma = lvl.sigma * (multiScale * 0.92);
+    const u1 = Math.max(1e-6, rolls[0]);
+    const u2 = rolls[1];
+    const mag = Math.min(sigma * Math.sqrt(-2 * Math.log(u1)), sigma * lvl.maxSpread);
+    const angle = 2 * Math.PI * u2;
+    const lx = center.x + mag * Math.cos(angle);
+    const ly = center.y + mag * Math.sin(angle);
+    const lr = Math.hypot(lx, ly);
+
+    let shotType = 'miss';
+    if (lr <= 15.9) {
+      shotType = isRamp ? 'ramp' : 'miss';
+    } else if (lr <= 170) {
+      let lDeg = (Math.atan2(ly, lx) * 180 / Math.PI) + 90;
+      if (lDeg < 0) lDeg += 360;
+      const hitSec = BOARD_ORDER[Math.floor(((lDeg + 9) % 360) / 18)];
+      if (hitSec === target) {
+        if (lr >= 162 && lr <= 170) shotType = 'double';
+        else if (lr >= 99 && lr <= 107) shotType = 'triple';
+        else if (lr < 99) shotType = 'inner';
+        else shotType = 'outer';
+      } else if (isWater && hole.obstacle.waterSectors.includes(hitSec)) {
+        shotType = 'water';
+      }
+    }
+
+    return { mode: 'minigolf', shotType };
   }
 
   return null;

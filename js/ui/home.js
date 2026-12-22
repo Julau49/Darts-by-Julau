@@ -20,6 +20,7 @@ import { renderSetupParticipants } from './setup.js';
 function getResumeModeName(g) {
   if (g.mode === 'naval') return '⚓ Bataille navale';
   if (g.mode === 'decathlon') return '🎪 Party';
+  if (g.mode === 'minigolf') return `⛳ Mini-Golf (${g.mgCourse ? g.mgCourse.length : 9}T)`;
   if (g.mode === 'ko') return `🥊 Mode Boxe (${g.koMaxHp || 100} PV)`;
   if (g.mode === 'custom') return g.customRule ? g.customRule.name : 'Duel 3 fléchettes';
   if (g.mode === 'horloge') return "Tour de l'Horloge";

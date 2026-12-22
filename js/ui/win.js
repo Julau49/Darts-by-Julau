@@ -74,6 +74,11 @@ export function renderWinView(ranking) {
       let modeTxt = 'Remporte la partie !';
       if (g.mode === 'ko') modeTxt = `Dernier debout • Mode Boxe (${g.koMaxHp || 100} PV)`;
       else if (g.mode === 'decathlon') modeTxt = `Champion Party (${g.legsToWin} manches)`;
+      else if (g.mode === 'minigolf') {
+        const holes = g.mgCourse ? g.mgCourse.length : 9;
+        const scTxt = g.minigolfScoring === 'skins' ? 'Match Play / Skins' : 'Stroke Play';
+        modeTxt = `Mini-Golf ${holes} trous • ${scTxt}`;
+      }
       subEl.textContent = isBotMatch ? `${modeTxt} • Comptabilisé dans (VS BOT)` : modeTxt;
     }
     if (combatEl) {
@@ -85,6 +90,9 @@ export function renderWinView(ranking) {
   document.getElementById('rm-loser-sub').textContent = `Démarre : ${loser.name}`;
   document.getElementById('rm-rotate-sub').textContent = `Démarre : ${secondOrig.name}`;
   document.getElementById('rm-same-sub').textContent = `Démarre : ${firstOrig.name}`;
+
+  const mgBtn = document.getElementById('win-mg-scorecard-btn');
+  if (mgBtn) mgBtn.classList.toggle('hidden', g.mode !== 'minigolf');
 
   document.getElementById('win-ranking').innerHTML = ranking.map((item, i) => {
     const p = item.p;
@@ -108,9 +116,26 @@ export function renderWinView(ranking) {
             return `<span class="badge ${i === 0 ? 'badge-green' : 'badge-red'}">${alive}/3 à flot</span><span class="badge badge-muted">Précision ${acc}% (${p.navalHits || 0}/${p.navalShots || 0})</span>${(p.navalOneShots || 0) > 0 ? `<span class="badge badge-amber">💥 ${p.navalOneShots} coulé${p.navalOneShots > 1 ? 's' : ''} en 1 coup</span>` : ''}<span class="badge badge-muted">Flotte : ${shipsReveal}</span>`;
           })() : ''}
           ${g.mode === 'decathlon' ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-muted'}">${p.score} pt${Math.abs(p.score) > 1 ? 's' : ''}</span><span class="badge badge-purple">${p.legs} manche${p.legs > 1 ? 's' : ''}</span>${(p.perfectRounds || 0) > 0 ? `<span class="badge badge-amber">🌟 ${p.perfectRounds} parfait${p.perfectRounds > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">Moy. ${avg}</span>` : ''}
+          ${g.mode === 'minigolf' ? (() => {
+            const strokes = p.mgTotalStrokes || 0;
+            const par = p.mgTotalPar || ((g.mgCourse ? g.mgCourse.length : 9) * 3);
+            const diff = strokes - par;
+            const diffTxt = diff === 0 ? 'E' : (diff > 0 ? `+${diff}` : `${diff}`);
+            const holes = p.mgHoles || [];
+            const bestH = holes.length > 0 ? holes.reduce((mn, h) => (!mn || h.total < mn.total ? h : mn), null) : null;
+            const isSkins = g.minigolfScoring === 'skins';
+            const skinsBadge = isSkins ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-purple'}">🏅 ${p.mgSkins || 0} skin${(p.mgSkins || 0) > 1 ? 's' : ''}</span>` : '';
+            const strokeBadge = `<span class="badge ${!isSkins && i === 0 ? 'badge-green' : 'badge-muted'}">${strokes} coups (${diffTxt})</span>`;
+            const hioBadge = (p.mgHios || 0) > 0 ? `<span class="badge badge-amber">🕳️ ${p.mgHios} Hole-in-One</span>` : '';
+            const birdieBadge = `<span class="badge badge-blue">🐦 ${p.mgBirdies || 0} sous Par</span>`;
+            const bestBadge = bestH ? `<span class="badge badge-muted">Meilleur : T${bestH.holeNumber} (${bestH.total})</span>` : '';
+            const waterBadge = (p.mgWaterCount || 0) > 0 ? `<span class="badge badge-muted">💧 ${p.mgWaterCount}</span>` : '';
+            const rampBadge = (p.mgRampHits || 0) > 0 ? `<span class="badge badge-amber">🌟 ${p.mgRampHits} rampe${p.mgRampHits > 1 ? 's' : ''}</span>` : '';
+            return `${skinsBadge}${strokeBadge}${hioBadge}${birdieBadge}${bestBadge}${waterBadge}${rampBadge}`;
+          })() : ''}
           ${(g.mode === '501' || g.mode === '301') ? `${(g.legsToWin || 1) > 1 ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-purple'}">${p.legs} manche${p.legs > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">${g.isTeamMode ? 'Moy. équipe' : 'Moy.'} ${avg}</span><span class="badge badge-muted">Record ${p.bestVisit}</span>` : ''}
           <span class="badge badge-muted">${p.totalDarts} flèche${p.totalDarts > 1 ? 's' : ''}</span>
-          ${p.bulls > 0 && g.mode !== 'naval' ? `<span class="badge badge-amber">🎯 ${p.bulls}</span>` : ''}
+          ${p.bulls > 0 && g.mode !== 'naval' && g.mode !== 'minigolf' ? `<span class="badge badge-amber">🎯 ${p.bulls}</span>` : ''}
         </div>
       </div>
     `;
