@@ -1,9 +1,12 @@
-const CACHE_NAME = 'flechettes-v4-cache-v43';
+const CACHE_NAME = 'flechettes-v4-cache-v44';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './logo.png',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/icon-maskable-512.png',
   './assets/logo-base.png',
   './assets/logo-dart.png',
   './css/tokens.css',
