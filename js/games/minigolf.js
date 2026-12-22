@@ -73,7 +73,7 @@ function buildObstacleDescriptor(type, holeNum) {
     return {
       ...meta,
       waterSectors: [left, right],
-      shortDesc: `Zones d'eau (${left} et ${right}) : toucher l'eau compte raté et ajoute +1 coup de pénalité.`
+      shortDesc: `Zones d'eau (${left} et ${right}) : vaut 5 et ajoute +1 pénalité fixe pour ce trou.`
     };
   }
   if (type === 'ramp') {
@@ -195,7 +195,7 @@ export function evaluateMinigolfShot(hole, shotType) {
       shotType: 'water',
       baseScore: 5,
       addWaterPenalty: 1,
-      label: '💧Eau (+1)',
+      label: '💧5 (+1)',
       autoHio: false,
       isRampHit: false,
       isWater: true,
@@ -339,11 +339,17 @@ export function finalizeMinigolfHole(game, hooks) {
   }
 
   // Tous les joueurs ont complété le trou en cours
-  const scoresOnHole = game.players.map((pl, idx) => ({
-    idx,
-    name: pl.name,
-    total: pl.mgHoles[game.mgHoleIdx].total
-  }));
+  const scoresOnHole = game.players.map((pl, idx) => {
+    const h = pl.mgHoles[game.mgHoleIdx];
+    return {
+      idx,
+      name: pl.name,
+      total: h.total,
+      baseScore: h.baseScore,
+      waterPenalties: h.waterPenalties,
+      parDiff: h.parDiff
+    };
+  });
   const bestHoleScore = Math.min(...scoresOnHole.map((s) => s.total));
   const winners = scoresOnHole.filter((s) => s.total === bestHoleScore);
 
@@ -368,7 +374,8 @@ export function finalizeMinigolfHole(game, hooks) {
         holeNum: hole.holeNum,
         winnerName: w.name,
         pot,
-        bestScore: bestHoleScore
+        bestScore: bestHoleScore,
+        results: scoresOnHole
       };
       game.mgPot = 1;
       hooks.playSound('ton');
@@ -388,7 +395,8 @@ export function finalizeMinigolfHole(game, hooks) {
         holeNumber: hole.holeNumber,
         holeNum: hole.holeNum,
         carriedTo,
-        bestScore: bestHoleScore
+        bestScore: bestHoleScore,
+        results: scoresOnHole
       };
       game.mgPot = carriedTo;
       hooks.playSound('bull');
@@ -400,7 +408,8 @@ export function finalizeMinigolfHole(game, hooks) {
       holeNumber: hole.holeNumber,
       holeNum: hole.holeNum,
       winnerName: winners.length === 1 ? winners[0].name : `${winners.length} ex-æquo`,
-      bestScore: bestHoleScore
+      bestScore: bestHoleScore,
+      results: scoresOnHole
     };
     hooks.playSound(bestHoleScore === 1 ? 'ton' : 'multi');
   }

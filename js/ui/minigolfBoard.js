@@ -113,11 +113,42 @@ export function renderMinigolfArena(g) {
     : `Par 3 • ${g.minigolfScoring === 'skins' ? 'Meilleur score gagne la cagnotte' : 'Dernière fléchette retenue (Stop ou Encore)'}`;
 
   const provTxt = provTotal !== null
-    ? ` • Provisoire : <strong>${provTotal} coup${provTotal > 1 ? 's' : ''}</strong>${waterPen > 0 ? ` <span style="color:#7dd3fc;">(💧+${waterPen})</span>` : ''}`
+    ? ` • Provisoire : <strong>${provTotal} coup${provTotal > 1 ? 's' : ''}</strong>${waterPen > 0 ? ` <span style="color:#7dd3fc;">(flèche ${provBase} + ${waterPen}💧 pén.)</span>` : ''}`
     : (waterPen > 0 ? ` • <span style="color:#7dd3fc;">💧 +${waterPen} pénalité</span>` : '');
+
+  let prevHoleBanner = '';
+  const ev = g.mgLastHoleEvent;
+  if (ev && g.activeIdx === 0 && darts.length === 0) {
+    const resList = Array.isArray(ev.results) ? ev.results : [];
+    let bannerTitle = '';
+    let bannerSub = '';
+    if (ev.kind === 'skins-win') {
+      bannerTitle = `🏆 Trou ${ev.holeNumber} • ${esc(ev.winnerName)} gagne +${ev.pot} pt${ev.pot > 1 ? 's' : ''} (${ev.bestScore} c.)`;
+      bannerSub = resList.map((r) => `${esc(r.name)} ${r.total}${r.waterPenalties > 0 ? '💧' : ''} (${formatParDiff(r.parDiff)})`).join(' • ');
+    } else if (ev.kind === 'skins-tie' || ev.kind === 'skins-final-tie') {
+      bannerTitle = ev.kind === 'skins-tie'
+        ? `⚖️ Trou ${ev.holeNumber} • Égalité à ${ev.bestScore} → Enjeu : ${ev.carriedTo} pts`
+        : `⚖️ Trou ${ev.holeNumber} • Égalité finale à ${ev.bestScore}`;
+      bannerSub = resList.map((r) => `${esc(r.name)} ${r.total}${r.waterPenalties > 0 ? '💧' : ''}`).join(' • ');
+    } else if (resList.length === 1) {
+      const r = resList[0];
+      const watDetail = r.waterPenalties > 0 ? `${r.baseScore} + ${r.waterPenalties}💧 • ` : '';
+      bannerTitle = `⛳ Trou ${ev.holeNumber} terminé : ${r.total} coup${r.total > 1 ? 's' : ''} (${watDetail}${formatParDiff(r.parDiff)} vs Par)`;
+    } else {
+      bannerTitle = `⛳ Trou ${ev.holeNumber} terminé • Meilleur : ${esc(ev.winnerName)} (${ev.bestScore} c.)`;
+      bannerSub = resList.map((r) => `${esc(r.name)} ${r.total}${r.waterPenalties > 0 ? '💧' : ''} (${formatParDiff(r.parDiff)})`).join(' • ');
+    }
+    prevHoleBanner = `
+      <div class="mg-prev-banner">
+        <div class="mg-prev-title">${bannerTitle}</div>
+        ${bannerSub ? `<div class="mg-prev-sub">${bannerSub}</div>` : ''}
+      </div>
+    `;
+  }
 
   slot.classList.remove('hidden');
   slot.innerHTML = `
+    ${prevHoleBanner}
     <div class="mg-stage-card ${cardTheme}">
       <div class="mg-art-box">${renderMinigolfArtSvg(hole)}</div>
       <div class="mg-stage-body">
@@ -172,13 +203,24 @@ export function renderMinigolfKeypad(g) {
   const trpSub = document.getElementById('mg-sub-triple');
   const innSub = document.getElementById('mg-sub-inner');
   const outSub = document.getElementById('mg-sub-outer');
+  const missSub = document.getElementById('mg-sub-miss');
 
   if (dblBtn) dblBtn.classList.toggle('is-tunnel-blocked', isTunnel);
   if (outerBtn) outerBtn.classList.toggle('is-tunnel-blocked', isTunnel);
-  if (dblSub) dblSub.textContent = isTunnel ? 'Tunnel → 5' : `1 coup (D${hole.targetNum})`;
-  if (trpSub) trpSub.textContent = `2 coups (T${hole.targetNum})`;
-  if (innSub) innSub.textContent = `3 coups (PS ${hole.targetNum})`;
-  if (outSub) outSub.textContent = isTunnel ? 'Tunnel → 5' : `4 coups (GS ${hole.targetNum})`;
+
+  if (waterPen > 0) {
+    if (dblSub) dblSub.textContent = isTunnel ? 'Tunnel → 5' : `${1 + waterPen} coups (1+${waterPen}💧)`;
+    if (trpSub) trpSub.textContent = `${2 + waterPen} coups (2+${waterPen}💧)`;
+    if (innSub) innSub.textContent = `${3 + waterPen} coups (3+${waterPen}💧)`;
+    if (outSub) outSub.textContent = isTunnel ? 'Tunnel → 5' : `${4 + waterPen} coups (4+${waterPen}💧)`;
+    if (missSub) missSub.textContent = `${5 + waterPen} coups (5+${waterPen}💧)`;
+  } else {
+    if (dblSub) dblSub.textContent = isTunnel ? 'Tunnel → 5' : `1 coup (D${hole.targetNum})`;
+    if (trpSub) trpSub.textContent = `2 coups (T${hole.targetNum})`;
+    if (innSub) innSub.textContent = `3 coups (PS ${hole.targetNum})`;
+    if (outSub) outSub.textContent = isTunnel ? 'Tunnel → 5' : `4 coups (GS ${hole.targetNum})`;
+    if (missSub) missSub.textContent = '5 coups';
+  }
 
   const extraBtn = document.getElementById('mg-btn-extra');
   if (extraBtn) {
@@ -186,7 +228,9 @@ export function renderMinigolfKeypad(g) {
       extraBtn.classList.remove('hidden', 'is-ramp');
       extraBtn.classList.add('is-water');
       extraBtn.dataset.shot = 'water';
-      extraBtn.innerHTML = '<strong>💧 Eau</strong><span>5 + 1 pén.</span>';
+      extraBtn.innerHTML = waterPen > 0
+        ? `<strong>💧 Eau</strong><span>${5 + waterPen + 1} c. (5+${waterPen + 1}💧)</span>`
+        : '<strong>💧 Eau</strong><span>Raté 5 (+1💧 pén.)</span>';
     } else if (isRamp) {
       extraBtn.classList.remove('hidden', 'is-water');
       extraBtn.classList.add('is-ramp');

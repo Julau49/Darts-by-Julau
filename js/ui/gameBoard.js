@@ -235,8 +235,9 @@ export function renderCardsBoard(scroll) {
       const subParts = [];
       if (pen > 0) subParts.push(`<span class="badge badge-blue" style="font-size:10px;">💧 +${pen} pénalité</span>`);
       if ((p.mgHios || 0) > 0) subParts.push(`<span class="badge badge-amber" style="font-size:10px;">🕳️ ${p.mgHios} HIO</span>`);
-      if (subParts.length === 0 && lastH) {
-        subParts.push(`<span style="font-size:10.5px;color:var(--muted);font-weight:700;">T${lastH.holeNumber} : ${lastH.total} coup${lastH.total > 1 ? 's' : ''}</span>`);
+      if (lastH) {
+        const watTag = lastH.waterPenalties > 0 ? ` (${lastH.baseScore}+${lastH.waterPenalties}💧)` : '';
+        subParts.push(`<span style="font-size:10.5px;color:var(--muted);font-weight:700;">T${lastH.holeNumber} : ${lastH.total} coup${lastH.total > 1 ? 's' : ''}${watTag} (${formatParDiff(lastH.parDiff)})</span>`);
       }
       if (subParts.length > 0) {
         extra = `<div style="margin-top:5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${subParts.join('')}</div>`;
