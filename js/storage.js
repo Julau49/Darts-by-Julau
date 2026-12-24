@@ -98,7 +98,11 @@ export function saveActiveMatch() {
 
 export function loadActiveMatch() {
   const saved = safeLoad(KEYS.activeMatch, null);
-  if (!saved || !saved.game || !Array.isArray(saved.game.players) || saved.game.players.length < 2) {
+  if (!saved || !saved.game || !Array.isArray(saved.game.players)) {
+    return null;
+  }
+  const minPlayers = (saved.game.mode === 'minigolf' || saved.game.mode === 'bowling') ? 1 : 2;
+  if (saved.game.players.length < minPlayers) {
     return null;
   }
   if (saved.game.customRule) {

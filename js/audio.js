@@ -85,6 +85,22 @@ export function playSound(kind) {
     playTone(145, 0.075, 'triangle', 0.13);
     setTimeout(() => playTone(82, 0.11, 'sine', 0.12), 18);
     setTimeout(() => playTone(480, 0.035, 'triangle', 0.06), 10);
+  } else if (kind === 'bwStrike') {
+    playTone(125, 0.09, 'triangle', 0.11);
+    setTimeout(() => playTone(620, 0.06, 'square', 0.05), 35);
+    setTimeout(() => playTone(784, 0.09, 'triangle', 0.08), 80);
+    setTimeout(() => playTone(1046, 0.14, 'sine', 0.09), 150);
+    setTimeout(() => playTone(1318, 0.18, 'sine', 0.08), 220);
+  } else if (kind === 'bwSpare') {
+    playTone(210, 0.06, 'triangle', 0.08);
+    setTimeout(() => playTone(587, 0.08, 'sine', 0.08), 55);
+    setTimeout(() => playTone(880, 0.14, 'sine', 0.08), 125);
+  } else if (kind === 'bwPins') {
+    playTone(195, 0.07, 'triangle', 0.09);
+    setTimeout(() => playTone(430, 0.05, 'triangle', 0.05), 35);
+  } else if (kind === 'bwGutter') {
+    playTone(140, 0.14, 'sine', 0.07);
+    setTimeout(() => playTone(98, 0.18, 'sine', 0.06), 70);
   } else if (kind === 'undo') {
     playTone(340, 0.06, 'sine', 0.05);
   }

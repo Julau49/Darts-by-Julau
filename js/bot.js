@@ -6,6 +6,7 @@ import { polar, targetCenter, coordsToDart } from './boardGeometry.js';
 import { getCheckoutRoute, getBeatScoreCheckout, parseTokenTarget } from './checkout.js';
 import { getDecathlonChallengeById } from './games/decathlon.js';
 import { getCurrentMinigolfHole, canValidateMinigolfNow } from './games/minigolf.js';
+import { getCurrentBowlingFrameCfg } from './games/bowling.js';
 
 export function getBotRolls(game, p) {
   if (!game.botShotCache) game.botShotCache = {};
@@ -399,6 +400,66 @@ export function computeBotAction(game) {
     }
 
     return { mode: 'minigolf', shotType };
+  }
+
+  if (game.mode === 'bowling') {
+    const cfg = getCurrentBowlingFrameCfg(game);
+    if (!cfg) return null;
+    const remPins = Array.isArray(p.bwStandingPins) ? p.bwStandingPins.filter(Boolean).length : 10;
+    const target = cfg.targetNum;
+    const tIdx = BOARD_ORDER.indexOf(target);
+    const deg = tIdx >= 0 ? tIdx * 18 : 0;
+
+    let center;
+    if (lvl.checkoutMax >= 150) {
+      // Expert : vise Triple (Strike 10) sur rack frais ou 7-10 quilles restantes, sinon Petit Simple (70 mm) pour garantir le Spare <= 6
+      if (remPins <= 6) center = polar(70.0, deg);
+      else center = polar(103.0, deg);
+    } else if (lvl.checkoutMax >= 60) {
+      // Intermédiaire : vise Triple occasionnellement (40%) sur 1re boule sinon Petit Simple ; sur Spare > 6 tente le Triple sans risque de rigole
+      if (remPins === 10) {
+        center = polar(rolls[5] < 0.40 ? 103.0 : 72.0, deg);
+      } else if (remPins > 6) {
+        center = polar(103.0, deg);
+      } else {
+        center = polar(72.0, deg);
+      }
+    } else {
+      // Novice : vise le large lit simple
+      center = polar(lvl.singleRadius || 128, deg);
+    }
+
+    const sigma = lvl.sigma * (multiScale * 0.94);
+    const u1 = Math.max(1e-6, rolls[0]);
+    const u2 = rolls[1];
+    const mag = Math.min(sigma * Math.sqrt(-2 * Math.log(u1)), sigma * lvl.maxSpread);
+    const angle = 2 * Math.PI * u2;
+    const lx = center.x + mag * Math.cos(angle);
+    const ly = center.y + mag * Math.sin(angle);
+    const lr = Math.hypot(lx, ly);
+
+    let shotType = 'gutter';
+    if (lr <= 6.35) {
+      shotType = 'strike';
+    } else if (lr <= 15.9) {
+      shotType = 'double';
+    } else if (lr <= 170) {
+      let lDeg = (Math.atan2(ly, lx) * 180 / Math.PI) + 90;
+      if (lDeg < 0) lDeg += 360;
+      const hitSec = BOARD_ORDER[Math.floor(((lDeg + 9) % 360) / 18)];
+      if (hitSec === target) {
+        if (lr >= 99 && lr <= 107) shotType = 'strike';
+        else if (lr >= 162 && lr <= 170) shotType = 'double';
+        else if (lr < 99) shotType = 'inner';
+        else shotType = 'outer';
+      } else if (cfg.neighbors && hitSec === cfg.neighbors.left) {
+        shotType = 'neighbor-left';
+      } else if (cfg.neighbors && hitSec === cfg.neighbors.right) {
+        shotType = 'neighbor-right';
+      }
+    }
+
+    return { mode: 'bowling', shotType };
   }
 
   return null;

@@ -77,6 +77,11 @@ export function buildModeDescription(mode, cfg) {
       : '<strong>Classique sans obstacles</strong>.';
     return `Parcours aléatoire de <strong>${holes} trous</strong> (numéros uniques parmi 1 à 20, Par 3 par trou) en ${scoreTxt}. Barème : Double <strong>1</strong>, Triple <strong>2</strong>, Petit Simple <strong>3</strong>, Grand Simple <strong>4</strong>, Raté <strong>5</strong>. Seule la <strong>dernière fléchette</strong> (max 3) compte : validez quand vous voulez ! ${obsTxt}`;
   }
+  if (mode === 'bowling') {
+    const frames = Number(c.bowlingFrames) === 5 ? 5 : 10;
+    const maxPts = frames * 30;
+    return `Partie de <strong>${frames} manches</strong> (score max <strong>${maxPts} pts</strong>) avec <strong>10 quilles</strong> par manche et un numéro de cible aléatoire tiré de 1 à 20. <strong>2 fléchettes</strong> par manche (3 sur la dernière manche si Strike ou Spare). Barème : <strong>Triple / Bulle 50</strong> = 10 quilles (Strike), <strong>Double / Bulle 25</strong> = 8, <strong>Petit Simple</strong> = 6, <strong>Grand Simple</strong> = 4, <strong>Secteur voisin</strong> = 2, <strong>Rigole</strong> = 0. Vrai calcul cumulé Bowling (Strike = +2 lancers suivants, Spare = +1).`;
+  }
   if (mode === 'custom' && c.customRule) {
     return describeCustomRule(c.customRule);
   }
@@ -109,10 +114,11 @@ export function syncSetupFromGame() {
     minigolfOrder: 'random',
     minigolfScoring: g.mode === 'minigolf' ? (g.minigolfScoring || 'stroke') : state.setup.minigolfScoring,
     minigolfObstacles: g.mode === 'minigolf' ? (g.mgObstacles !== false) : state.setup.minigolfObstacles,
+    bowlingFrames: g.mode === 'bowling' ? (g.bwCourse ? g.bwCourse.length : 10) : state.setup.bowlingFrames,
     vsBot: !!botPlayer,
     botDifficulty: (botPlayer && botPlayer.botDifficulty) ? botPlayer.botDifficulty : state.setup.botDifficulty
   });
-  if (g.mode !== 'custom' && g.legsToWin) {
+  if ((g.mode === '501' || g.mode === '301') && g.legsToWin) {
     state.setup.legsToWin = g.legsToWin;
   }
   if (g.isTeamMode && Array.isArray(g.players) && g.players.length >= 2) {

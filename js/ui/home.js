@@ -21,6 +21,7 @@ function getResumeModeName(g) {
   if (g.mode === 'naval') return '⚓ Bataille navale';
   if (g.mode === 'decathlon') return '🎪 Party';
   if (g.mode === 'minigolf') return `⛳ Mini-Golf (${g.mgCourse ? g.mgCourse.length : 9}T)`;
+  if (g.mode === 'bowling') return `🎳 Bowling (${g.bwCourse ? g.bwCourse.length : 10}M)`;
   if (g.mode === 'ko') return `🥊 Mode Boxe (${g.koMaxHp || 100} PV)`;
   if (g.mode === 'custom') return g.customRule ? g.customRule.name : 'Duel 3 fléchettes';
   if (g.mode === 'horloge') return "Tour de l'Horloge";
@@ -51,7 +52,7 @@ export function renderResumeBanner() {
         <div style="min-width:0;flex:1;">
           <div class="resume-kicker"><span class="resume-dot"></span> Reprendre la partie en cours</div>
           <div style="font-size:15px;font-weight:900;">${esc(modeName)}</div>
-          <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Tour de <strong style="color:#fff;">${esc(who)}</strong> • ${g.players.length} ${g.isTeamMode ? 'équipes' : 'participants'}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Tour de <strong style="color:#fff;">${esc(who)}</strong> • ${g.players.length} ${g.isTeamMode ? (g.players.length > 1 ? 'équipes' : 'équipe') : (g.players.length > 1 ? 'participants' : 'participant')}</div>
         </div>
         <span class="badge badge-muted">${hm}</span>
       </div>

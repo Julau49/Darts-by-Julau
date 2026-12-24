@@ -114,6 +114,12 @@
               <span class="badge badge-green">1–8 j. • Parcours</span>
             </div>
           </button>
+          <button class="mode-card bowling-card" data-action="open-setup" data-mode="bowling">
+            <div class="mode-card-top">
+              <span class="mode-title md">🎳 Bowling</span>
+              <span class="badge badge-amber">1–8 j. • 5/10 manches</span>
+            </div>
+          </button>
         </div>
 
         <!-- Section 3 : Entraînement Solo -->
@@ -294,6 +300,7 @@
         <div id="ko-arena-slot" class="ko-arena-slot hidden"></div>
         <div id="decathlon-arena-slot" class="decathlon-arena-slot hidden"></div>
         <div id="minigolf-arena-slot" class="minigolf-arena-slot hidden"></div>
+        <div id="bowling-arena-slot" class="bowling-arena-slot hidden"></div>
         <div id="boosted-sector-slot" class="boost-slot hidden"></div>
       </div>
 
@@ -374,6 +381,41 @@
         </div>
         <button id="mg-btn-validate" class="mg-validate-btn" type="button" data-action="mg-validate">✅ Valider le score</button>
       </div>
+
+      <!-- Clavier Bowling (6 zones quilles + cible SVG) -->
+      <div id="keypad-bowling" class="keypad bw-keypad hidden">
+        <div class="bw-key-row cols-2">
+          <button id="bw-btn-strike" class="bw-key-btn is-strike" data-action="bw-shot" data-shot="strike">
+            <strong>💥 Triple / Bulle 50</strong>
+            <span>10 quilles • STRIKE</span>
+          </button>
+          <button id="bw-btn-double" class="bw-key-btn is-double" data-action="bw-shot" data-shot="double">
+            <strong>🎯 Double / Bulle 25</strong>
+            <span>8 quilles</span>
+          </button>
+        </div>
+        <div class="bw-key-row cols-2">
+          <button id="bw-btn-inner" class="bw-key-btn is-inner" data-action="bw-shot" data-shot="inner">
+            <strong>Petit Simple</strong>
+            <span>6 quilles</span>
+          </button>
+          <button id="bw-btn-outer" class="bw-key-btn is-outer" data-action="bw-shot" data-shot="outer">
+            <strong>Grand Simple</strong>
+            <span>4 quilles</span>
+          </button>
+        </div>
+        <div class="bw-key-row bw-row-3">
+          <button id="bw-btn-neighbor" class="bw-key-btn is-neighbor" data-action="bw-shot" data-shot="neighbor">
+            <strong>↗️ Voisin</strong>
+            <span>2 quilles</span>
+          </button>
+          <button id="bw-btn-gutter" class="bw-key-btn is-gutter" data-action="bw-shot" data-shot="gutter">
+            <strong>💨 Rigole</strong>
+            <span>0 quille</span>
+          </button>
+          <button id="bw-btn-svg" class="bw-key-svg-btn" type="button" data-action="bw-open-svg" aria-label="Voir la cible du tour" title="Voir la cible du tour">🎯</button>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== 4. FIN DE MATCH & REVANCHE ==================== -->
@@ -393,6 +435,7 @@
         <div class="section-label" style="text-align:left;">Classement</div>
         <div id="win-ranking"></div>
         <button id="win-mg-scorecard-btn" class="btn-secondary hidden" style="margin-top:8px;" data-action="mg-open-scorecard">📋 Voir la Scorecard complète</button>
+        <button id="win-bw-scorecard-btn" class="btn-secondary hidden" style="margin-top:8px;" data-action="bw-open-scorecard">🎳 Voir la Feuille de score complète</button>
 
         <div id="win-indiv-wrap" class="hidden" style="margin-top:14px;">
           <div class="section-label" style="text-align:left;">Stats individuelles (enregistrées en solo)</div>
@@ -450,6 +493,7 @@
           <button type="button" class="stats-tab" data-action="stats-tab" data-mode="naval">Naval</button>
           <button type="button" class="stats-tab" data-action="stats-tab" data-mode="decathlon">Party</button>
           <button type="button" class="stats-tab" data-action="stats-tab" data-mode="minigolf">Mini-Golf</button>
+          <button type="button" class="stats-tab" data-action="stats-tab" data-mode="bowling">Bowling</button>
         </div>
 
         <div id="stats-variant-row" class="stats-variant-row hidden">
@@ -599,6 +643,19 @@
           <svg id="minigolf-svg-board" viewBox="-225 -225 450 450" aria-label="Cible Mini-Golf"></svg>
         </div>
         <div id="mg-svg-legend" class="mg-svg-legend"></div>
+        <div class="logo-zoom-hint">Touchez n'importe où pour revenir</div>
+      </div>
+    </div>
+
+    <!-- MODALE CIBLE SVG BOWLING -->
+    <div id="bowling-svg-modal" class="modal-backdrop logo-zoom-backdrop hidden" data-action="close-bowling-svg" role="dialog" aria-modal="true" aria-label="Cible Bowling">
+      <div class="mg-svg-overlay-wrap">
+        <div id="bw-svg-title" class="mg-svg-title"></div>
+        <div id="bw-svg-sub" class="mg-svg-sub"></div>
+        <div class="mg-svg-stage">
+          <svg id="bowling-svg-board" viewBox="-225 -225 450 450" aria-label="Cible Bowling"></svg>
+        </div>
+        <div id="bw-svg-legend" class="mg-svg-legend"></div>
         <div class="logo-zoom-hint">Touchez n'importe où pour revenir</div>
       </div>
     </div>

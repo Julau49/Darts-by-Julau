@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flechettes-v4-cache-v48';
+const CACHE_NAME = 'flechettes-v4-cache-v49';
 const ASSETS = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ const ASSETS = [
   './js/games/naval.js',
   './js/games/decathlon.js',
   './js/games/minigolf.js',
+  './js/games/bowling.js',
   './js/games/matchController.js',
   './js/games/custom/schema.js',
   './js/games/custom/engine.js',
@@ -46,6 +47,7 @@ const ASSETS = [
   './js/ui/navalPlace.js',
   './js/ui/gameBoard.js',
   './js/ui/minigolfBoard.js',
+  './js/ui/bowlingBoard.js',
   './js/ui/win.js'
 ];
 

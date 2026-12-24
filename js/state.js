@@ -31,6 +31,7 @@ export const state = {
     minigolfOrder: 'random',
     minigolfScoring: 'stroke',
     minigolfObstacles: true,
+    bowlingFrames: 10,
     isTeamMode: false,
     outMode: 'double',
     legsToWin: 1,

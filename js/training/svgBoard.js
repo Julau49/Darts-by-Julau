@@ -166,6 +166,69 @@ export function buildMinigolfTargetSvg(hole) {
   return s;
 }
 
+export function buildBowlingTargetSvg(frameCfg) {
+  let s = '<circle cx="0" cy="0" r="215" fill="#0b0f18" stroke="#283347" stroke-width="3"/>';
+  for (let i = 0; i < 20; i++) {
+    const a0 = i * 18 - 9;
+    const a1 = i * 18 + 9;
+    const sf = i % 2 === 0 ? '#141923' : '#e9dfc8';
+    const rf = i % 2 === 0 ? '#dc2626' : '#16a34a';
+    s += `<path d="${sectorPath(15.9, 99, a0, a1)}" fill="${sf}" stroke="#334155" stroke-width="0.8"/>`;
+    s += `<path d="${sectorPath(99, 107, a0, a1)}" fill="${rf}" stroke="#334155" stroke-width="0.8"/>`;
+    s += `<path d="${sectorPath(107, 162, a0, a1)}" fill="${sf}" stroke="#334155" stroke-width="0.8"/>`;
+    s += `<path d="${sectorPath(162, 170, a0, a1)}" fill="${rf}" stroke="#334155" stroke-width="0.8"/>`;
+  }
+  s += '<circle cx="0" cy="0" r="15.9" fill="#16a34a" stroke="#64748b" stroke-width="1"/>';
+  s += '<circle cx="0" cy="0" r="6.35" fill="#dc2626" stroke="#94a3b8" stroke-width="1"/>';
+
+  const targetNum = frameCfg ? frameCfg.targetNum : 20;
+  const targetIdx = BOARD_ORDER.indexOf(targetNum);
+  const leftN = frameCfg && frameCfg.neighbors ? frameCfg.neighbors.left : BOARD_ORDER[(targetIdx + 19) % 20];
+  const rightN = frameCfg && frameCfg.neighbors ? frameCfg.neighbors.right : BOARD_ORDER[(targetIdx + 1) % 20];
+  const neighborSet = new Set([leftN, rightN]);
+
+  // Secteurs voisins (2 quilles) en bleu clair
+  neighborSet.forEach((nn) => {
+    const ni = BOARD_ORDER.indexOf(nn);
+    if (ni >= 0) {
+      const a0 = ni * 18 - 9;
+      const a1 = ni * 18 + 9;
+      s += `<path d="${sectorPath(15.9, 170, a0, a1)}" fill="rgba(56,189,248,0.26)" stroke="#38bdf8" stroke-width="2"/>`;
+    }
+  });
+
+  // Secteur principal du Frame : zones différenciées (4 / 6 / 8 / 10 quilles)
+  if (targetIdx >= 0) {
+    const a0 = targetIdx * 18 - 9;
+    const a1 = targetIdx * 18 + 9;
+    s += `<path d="${sectorPath(107, 162, a0, a1)}" fill="rgba(16,185,129,0.26)" stroke="#10b981" stroke-width="1.8"/>`;
+    s += `<path d="${sectorPath(15.9, 99, a0, a1)}" fill="rgba(16,185,129,0.44)" stroke="#34d399" stroke-width="2.1"/>`;
+    s += `<path d="${sectorPath(162, 170, a0, a1)}" fill="rgba(34,211,238,0.48)" stroke="#22d3ee" stroke-width="2.2"/>`;
+    s += `<path d="${sectorPath(99, 107, a0, a1)}" fill="rgba(250,204,21,0.75)" stroke="#facc15" stroke-width="2.6"/>`;
+  }
+
+  // Bulle 25 (8 quilles) et Bulle 50 (Strike 10 quilles)
+  s += '<circle cx="0" cy="0" r="15.9" fill="rgba(34,211,238,0.36)" stroke="#22d3ee" stroke-width="2"/>';
+  s += '<circle cx="0" cy="0" r="7.2" fill="rgba(250,204,21,0.85)" stroke="#facc15" stroke-width="2.4"/>';
+
+  // Numéros sur l'anneau extérieur
+  for (let i = 0; i < 20; i++) {
+    const num = BOARD_ORDER[i];
+    const np = polar(192, i * 18);
+    const isTarget = num === targetNum;
+    const isNeighbor = neighborSet.has(num);
+    if (isTarget) {
+      s += `<circle cx="${np.x.toFixed(1)}" cy="${np.y.toFixed(1)}" r="15" fill="#10b981" stroke="#6ee7b7" stroke-width="1.6"/>`;
+    } else if (isNeighbor) {
+      s += `<circle cx="${np.x.toFixed(1)}" cy="${np.y.toFixed(1)}" r="13.5" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.5"/>`;
+    }
+    const textFill = isTarget ? '#042318' : (isNeighbor ? '#bae6fd' : '#e2e8f0');
+    s += `<text x="${np.x.toFixed(1)}" y="${np.y.toFixed(1)}" fill="${textFill}" font-size="16.5" font-weight="900" text-anchor="middle" dominant-baseline="central">${num}</text>`;
+  }
+
+  return s;
+}
+
 export function screenToSvg(svg, cx, cy, isTouch) {
   const pt = svg.createSVGPoint();
   pt.x = cx;

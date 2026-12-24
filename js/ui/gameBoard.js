@@ -9,7 +9,9 @@ import { getCustomMatchTarget, getCustomCardInsight } from '../games/custom/engi
 import { getKoCardInsight } from '../games/ko.js';
 import { getDecathlonChallengeById, getDecathlonPlayerStatus } from '../games/decathlon.js';
 import { formatParDiff } from '../games/minigolf.js';
+import { computeBowlingScorecard } from '../games/bowling.js';
 import { renderMinigolfArena, renderMinigolfKeypad } from './minigolfBoard.js';
+import { renderBowlingArena, renderBowlingKeypad } from './bowlingBoard.js';
 import { esc, openModal } from './feedback.js';
 
 let lastAnimatedKoEventId = null;
@@ -136,6 +138,25 @@ export function renderCardsBoard(scroll) {
           pills += `<span class="dart-pill ${cls === 'badge-red' ? 'mg-bad' : cls}">${esc(d.label)}</span>`;
         }
       }
+    } else if (m === 'bowling') {
+      const fIdx = g.bwFrameIdx || 0;
+      const totalF = g.bwCourse ? g.bwCourse.length : 10;
+      const curF = (p.bwFrames && p.bwFrames[fIdx]) ? p.bwFrames[fIdx] : { rolls: [] };
+      const rolls = curF.rolls || [];
+      const isLast = fIdx === totalF - 1;
+      const slots = isLast && (rolls[0] === 10 || (rolls.length >= 2 && rolls[0] + rolls[1] === 10)) ? 3 : 2;
+      for (let i = 0; i < slots; i++) {
+        const val = rolls[i];
+        if (val === undefined) {
+          pills += '<span class="dart-pill">•</span>';
+        } else {
+          const isStr = (i === 0 && val === 10) || (isLast && i > 0 && val === 10 && (rolls[i - 1] === 10 || (i === 2 && rolls[0] < 10 && rolls[0] + rolls[1] === 10)));
+          const isSp = !isStr && ((i === 1 && rolls[0] < 10 && rolls[0] + val === 10) || (isLast && i === 2 && rolls[0] === 10 && rolls[1] < 10 && rolls[1] + val === 10));
+          const sym = isStr ? 'X' : (isSp ? '/' : (val === 0 ? '—' : String(val)));
+          const cls = isStr ? 'boosted' : (isSp ? 'live' : (val === 0 ? 'mg-bad' : 'filled'));
+          pills += `<span class="dart-pill ${cls}">${sym}</span>`;
+        }
+      }
     } else {
       const live = isAct && p.turnDarts.length > 0;
       const src = live ? p.turnDarts : p.lastVisit;
@@ -242,6 +263,25 @@ export function renderCardsBoard(scroll) {
       if (subParts.length > 0) {
         extra = `<div style="margin-top:5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${subParts.join('')}</div>`;
       }
+    } else if (m === 'bowling') {
+      const totalF = g.bwCourse ? g.bwCourse.length : 10;
+      const card = computeBowlingScorecard(p.bwFrames, totalF);
+      const hasPendingBonus = card.details.some(
+        (d) => d.frameScore === null && d.rolls.length > 0 && (d.isStrike || d.isSpare)
+      );
+      right = `<span class="badge badge-muted">💥${p.bwStrikes || 0} • ⚡${p.bwSpares || 0}</span><span class="p-score" style="color:${isAct ? 'var(--amber)' : 'var(--text)'};">${card.liveScore}${hasPendingBonus ? '<span style="font-size:11px;opacity:0.7;">*</span>' : ''}</span>`;
+      const recentStart = Math.max(0, (g.bwFrameIdx || 0) - 4);
+      const recentEnd = Math.min(totalF, recentStart + 5);
+      const miniBoxes = [];
+      for (let fi = recentStart; fi < recentEnd; fi++) {
+        const d = card.details[fi];
+        const f = p.bwFrames && p.bwFrames[fi] ? p.bwFrames[fi] : { rolls: [] };
+        const isCur = fi === (g.bwFrameIdx || 0);
+        const tag = d.isStrike ? 'X' : (d.isSpare ? '/' : (f.rolls.length ? f.rolls.join('+') : '·'));
+        const bCls = d.isStrike ? 'is-x' : (d.isSpare ? 'is-sp' : '');
+        miniBoxes.push(`<span class="bw-mini-frame ${isCur ? 'is-cur' : ''} ${bCls}"><b>M${fi + 1}</b> ${tag}${d.cumScore !== null ? ` · ${d.cumScore}` : ''}</span>`);
+      }
+      extra = `<div class="bw-mini-strip">${miniBoxes.join('')}</div>`;
     } else {
       const r = g.customRule;
       const neededLegs = getCustomMatchTarget(g);
@@ -277,7 +317,7 @@ export function renderCardsBoard(scroll) {
         ${extra}
         <div class="p-stats-row">
           <div class="darts-strip">${pills}</div>
-          <span class="avg-badge">${m === 'horloge' ? `${p.totalDarts} fl.` : (m === 'naval' ? `${p.navalHits || 0}/${p.navalShots || 0} touches` : (m === 'minigolf' ? ((p.mgHoles || []).length > 0 ? `${(p.mgTotalStrokes / p.mgHoles.length).toFixed(1)}/trou` : 'Par 3') : `Moy. ${avg}`))}</span>
+          <span class="avg-badge">${m === 'horloge' ? `${p.totalDarts} fl.` : (m === 'naval' ? `${p.navalHits || 0}/${p.navalShots || 0} touches` : (m === 'minigolf' ? ((p.mgHoles || []).length > 0 ? `${(p.mgTotalStrokes / p.mgHoles.length).toFixed(1)}/trou` : 'Par 3') : (m === 'bowling' ? `${p.bwTotalPins || 0} quilles` : `Moy. ${avg}`)))}</span>
         </div>
       </div>
     `;
@@ -866,6 +906,11 @@ export function renderGame(scroll) {
     const totalH = g.mgCourse ? g.mgCourse.length : 9;
     titleEl.textContent = `⛳ Mini-Golf${g.minigolfScoring === 'skins' ? ' (Trou/trou)' : ''}`;
     subEl.textContent = `Trou ${holeIdx}/${totalH} • Par ${totalH * 3}`;
+  } else if (m === 'bowling') {
+    const fIdx = (g.bwFrameIdx || 0) + 1;
+    const totalF = g.bwCourse ? g.bwCourse.length : 10;
+    titleEl.textContent = `🎳 Bowling (${totalF}M)`;
+    subEl.textContent = `Manche ${fIdx}/${totalF} • Max ${totalF * 30}`;
   } else {
     titleEl.textContent = g.customRule.name;
     subEl.textContent = `M.${g.legNumber} • 1er à ${g.customRule.targetWins}${g.customRule.twoAhead ? ' (éc.2)' : ''}`;
@@ -892,14 +937,17 @@ export function renderGame(scroll) {
   const kpCk = document.getElementById('keypad-cricket');
   const kpHor = document.getElementById('keypad-horloge');
   const kpMg = document.getElementById('keypad-minigolf');
-  kpStd.classList.toggle('hidden', m === 'cricket' || m === 'horloge' || m === 'minigolf');
+  const kpBw = document.getElementById('keypad-bowling');
+  kpStd.classList.toggle('hidden', m === 'cricket' || m === 'horloge' || m === 'minigolf' || m === 'bowling');
   kpCk.classList.toggle('hidden', m !== 'cricket');
   kpHor.classList.toggle('hidden', m !== 'horloge');
   if (kpMg) kpMg.classList.toggle('hidden', m !== 'minigolf');
+  if (kpBw) kpBw.classList.toggle('hidden', m !== 'bowling');
   kpStd.classList.toggle('is-locked', botActive);
   kpCk.classList.toggle('is-locked', botActive);
   kpHor.classList.toggle('is-locked', botActive);
   if (kpMg) kpMg.classList.toggle('is-locked', botActive);
+  if (kpBw) kpBw.classList.toggle('is-locked', botActive);
 
   if (m === 'cricket') {
     renderCricketBoard(scroll);
@@ -909,6 +957,8 @@ export function renderGame(scroll) {
   }
   renderMinigolfArena(g);
   renderMinigolfKeypad(g);
+  renderBowlingArena(g);
+  renderBowlingKeypad(g);
   renderKoArenaUI(g);
   renderNavalArenaUI(g);
   renderDecathlonArenaUI(g);

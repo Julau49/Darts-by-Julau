@@ -1337,6 +1337,7 @@
   #view-game .ko-arena-slot,
   #view-game .decathlon-arena-slot,
   #view-game .minigolf-arena-slot,
+  #view-game .bowling-arena-slot,
   #view-game .boost-slot {
     padding-bottom: 6px;
   }
@@ -1345,7 +1346,8 @@
   #view-game .ko-arena-card,
   #view-game .naval-scene-card,
   #view-game .party-stage-card,
-  #view-game .mg-stage-card {
+  #view-game .mg-stage-card,
+  #view-game .bw-lane-card {
     padding: 7px 9px;
     border-radius: 12px;
     gap: 8px;
@@ -1414,6 +1416,16 @@
 
   #view-game .mg-validate-btn {
     height: clamp(38px, 10.5dvh, 50px);
+  }
+
+  #view-game .bw-lane-stage {
+    width: 146px;
+    height: 62px;
+  }
+
+  #view-game .bw-key-btn,
+  #view-game .bw-key-svg-btn {
+    height: clamp(46px, 13.5dvh, 68px);
   }
 }
 
@@ -1545,7 +1557,8 @@
 }
 
 .mg-scorecard-btn {
-  padding: 4px 8px;
+  min-height: 30px;
+  padding: 5px 9px;
   border-radius: 8px;
   background: var(--bg);
   border: 1px solid var(--border-strong);
@@ -1805,3 +1818,501 @@
 .mg-sc-diff { font-weight: 900; }
 .mg-sc-skins { color: #fde68a; font-weight: 900; }
 .mg-sc-pot-row td { font-size: 10.5px; font-weight: 800; background: rgba(245, 158, 11, 0.06); }
+
+/* ==================== BOWLING : PISTE SVG ANIMÉE, CLAVIER & FEUILLE ==================== */
+.bowling-arena-slot {
+  padding: 2px max(14px, env(safe-area-inset-right, 14px)) 10px max(14px, env(safe-area-inset-left, 14px));
+  flex-shrink: 0;
+}
+
+.bw-lane-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, var(--surface) 62%, rgba(16, 185, 129, 0.10) 100%);
+  border: 1.5px solid rgba(245, 158, 11, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+}
+
+.bw-lane-card.is-strike {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.19) 0%, var(--surface) 62%, rgba(245, 158, 11, 0.16) 100%);
+}
+
+.bw-lane-card.is-spare {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16) 0%, var(--surface) 65%);
+}
+
+.bw-lane-card.is-gutter {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.bw-lane-card.anim-bw-strike {
+  animation: bwCardPulseGold 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bw-lane-card.anim-bw-spare {
+  animation: bwCardPulseBlue 0.56s ease-out;
+}
+
+.bw-lane-card.anim-bw-gutter {
+  animation: bwCardShake 0.46s ease-in-out;
+}
+
+.bw-lane-card.anim-bw-hit {
+  animation: bwCardBounce 0.38s ease-out;
+}
+
+@keyframes bwCardPulseGold {
+  0% { transform: scale(0.985); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55); }
+  45% { transform: scale(1.015); box-shadow: 0 0 28px rgba(250, 204, 21, 0.42); }
+  100% { transform: scale(1); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); }
+}
+
+@keyframes bwCardPulseBlue {
+  0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+  50% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.35); }
+  100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); }
+}
+
+@keyframes bwCardShake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-4px); }
+  46% { transform: translateX(4px); }
+  72% { transform: translateX(-2px); }
+}
+
+@keyframes bwCardBounce {
+  0% { transform: scale(0.99); }
+  50% { transform: scale(1.008); }
+  100% { transform: scale(1); }
+}
+
+.bw-lane-stage {
+  width: clamp(118px, 31vw, 146px);
+  height: clamp(54px, 14.5vw, 64px);
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #050811;
+}
+
+.bw-lane-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Trajectoires animées de la boule de bowling */
+.bw-ball-anim {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.bw-ball-anim.traj-strike {
+  animation: bwBallStrike 0.62s cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+}
+
+.bw-ball-anim.traj-pocket {
+  animation: bwBallPocket 0.60s cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+}
+
+.bw-ball-anim.traj-edge-l {
+  animation: bwBallEdgeL 0.60s cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+}
+
+.bw-ball-anim.traj-edge-r {
+  animation: bwBallEdgeR 0.60s cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+}
+
+.bw-ball-anim.traj-gutter {
+  animation: bwBallGutter 0.62s ease-in forwards;
+}
+
+@keyframes bwBallStrike {
+  0%   { transform: translate(154px, 108px) scale(1.22); opacity: 0.95; }
+  45%  { transform: translate(150px, 76px) scale(0.95); opacity: 1; }
+  80%  { transform: translate(140px, 46px) scale(0.68); opacity: 1; }
+  100% { transform: translate(140px, 28px) scale(0.45); opacity: 0; }
+}
+
+@keyframes bwBallPocket {
+  0%   { transform: translate(136px, 108px) scale(1.18); opacity: 0.95; }
+  75%  { transform: translate(138px, 48px) scale(0.66); opacity: 1; }
+  100% { transform: translate(139px, 30px) scale(0.44); opacity: 0; }
+}
+
+@keyframes bwBallEdgeL {
+  0%   { transform: translate(106px, 108px) scale(1.15); opacity: 0.95; }
+  75%  { transform: translate(116px, 44px) scale(0.64); opacity: 1; }
+  100% { transform: translate(108px, 25px) scale(0.42); opacity: 0; }
+}
+
+@keyframes bwBallEdgeR {
+  0%   { transform: translate(174px, 108px) scale(1.15); opacity: 0.95; }
+  75%  { transform: translate(164px, 44px) scale(0.64); opacity: 1; }
+  100% { transform: translate(172px, 25px) scale(0.42); opacity: 0; }
+}
+
+@keyframes bwBallGutter {
+  0%   { transform: translate(76px, 108px) scale(1.15); opacity: 0.95; }
+  35%  { transform: translate(58px, 78px) scale(0.88); opacity: 0.95; }
+  100% { transform: translate(92px, 22px) scale(0.42); opacity: 0; }
+}
+
+/* Éjection physique individuelle des quilles renversées */
+.bw-pin-fly {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.bw-pin-fly.d-0 { animation-delay: 0.24s; }
+.bw-pin-fly.d-1 { animation-delay: 0.28s; }
+.bw-pin-fly.d-2 { animation-delay: 0.31s; }
+.bw-pin-fly.d-3 { animation-delay: 0.34s; }
+.bw-pin-fly.d-4 { animation-delay: 0.37s; }
+.bw-pin-fly.d-5 { animation-delay: 0.40s; }
+
+.bw-pin-fly.fly-up {
+  animation: bwPinUp 0.56s ease-out both;
+}
+
+.bw-pin-fly.fly-left {
+  animation: bwPinLeft 0.56s ease-out both;
+}
+
+.bw-pin-fly.fly-right {
+  animation: bwPinRight 0.56s ease-out both;
+}
+
+.bw-pin-fly.fly-farleft {
+  animation: bwPinFarLeft 0.58s ease-out both;
+}
+
+.bw-pin-fly.fly-farright {
+  animation: bwPinFarRight 0.58s ease-out both;
+}
+
+@keyframes bwPinUp {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  45%  { transform: translate(2px, -16px) rotate(110deg); opacity: 1; }
+  100% { transform: translate(4px, -24px) rotate(220deg) scale(0.55); opacity: 0; }
+}
+
+@keyframes bwPinLeft {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  45%  { transform: translate(-15px, -13px) rotate(-95deg); opacity: 1; }
+  100% { transform: translate(-26px, -6px) rotate(-185deg) scale(0.6); opacity: 0; }
+}
+
+@keyframes bwPinRight {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  45%  { transform: translate(15px, -13px) rotate(95deg); opacity: 1; }
+  100% { transform: translate(26px, -6px) rotate(185deg) scale(0.6); opacity: 0; }
+}
+
+@keyframes bwPinFarLeft {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  45%  { transform: translate(-24px, -17px) rotate(-135deg); opacity: 1; }
+  100% { transform: translate(-38px, -8px) rotate(-250deg) scale(0.55); opacity: 0; }
+}
+
+@keyframes bwPinFarRight {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  45%  { transform: translate(24px, -17px) rotate(135deg); opacity: 1; }
+  100% { transform: translate(38px, -8px) rotate(250deg) scale(0.55); opacity: 0; }
+}
+
+/* Ondes de choc et étincelles Strike / Spare */
+.bw-shock-ring,
+.bw-shock-ring2 {
+  transform-origin: 140px 36px;
+}
+
+.bw-shock-ring {
+  animation: bwShockExpand 0.62s ease-out 0.24s both;
+}
+
+.bw-shock-ring2 {
+  animation: bwShockExpand 0.72s ease-out 0.30s both;
+}
+
+@keyframes bwShockExpand {
+  0% { transform: scale(0.35); opacity: 0; }
+  30% { opacity: 0.95; }
+  100% { transform: scale(2.25); opacity: 0; }
+}
+
+.bw-spark-l { animation: bwSparkL 0.6s ease-out 0.26s both; }
+.bw-spark-r { animation: bwSparkR 0.6s ease-out 0.26s both; }
+.bw-spark-u { animation: bwSparkU 0.6s ease-out 0.26s both; }
+
+@keyframes bwSparkL {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translate(-18px, -10px) scale(1.2); opacity: 0; }
+}
+
+@keyframes bwSparkR {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translate(18px, -10px) scale(1.2); opacity: 0; }
+}
+
+@keyframes bwSparkU {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translate(0, -14px) scale(1.25); opacity: 0; }
+}
+
+.bw-lane-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bw-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bw-frame-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.bw-target-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bw-event-line {
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.bw-turn-line {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  line-height: 1.25;
+}
+
+.bw-turn-line strong {
+  color: #fff;
+}
+
+/* BANDEAU MINI-FRAMES DANS CARTE JOUEUR */
+.bw-mini-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.bw-mini-frame {
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.bw-mini-frame b {
+  color: #e2e8f0;
+  margin-right: 2px;
+}
+
+.bw-mini-frame.is-cur {
+  border-color: var(--amber-bd);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+}
+
+.bw-mini-frame.is-x {
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fef08a;
+}
+
+.bw-mini-frame.is-sp {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
+/* CLAVIER BOWLING */
+.bw-keypad {
+  gap: 6px;
+}
+
+.bw-key-row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bw-key-row.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bw-key-row.bw-row-3 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 56px;
+}
+
+.bw-key-btn {
+  min-width: 0;
+  width: 100%;
+  height: clamp(48px, 6.6dvh, 60px);
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 6px;
+  overflow: hidden;
+}
+
+.bw-key-btn strong {
+  font-size: clamp(12px, min(3.3vw, 1.7dvh), 14px);
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.bw-key-btn span {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.bw-key-btn.is-strike { background: rgba(250, 204, 21, 0.16); border-color: rgba(250, 204, 21, 0.56); color: #fef08a; }
+.bw-key-btn.is-double { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.50); color: #6ee7b7; }
+.bw-key-btn.is-inner { background: var(--elevated); border-color: var(--border-strong); color: var(--text); }
+.bw-key-btn.is-outer { background: rgba(245, 158, 11, 0.11); border-color: rgba(245, 158, 11, 0.36); color: #fde68a; }
+.bw-key-btn.is-neighbor { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+.bw-key-btn.is-gutter { background: var(--red-bg); border-color: var(--red-bd); color: #fca5a5; }
+
+.bw-key-btn.is-spare-win {
+  border-color: rgba(56, 189, 248, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+}
+
+.bw-key-svg-btn {
+  height: clamp(48px, 6.6dvh, 60px);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1.5px solid var(--amber-bd);
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#bowling-svg-board {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* FEUILLE DE SCORE BOWLING */
+.bw-scorecard-table td.bw-sc-frame {
+  padding: 0;
+  min-width: 42px;
+  vertical-align: top;
+}
+
+.bw-scorecard-table.is-compact td.bw-sc-frame {
+  min-width: 34px;
+}
+
+.bw-scorecard-table.is-compact th,
+.bw-scorecard-table.is-compact td {
+  padding: 5px 4px;
+}
+
+.bw-scorecard-table.is-compact .mg-sc-player {
+  max-width: 72px;
+}
+
+#win-bw-scorecard-btn {
+  min-height: 44px;
+}
+
+.bw-sc-rolls {
+  display: grid;
+  border-bottom: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 900;
+  min-height: 20px;
+}
+
+.bw-sc-rolls.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.bw-sc-rolls.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.bw-sc-rolls span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 3px;
+  border-right: 1px solid var(--border);
+}
+
+.bw-sc-rolls span:last-child {
+  border-right: none;
+}
+
+.bw-sc-cum {
+  padding: 4px 3px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.bw-sym-x {
+  color: #fde047;
+  font-weight: 900;
+}
+
+.bw-sym-sp {
+  color: #38bdf8;
+  font-weight: 900;
+}

@@ -17,6 +17,7 @@ import {
   inputHorloge,
   inputMinigolfShot,
   validateMinigolfTurn,
+  inputBowlingShot,
   clearBotTimer,
   confirmExitGame,
   showGameRulesModal,
@@ -38,6 +39,11 @@ import {
   closeMinigolfSvgModal,
   openMinigolfScorecard
 } from './ui/minigolfBoard.js';
+import {
+  openBowlingSvgModal,
+  closeBowlingSvgModal,
+  openBowlingScorecard
+} from './ui/bowlingBoard.js';
 import { openLogoZoom, closeLogoZoom, replayLogoZoom } from './ui/logoAnim.js';
 import { registerViewHandler, showView } from './ui/navigation.js';
 import {
@@ -206,6 +212,18 @@ function bindGlobalActions() {
       case 'mg-open-scorecard':
         openMinigolfScorecard();
         break;
+      case 'bw-shot':
+        inputBowlingShot(el.dataset.shot, false);
+        break;
+      case 'bw-open-svg':
+        openBowlingSvgModal();
+        break;
+      case 'close-bowling-svg':
+        closeBowlingSvgModal();
+        break;
+      case 'bw-open-scorecard':
+        openBowlingScorecard();
+        break;
 
       // Fin de match
       case 'rematch':
@@ -308,6 +326,13 @@ function bindGlobalActions() {
       }
     });
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    closeBowlingSvgModal();
+    closeMinigolfSvgModal();
+    closeLogoZoom();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -78,6 +78,9 @@ export function renderWinView(ranking) {
         const holes = g.mgCourse ? g.mgCourse.length : 9;
         const scTxt = g.minigolfScoring === 'skins' ? 'Trou par trou' : 'Total de coups';
         modeTxt = `Mini-Golf ${holes} trous • ${scTxt}`;
+      } else if (g.mode === 'bowling') {
+        const frames = g.bwCourse ? g.bwCourse.length : 10;
+        modeTxt = `Bowling ${frames} manches (max ${frames * 30} pts)`;
       }
       subEl.textContent = isBotMatch ? `${modeTxt} • Comptabilisé dans (VS BOT)` : modeTxt;
     }
@@ -87,12 +90,29 @@ export function renderWinView(ranking) {
     }
   }
 
-  document.getElementById('rm-loser-sub').textContent = `Démarre : ${loser.name}`;
-  document.getElementById('rm-rotate-sub').textContent = `Démarre : ${secondOrig.name}`;
-  document.getElementById('rm-same-sub').textContent = `Démarre : ${firstOrig.name}`;
+  const isSolo = g.players.length < 2;
+  const loserBtn = document.querySelector('#view-win [data-action="rematch"][data-strategy="loser"]');
+  const rotateBtn = document.querySelector('#view-win [data-action="rematch"][data-strategy="rotate"]');
+  const sameBtn = document.querySelector('#view-win [data-action="rematch"][data-strategy="same"]');
+  const loserTitle = loserBtn ? loserBtn.querySelector('div > div:first-child') : null;
+  if (isSolo) {
+    if (loserTitle) loserTitle.textContent = '🔄 Rejouer la partie';
+    document.getElementById('rm-loser-sub').textContent = `Relancer avec ${firstOrig.name}`;
+    if (rotateBtn) rotateBtn.classList.add('hidden');
+    if (sameBtn) sameBtn.classList.add('hidden');
+  } else {
+    if (loserTitle) loserTitle.textContent = '🏆 Le perdant commence';
+    document.getElementById('rm-loser-sub').textContent = `Démarre : ${loser.name}`;
+    document.getElementById('rm-rotate-sub').textContent = `Démarre : ${secondOrig.name}`;
+    document.getElementById('rm-same-sub').textContent = `Démarre : ${firstOrig.name}`;
+    if (rotateBtn) rotateBtn.classList.remove('hidden');
+    if (sameBtn) sameBtn.classList.remove('hidden');
+  }
 
   const mgBtn = document.getElementById('win-mg-scorecard-btn');
   if (mgBtn) mgBtn.classList.toggle('hidden', g.mode !== 'minigolf');
+  const bwBtn = document.getElementById('win-bw-scorecard-btn');
+  if (bwBtn) bwBtn.classList.toggle('hidden', g.mode !== 'bowling');
 
   document.getElementById('win-ranking').innerHTML = ranking.map((item, i) => {
     const p = item.p;
@@ -133,9 +153,19 @@ export function renderWinView(ranking) {
             const rampBadge = (p.mgRampHits || 0) > 0 ? `<span class="badge badge-amber">🌟 ${p.mgRampHits} rampe${p.mgRampHits > 1 ? 's' : ''}</span>` : '';
             return `${skinsBadge}${strokeBadge}${hioBadge}${birdieBadge}${bestBadge}${waterBadge}${rampBadge}`;
           })() : ''}
+          ${g.mode === 'bowling' ? (() => {
+            const totalF = g.bwCourse ? g.bwCourse.length : 10;
+            const maxPts = totalF * 30;
+            const avgF = totalF > 0 ? (p.score / totalF).toFixed(1) : '0.0';
+            const strikeBadge = (p.bwStrikes || 0) > 0 ? `<span class="badge badge-amber">💥 ${p.bwStrikes} Strike${p.bwStrikes > 1 ? 's' : ''}</span>` : '';
+            const spareBadge = (p.bwSpares || 0) > 0 ? `<span class="badge badge-blue">⚡ ${p.bwSpares} Spare${p.bwSpares > 1 ? 's' : ''}</span>` : '';
+            const streakBadge = (p.bwBestStreak || 0) >= 2 ? `<span class="badge badge-purple">🔥 Série ${p.bwBestStreak}X</span>` : '';
+            const gutBadge = (p.bwGutters || 0) > 0 ? `<span class="badge badge-red">💨 ${p.bwGutters} rigole${p.bwGutters > 1 ? 's' : ''}</span>` : '';
+            return `<span class="badge ${i === 0 ? 'badge-green' : 'badge-muted'}">${p.score} / ${maxPts} pts</span>${strikeBadge}${spareBadge}${streakBadge}<span class="badge badge-muted">Moy. ${avgF}/m</span>${gutBadge}`;
+          })() : ''}
           ${(g.mode === '501' || g.mode === '301') ? `${(g.legsToWin || 1) > 1 ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-purple'}">${p.legs} manche${p.legs > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">${g.isTeamMode ? 'Moy. équipe' : 'Moy.'} ${avg}</span><span class="badge badge-muted">Record ${p.bestVisit}</span>` : ''}
           <span class="badge badge-muted">${p.totalDarts} flèche${p.totalDarts > 1 ? 's' : ''}</span>
-          ${p.bulls > 0 && g.mode !== 'naval' && g.mode !== 'minigolf' ? `<span class="badge badge-amber">🎯 ${p.bulls}</span>` : ''}
+          ${p.bulls > 0 && g.mode !== 'naval' && g.mode !== 'minigolf' && g.mode !== 'bowling' ? `<span class="badge badge-amber">🎯 ${p.bulls}</span>` : ''}
         </div>
       </div>
     `;

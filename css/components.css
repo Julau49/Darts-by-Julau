@@ -236,6 +236,11 @@
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, var(--surface) 62%, rgba(56, 189, 248, 0.10) 100%);
 }
 
+.mode-card.bowling-card {
+  border-color: rgba(245, 158, 11, 0.48);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, var(--surface) 62%, rgba(239, 68, 68, 0.10) 100%);
+}
+
 /* BADGES */
 .badge {
   display: inline-flex;

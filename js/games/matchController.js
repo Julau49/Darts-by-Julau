@@ -22,10 +22,16 @@ import {
   finalizeMinigolfHole,
   canValidateMinigolfNow
 } from './minigolf.js';
+import {
+  generateBowlingCourse,
+  createEmptyBowlingFrames,
+  applyBowlingShot
+} from './bowling.js';
 import { openModal, showToast } from '../ui/feedback.js';
 import { showView, buildModeDescription, syncSetupFromGame } from '../ui/navigation.js';
 import { openSetup } from '../ui/setup.js';
 import { renderGame, syncMultUI } from '../ui/gameBoard.js';
+import { markBowlingEventSeen } from '../ui/bowlingBoard.js';
 import { renderWinView } from '../ui/win.js';
 
 export function clearBotTimer() {
@@ -71,6 +77,8 @@ export function pushHistory() {
     mgPot: g.mgPot ?? 1,
     mgHoleResults: g.mgHoleResults || null,
     mgLastHoleEvent: g.mgLastHoleEvent || null,
+    bwFrameIdx: g.bwFrameIdx ?? 0,
+    bwLastEvent: g.bwLastEvent || null,
     finishedOrder: g.finishedOrder,
     indivStats: g.indivStats,
     players: g.players
@@ -277,6 +285,14 @@ export function validateMinigolfTurn(fromBot) {
   afterHumanOrBotMove(g.statsRecorded);
 }
 
+export function inputBowlingShot(shotType, fromBot) {
+  const g = state.game;
+  if (!g || g.mode !== 'bowling' || g.statsRecorded || (!fromBot && isBotTurn())) return;
+  pushHistory();
+  applyBowlingShot(g, shotType, engineHooks);
+  afterHumanOrBotMove(g.statsRecorded);
+}
+
 export function executeBotDart() {
   if (!isBotTurn()) return;
   const action = computeBotAction(state.game);
@@ -291,6 +307,8 @@ export function executeBotDart() {
   else if (action.mode === 'minigolf') {
     if (action.validate) validateMinigolfTurn(true);
     else inputMinigolfShot(action.shotType, true);
+  } else if (action.mode === 'bowling') {
+    inputBowlingShot(action.shotType, true);
   }
 }
 
@@ -328,7 +346,7 @@ export function startGame(customEntities, customRuleOverride) {
   let players = [];
   const indivStats = {};
 
-  if (Array.isArray(customEntities) && customEntities.length >= (m === 'minigolf' ? 1 : 2)) {
+  if (Array.isArray(customEntities) && customEntities.length >= ((m === 'minigolf' || m === 'bowling') ? 1 : 2)) {
     players = customEntities.map((e) => makeEntity(e.name, e.members || [], startScore, e.isBot, e.botDifficulty));
     if (isTeam) {
       players.forEach((t) => t.members.forEach((mem) => {
@@ -364,12 +382,12 @@ export function startGame(customEntities, customRuleOverride) {
       showToast('Sélectionnez exactement 2 joueurs (ou activez le Bot)');
       return;
     }
-    if (m === 'minigolf') {
+    if (m === 'minigolf' || m === 'bowling') {
       if (s.selectedPlayers.length < 1) {
-        showToast('Sélectionnez au moins 1 joueur pour le Mini-Golf');
+        showToast(`Sélectionnez au moins 1 joueur pour le ${m === 'bowling' ? 'Bowling' : 'Mini-Golf'}`);
         return;
       }
-      if (s.minigolfScoring === 'skins' && s.selectedPlayers.length < 2) {
+      if (m === 'minigolf' && s.minigolfScoring === 'skins' && s.selectedPlayers.length < 2) {
         showToast('Trou par trou nécessite au moins 2 joueurs');
         return;
       }
@@ -407,12 +425,20 @@ export function startGame(customEntities, customRuleOverride) {
   const mgCourse = m === 'minigolf'
     ? generateMinigolfCourse(minigolfHoles, minigolfOrder, minigolfObstacles)
     : [];
+  const bowlingFrames = Number(s.bowlingFrames) === 5 ? 5 : 10;
+  const bwCourse = m === 'bowling' ? generateBowlingCourse(bowlingFrames) : [];
+  if (m === 'bowling') {
+    players.forEach((pl) => {
+      pl.bwFrames = createEmptyBowlingFrames(bowlingFrames);
+      pl.bwStandingPins = Array(10).fill(true);
+    });
+  }
 
   state.game = {
     mode: m,
     isTeamMode: isTeam,
     outMode: s.outMode === 'straight' ? 'straight' : 'double',
-    legsToWin: m === 'custom' ? customRule.targetWins : (m === 'decathlon' ? decathlonRounds : (m === 'minigolf' ? minigolfHoles : s.legsToWin)),
+    legsToWin: m === 'custom' ? customRule.targetWins : (m === 'decathlon' ? decathlonRounds : (m === 'minigolf' ? minigolfHoles : (m === 'bowling' ? bowlingFrames : s.legsToWin))),
     cricketVariant: s.cricketVariant,
     horlogeBull: s.horlogeBull,
     horlogeFast: s.horlogeFast,
@@ -439,6 +465,9 @@ export function startGame(customEntities, customRuleOverride) {
     mgPot: 1,
     mgHoleResults: [],
     mgLastHoleEvent: null,
+    bwCourse,
+    bwFrameIdx: 0,
+    bwLastEvent: null,
     bullChallenge: null,
     boostedSector: ((m === 'custom' && customRule && customRule.boostedSector) || koBoosted)
       ? rollBoostedSector()
@@ -510,6 +539,9 @@ export function undoLast() {
   const prev = g.history[idx];
   g.history = g.history.slice(0, idx);
   Object.assign(g, prev);
+  if (state.game.mode === 'bowling') {
+    markBowlingEventSeen(state.game.bwLastEvent ? state.game.bwLastEvent.id : null);
+  }
 
   state.multiplier = 1;
   syncMultUI();
@@ -605,6 +637,7 @@ export function showGameRulesModal() {
     minigolfOrder: 'random',
     minigolfScoring: g.minigolfScoring,
     minigolfObstacles: g.mgObstacles,
+    bowlingFrames: g.bwCourse ? g.bwCourse.length : 10,
     customRule: g.customRule,
     participantCount: g.players.length
   });

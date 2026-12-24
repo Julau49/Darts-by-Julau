@@ -52,7 +52,16 @@ export function makeEntity(name, members, startScore, isBot, botDifficulty) {
     mgSkins: 0,
     mgBestSkinPot: 0,
     mgWaterCount: 0,
-    mgRampHits: 0
+    mgRampHits: 0,
+    bwFrames: [],
+    bwStandingPins: Array(10).fill(true),
+    bwConfirmedScore: 0,
+    bwStrikes: 0,
+    bwSpares: 0,
+    bwSpareChances: 0,
+    bwGutters: 0,
+    bwTotalPins: 0,
+    bwBestStreak: 0
   };
 }
 
@@ -114,6 +123,12 @@ export function computeRanking(game) {
           || ((b.p.mgHios || 0) - (a.p.mgHios || 0))
           || ((b.p.mgBirdies || 0) - (a.p.mgBirdies || 0))
           || (a.p.totalDarts - b.p.totalDarts);
+      }
+      if (game.mode === 'bowling') {
+        return (b.p.score - a.p.score)
+          || ((b.p.bwStrikes || 0) - (a.p.bwStrikes || 0))
+          || ((b.p.bwSpares || 0) - (a.p.bwSpares || 0))
+          || ((b.p.bwTotalPins || 0) - (a.p.bwTotalPins || 0));
       }
       return b.p.legs - a.p.legs;
     });

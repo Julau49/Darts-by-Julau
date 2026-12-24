@@ -41,6 +41,9 @@ export function openSetup(mode, customRuleId, preserveCustomOpts) {
     s.minigolfOrder = 'random';
     if (s.minigolfScoring !== 'stroke' && s.minigolfScoring !== 'skins') s.minigolfScoring = 'stroke';
     if (s.minigolfObstacles === undefined) s.minigolfObstacles = true;
+  } else if (mode === 'bowling') {
+    if (s.vsBot && s.selectedPlayers.length > 1) s.selectedPlayers = s.selectedPlayers.slice(0, 1);
+    if (![5, 10].includes(Number(s.bowlingFrames))) s.bowlingFrames = 10;
   }
 
   const titles = {
@@ -52,7 +55,8 @@ export function openSetup(mode, customRuleId, preserveCustomOpts) {
     ko: 'Mode Boxe (KO)',
     naval: 'Bataille navale',
     decathlon: 'Party',
-    minigolf: 'Mini-Golf'
+    minigolf: 'Mini-Golf',
+    bowling: 'Bowling'
   };
   document.getElementById('setup-title').textContent = titles[mode] || 'Configuration';
 
@@ -81,7 +85,7 @@ export function renderSetupRulesDesc() {
   const el = document.getElementById('setup-rules-desc');
   if (!el) return;
   const s = state.setup;
-  if (s.mode === 'naval') {
+  if (s.mode === 'naval' || s.mode === 'bowling') {
     el.classList.add('hidden');
     el.innerHTML = '';
     return;
@@ -105,6 +109,7 @@ export function renderSetupRulesDesc() {
     minigolfOrder: 'random',
     minigolfScoring: s.minigolfScoring || 'stroke',
     minigolfObstacles: s.minigolfObstacles !== false,
+    bowlingFrames: s.bowlingFrames || 10,
     customRule,
     participantCount: isTeam ? s.teams.length : (s.selectedPlayers.length + (s.vsBot ? 1 : 0))
   });
@@ -274,6 +279,25 @@ export function renderSetupOptions() {
         </div>
       </div>
     `;
+  } else if (m === 'bowling') {
+    const frames = Number(s.bowlingFrames) === 5 ? 5 : 10;
+    s.bowlingFrames = frames;
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <div style="font-size:16px;font-weight:900;">🎳 Bowling</div>
+        <span class="badge badge-amber" style="font-size:10px;">🎳 1 à 8 j. • 10 quilles/manche</span>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Longueur de partie</div>
+        <div class="seg-group">
+          <button type="button" class="seg-btn ${frames === 10 ? 'active' : ''}" data-action="setup-opt" data-k="bowlingFrames" data-v="10" data-type="number">10 manches (Officiel • 300)</button>
+          <button type="button" class="seg-btn ${frames === 5 ? 'active' : ''}" data-action="setup-opt" data-k="bowlingFrames" data-v="5" data-type="number">5 manches (Express • 150)</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">
+        🎯 Un numéro cible aléatoire (1–20) par manche • <strong>2 fléchettes</strong> (3 sur la dernière si Strike/Spare) : <strong>Triple / B50</strong> = 10 quilles (X), <strong>Double / B25</strong> = 8, <strong>Petit Simple</strong> = 6, <strong>Grand Simple</strong> = 4, <strong>Voisin</strong> = 2, <strong>Rigole</strong> = 0. Calcul officiel Strike/Spare.
+      </div>
+    `;
   } else {
     const r = getSetupCustomRule();
     const bullAllowed = isBullRuleAllowed(r);
@@ -415,7 +439,7 @@ export function renderSetupParticipants() {
     }
 
     document.getElementById('solo-selected-list').innerHTML = rowsHtml ||
-      (s.mode === 'minigolf'
+      (s.mode === 'minigolf' || s.mode === 'bowling'
         ? '<div style="font-size:12px;color:var(--muted);padding:6px 0;">Sélectionnez 1 à 8 joueurs (ou activez le Bot).</div>'
         : '<div style="font-size:12px;color:var(--muted);padding:6px 0;">Sélectionnez au moins 2 joueurs (ou activez le Bot pour jouer solo).</div>');
 
