@@ -26,14 +26,27 @@ export function getBotRolls(game, p) {
   return game.botShotCache[key];
 }
 
-export function botAimAt(targetVal, targetMult, lvl, rolls, sigmaScale = 1) {
+function countTurnTriples(p) {
+  const list = (Array.isArray(p.turnDarts) && p.turnDarts.length > 0)
+    ? p.turnDarts
+    : (Array.isArray(p.roundDarts) ? p.roundDarts : []);
+  let cnt = 0;
+  for (let i = 0; i < list.length; i++) {
+    const d = list[i];
+    if (!d) continue;
+    if (d.mult === 3 || (typeof d.label === 'string' && /^💀?T\d+/.test(d.label))) cnt++;
+  }
+  return cnt;
+}
+
+export function botAimAt(targetVal, targetMult, lvl, rolls, sigmaScale = 1, prevTriples = 0) {
   let center;
   if (targetVal === 25 || targetVal === 0) {
     center = { x: 0, y: 0 };
   } else if (targetMult === 1) {
     // Vise le large lit simple plutôt que le bord proche du triple (évite les triples accidentels en série)
     const idx = BOARD_ORDER.indexOf(targetVal);
-    center = polar(lvl.singleRadius || 128, idx >= 0 ? idx * 18 : 0);
+    center = polar(lvl.singleRadius || 134, idx >= 0 ? idx * 18 : 0);
   } else {
     center = targetCenter((targetMult === 3 ? 'T' : 'D') + targetVal);
   }
@@ -45,7 +58,14 @@ export function botAimAt(targetVal, targetMult, lvl, rolls, sigmaScale = 1) {
   const mag = Math.min(rawMag, sigma * lvl.maxSpread);
   const angle = 2 * Math.PI * u2;
 
-  return coordsToDart(center.x + mag * Math.cos(angle), center.y + mag * Math.sin(angle));
+  const shot = coordsToDart(center.x + mag * Math.cos(angle), center.y + mag * Math.sin(angle));
+  if (shot.mult === 3 && Array.isArray(lvl.tripleKeep)) {
+    const keepProb = lvl.tripleKeep[Math.min(prevTriples, lvl.tripleKeep.length - 1)] ?? 1;
+    if ((rolls[3] ?? 0.5) >= keepProb) {
+      return { val: shot.val, mult: 1, pts: shot.val };
+    }
+  }
+  return shot;
 }
 
 function pickCombatAim(bs, baseMult, lvl, rolls) {
@@ -75,6 +95,7 @@ export function computeBotAction(game) {
   const rolls = getBotRolls(game, p);
   const baseMult = lvl.aimRing === 'T' ? 3 : 1;
   const multiScale = lvl.multiTargetSigmaMult || 1;
+  const prevTriples = countTurnTriples(p);
 
   if (game.mode === '501' || game.mode === '301') {
     const left = Math.max(1, 3 - p.turnDarts.length);
@@ -102,7 +123,7 @@ export function computeBotAction(game) {
       aim = { val: 19, mult: baseMult };
     }
 
-    const shot = botAimAt(aim.val, aim.mult, lvl, rolls);
+    const shot = botAimAt(aim.val, aim.mult, lvl, rolls, 1, prevTriples);
     return { mode: 'x01', val: shot.val, mult: shot.mult };
   }
 
@@ -113,7 +134,7 @@ export function computeBotAction(game) {
         game.players.some((op, i) => i !== game.activeIdx && (op.marks[t] || 0) < 3)
       ) || 20;
     }
-    const shot = botAimAt(target, target === 25 ? 2 : baseMult, lvl, rolls, multiScale);
+    const shot = botAimAt(target, target === 25 ? 2 : baseMult, lvl, rolls, multiScale, prevTriples);
     if (CRICKET_TARGETS.includes(shot.val)) {
       return { mode: 'cricket', target: shot.val, mult: shot.mult };
     }
@@ -123,11 +144,11 @@ export function computeBotAction(game) {
   if (game.mode === 'horloge') {
     const t = p.clockTarget;
     if (t === 21) {
-      const shot = botAimAt(25, 2, lvl, rolls, multiScale);
+      const shot = botAimAt(25, 2, lvl, rolls, multiScale, prevTriples);
       return { mode: 'horloge', steps: shot.val === 25 ? shot.mult : 0 };
     }
     const aimMult = (game.horlogeFast && lvl.aimRing === 'T') ? 3 : 1;
-    const shot = botAimAt(t, aimMult, lvl, rolls, multiScale);
+    const shot = botAimAt(t, aimMult, lvl, rolls, multiScale, prevTriples);
     return {
       mode: 'horloge',
       steps: shot.val === t ? (game.horlogeFast ? shot.mult : 1) : 0
@@ -172,14 +193,14 @@ export function computeBotAction(game) {
       }
     }
 
-    const shot = botAimAt(aim.val, aim.mult, lvl, rolls);
+    const shot = botAimAt(aim.val, aim.mult, lvl, rolls, 1, prevTriples);
     return { mode: 'custom', val: shot.val, mult: shot.mult };
   }
 
   if (game.mode === 'ko') {
     const bs = game.koBoostedSector && game.boostedSector ? game.boostedSector : null;
     const { aim } = pickCombatAim(bs, baseMult, lvl, rolls);
-    const shot = botAimAt(aim.val, aim.mult, lvl, rolls);
+    const shot = botAimAt(aim.val, aim.mult, lvl, rolls, 1, prevTriples);
     return { mode: 'ko', val: shot.val, mult: shot.mult };
   }
 
@@ -219,7 +240,7 @@ export function computeBotAction(game) {
       }
     }
 
-    const shot = botAimAt(aim.val, aim.mult, lvl, rolls, multiScale);
+    const shot = botAimAt(aim.val, aim.mult, lvl, rolls, multiScale, prevTriples);
     return { mode: 'naval', val: shot.val, mult: shot.mult };
   }
 
@@ -333,7 +354,7 @@ export function computeBotAction(game) {
       aim = { val: 20, mult: baseMult };
     }
 
-    const shot = botAimAt(aim.val, aim.mult, lvl, rolls);
+    const shot = botAimAt(aim.val, aim.mult, lvl, rolls, 1, prevTriples);
     return { mode: 'decathlon', val: shot.val, mult: shot.mult };
   }
 
