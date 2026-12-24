@@ -73,7 +73,7 @@ function buildObstacleDescriptor(type, holeNum) {
     return {
       ...meta,
       waterSectors: [left, right],
-      shortDesc: `Zones d'eau (${left} et ${right}) : vaut 5 et ajoute +1 pénalité fixe pour ce trou.`
+      shortDesc: `Zones d'eau (${left} et ${right}) : vaut 5 et ajoute +1💧 cumulatif par flèche dans l'eau.`
     };
   }
   if (type === 'ramp') {
@@ -415,6 +415,36 @@ export function finalizeMinigolfHole(game, hooks) {
   }
 
   if (game.mgHoleIdx >= game.mgCourse.length - 1) {
+    const isSkins = game.minigolfScoring === 'skins';
+    const sorted = game.players
+      .map((pl, idx) => ({ pl, idx }))
+      .sort((a, b) => (isSkins
+        ? (b.pl.score - a.pl.score)
+          || ((a.pl.mgTotalStrokes || 0) - (b.pl.mgTotalStrokes || 0))
+          || ((b.pl.mgHios || 0) - (a.pl.mgHios || 0))
+          || ((b.pl.mgBirdies || 0) - (a.pl.mgBirdies || 0))
+        : ((a.pl.mgTotalStrokes || 0) - (b.pl.mgTotalStrokes || 0))
+          || ((b.pl.mgHios || 0) - (a.pl.mgHios || 0))
+          || ((b.pl.mgBirdies || 0) - (a.pl.mgBirdies || 0))
+          || (a.pl.totalDarts - b.pl.totalDarts)));
+    let finalRank = 1;
+    sorted.forEach((item, pos) => {
+      if (pos > 0) {
+        const prev = sorted[pos - 1].pl;
+        const cur = item.pl;
+        const tied = isSkins
+          ? (cur.score === prev.score
+            && (cur.mgTotalStrokes || 0) === (prev.mgTotalStrokes || 0)
+            && (cur.mgHios || 0) === (prev.mgHios || 0)
+            && (cur.mgBirdies || 0) === (prev.mgBirdies || 0))
+          : ((cur.mgTotalStrokes || 0) === (prev.mgTotalStrokes || 0)
+            && (cur.mgHios || 0) === (prev.mgHios || 0)
+            && (cur.mgBirdies || 0) === (prev.mgBirdies || 0)
+            && cur.totalDarts === prev.totalDarts);
+        if (!tied) finalRank = pos + 1;
+      }
+      item.pl.rank = finalRank;
+    });
     hooks.onFinishMatch();
     return true;
   }

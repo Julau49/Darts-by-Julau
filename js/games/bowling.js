@@ -367,6 +367,25 @@ export function applyBowlingShot(game, shotType, hooks) {
       pl.bwConfirmedScore = finalCard.confirmedScore;
       pl.score = finalCard.confirmedScore;
     });
+    const sorted = game.players
+      .map((pl, idx) => ({ pl, idx }))
+      .sort((a, b) => (b.pl.score - a.pl.score)
+        || ((b.pl.bwStrikes || 0) - (a.pl.bwStrikes || 0))
+        || ((b.pl.bwSpares || 0) - (a.pl.bwSpares || 0))
+        || ((b.pl.bwTotalPins || 0) - (a.pl.bwTotalPins || 0)));
+    let finalRank = 1;
+    sorted.forEach((item, pos) => {
+      if (pos > 0) {
+        const prev = sorted[pos - 1].pl;
+        const cur = item.pl;
+        const tied = cur.score === prev.score
+          && (cur.bwStrikes || 0) === (prev.bwStrikes || 0)
+          && (cur.bwSpares || 0) === (prev.bwSpares || 0)
+          && (cur.bwTotalPins || 0) === (prev.bwTotalPins || 0);
+        if (!tied) finalRank = pos + 1;
+      }
+      item.pl.rank = finalRank;
+    });
     hooks.onFinishMatch();
     return true;
   }

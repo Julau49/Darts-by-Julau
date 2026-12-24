@@ -25,9 +25,8 @@ export function generateBullClue(attacker, defender, mult) {
   const existingTargets = new Set((attacker.clues || []).filter((c) => !c.resolved).map((c) => c.targetSector));
   const undiscoveredNoClue = aliveShips.filter((s) => !s.discovered && !existingTargets.has(s.sector));
   const undiscovered = aliveShips.filter((s) => !s.discovered);
-  const pool = undiscoveredNoClue.length > 0
-    ? undiscoveredNoClue
-    : (undiscovered.length > 0 ? undiscovered : aliveShips);
+  const pool = undiscoveredNoClue.length > 0 ? undiscoveredNoClue : undiscovered;
+  if (pool.length === 0) return null;
 
   const ship = pool[Math.floor(Math.random() * pool.length)];
   const span = mult === 2 ? 4 : 5;

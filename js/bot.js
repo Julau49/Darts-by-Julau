@@ -258,6 +258,19 @@ export function computeBotAction(game) {
       } else if (hint.seqDir === 'asc' && dartIdx > 0 && darts[dartIdx - 1].val > 0) {
         const prev = darts[dartIdx - 1].val;
         v = Math.max(v, Math.min(20, prev + (dartIdx === 1 ? 5 : 3)));
+      } else if (hint.seqDir === 'sandwich' && dartIdx === 2 && darts[0].val > 0 && darts[1].val > 0) {
+        if (darts[1].val > darts[0].val) {
+          v = darts[1].val >= 20 ? 25 : Math.min(20, darts[1].val + 3);
+        } else {
+          v = Math.max(1, darts[1].val - 3);
+        }
+      } else if (hint.seqDir === 'span' && dartIdx > 0) {
+        const vals = darts.filter((d) => d.val >= 1 && d.val <= 20).map((d) => d.val);
+        if (vals.length > 0) {
+          const minV = Math.min(...vals);
+          const maxV = Math.max(...vals);
+          v = (maxV - 1 >= 20 - minV) ? 1 : 20;
+        }
       }
       const m = (hint.stepMults && hint.stepMults[dartIdx])
         ? (lvl.aimRing === 'T' ? hint.stepMults[dartIdx] : 1)
@@ -288,6 +301,10 @@ export function computeBotAction(game) {
     } else if (hint.kind === 'addition') {
       if (dartIdx < 2) {
         aim = { val: 10, mult: 1 };
+      } else if (curSum === 25) {
+        aim = { val: 25, mult: 1 };
+      } else if (curSum === 50) {
+        aim = { val: 25, mult: 2 };
       } else if (curSum >= 1 && curSum <= 20) {
         aim = { val: curSum, mult: 1 };
       } else if (curSum > 20 && curSum <= 40 && curSum % 2 === 0) {

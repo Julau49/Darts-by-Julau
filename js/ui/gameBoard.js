@@ -226,7 +226,7 @@ export function renderCardsBoard(scroll) {
 
       const clues = Array.isArray(p.clues) ? p.clues : [];
       const cluesHtml = clues.length > 0
-        ? `<div class="naval-clue-bar">${clues.map((c) => `<span class="naval-clue-pill ${c.resolved ? 'is-done' : ''}">📡 entre ${c.startNum} et ${c.endNum}</span>`).join('')}</div>`
+        ? `<div class="naval-clue-bar">${clues.map((c) => `<span class="naval-clue-pill ${c.resolved ? 'is-done' : ''}">📡 ${Array.isArray(c.arcSectors) && c.arcSectors.length ? c.arcSectors.join('·') : `entre ${c.startNum} et ${c.endNum}`}</span>`).join('')}</div>`
         : '';
 
       extra = shipsHtml + cluesHtml;
@@ -534,12 +534,20 @@ function renderNavalArenaUI(g) {
     kickerColor = '#fca5a5';
     title = `Secteur ${ev.sector} : bateau détruit !`;
     sub = `${esc(ev.defenderName)} : ${ev.remaining} bateau${ev.remaining > 1 ? 'x' : ''} restant${ev.remaining > 1 ? 's' : ''}`;
-  } else if (ev.type === 'clue' && ev.clue) {
+  } else if (ev.type === 'clue') {
     cls = 'is-clue';
     kicker = `📡 Indice Radar (${ev.mult === 2 ? 'Bulle 50' : 'Bulle 25'})`;
     kickerColor = '#67e8f9';
-    title = `Bateau entre ${ev.clue.startNum} et ${ev.clue.endNum}`;
-    sub = `${esc(ev.attackerName)} scanne une zone de ${ev.clue.span} secteurs`;
+    if (ev.clue) {
+      const arcTxt = Array.isArray(ev.clue.arcSectors) && ev.clue.arcSectors.length
+        ? ev.clue.arcSectors.join(' · ')
+        : `entre ${ev.clue.startNum} et ${ev.clue.endNum}`;
+      title = `Zone : ${arcTxt}`;
+      sub = `${esc(ev.attackerName)} scanne ${ev.clue.span} secteurs voisins`;
+    } else {
+      title = 'Flotte ennemie déjà localisée !';
+      sub = `${esc(ev.attackerName)} connaît déjà les navires restants`;
+    }
   }
 
   slot.innerHTML = `
@@ -782,7 +790,8 @@ function renderKoArenaUI(g) {
 
   let subHtml = '';
   if (hits.length <= 1) {
-    subHtml = `<div class="ko-arena-sub"><strong>${esc(ev.attackerName)}</strong> frappe <strong>${esc(ev.victimName)}</strong> <span style="white-space:nowrap;">(${ev.attackerScore} vs ${ev.victimScore})</span></div>`;
+    const isPlural = Array.isArray(ev.leaderNames) ? ev.leaderNames.length > 1 : String(ev.attackerName || '').includes(' & ');
+    subHtml = `<div class="ko-arena-sub"><strong>${esc(ev.attackerName)}</strong> frappe${isPlural ? 'nt' : ''} <strong>${esc(ev.victimName)}</strong> <span style="white-space:nowrap;">(${ev.attackerScore} vs ${ev.victimScore})</span></div>`;
   } else {
     const pills = hits.map((h) => `<span class="ko-hit-pill ${h.isCrit || h.ko ? 'is-crit' : ''}">${esc(h.name)} -${h.dmg} PV${h.ko ? ' 💀' : ''}</span>`).join('');
     subHtml = `<div class="ko-arena-sub"><strong>${esc(ev.attackerName)}</strong> mène (${ev.leaderScore} pts)</div><div class="ko-hits-pills">${pills}</div>`;
@@ -904,8 +913,8 @@ export function renderGame(scroll) {
   } else if (m === 'minigolf') {
     const holeIdx = (g.mgHoleIdx || 0) + 1;
     const totalH = g.mgCourse ? g.mgCourse.length : 9;
-    titleEl.textContent = `⛳ Mini-Golf${g.minigolfScoring === 'skins' ? ' (Trou/trou)' : ''}`;
-    subEl.textContent = `Trou ${holeIdx}/${totalH} • Par ${totalH * 3}`;
+    titleEl.textContent = `⛳ Mini-Golf (${totalH}T)`;
+    subEl.textContent = `Trou ${holeIdx}/${totalH} • ${g.minigolfScoring === 'skins' ? 'Trou/trou' : `Par ${totalH * 3}`}`;
   } else if (m === 'bowling') {
     const fIdx = (g.bwFrameIdx || 0) + 1;
     const totalF = g.bwCourse ? g.bwCourse.length : 10;

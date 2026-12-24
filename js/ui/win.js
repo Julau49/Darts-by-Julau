@@ -21,6 +21,17 @@ export function renderWinView(ranking) {
   const subEl = document.getElementById('win-sub');
   const combatEl = document.getElementById('win-combat-card');
 
+  const isRankedTieMode = g.mode === 'decathlon' || g.mode === 'minigolf' || g.mode === 'bowling';
+  const coWinners = ranking.filter((it, idx) => (
+    (isRankedTieMode && typeof it.p.rank === 'number' && it.p.rank >= 1)
+      ? it.p.rank === 1
+      : idx === 0
+  ));
+  const isAllTied = ranking.length >= 2 && coWinners.length === ranking.length;
+  const winnerDisplayName = coWinners.length > 1
+    ? `Égalité : ${coWinners.map((w) => w.p.name).join(' & ')}`
+    : winner.name;
+
   if ((isCustomCombat || isKoCombat || isNavalCombat) && combatEl) {
     if (trophyEl) trophyEl.classList.add('hidden');
     if (nameEl) nameEl.classList.add('hidden');
@@ -67,7 +78,7 @@ export function renderWinView(ranking) {
     if (trophyEl) trophyEl.classList.remove('hidden');
     if (nameEl) {
       nameEl.classList.remove('hidden');
-      nameEl.textContent = winner.name;
+      nameEl.textContent = winnerDisplayName;
     }
     if (subEl) {
       subEl.classList.remove('hidden');
@@ -101,8 +112,13 @@ export function renderWinView(ranking) {
     if (rotateBtn) rotateBtn.classList.add('hidden');
     if (sameBtn) sameBtn.classList.add('hidden');
   } else {
-    if (loserTitle) loserTitle.textContent = '🏆 Le perdant commence';
-    document.getElementById('rm-loser-sub').textContent = `Démarre : ${loser.name}`;
+    if (isAllTied) {
+      if (loserTitle) loserTitle.textContent = '🤝 Égalité — Ordre inversé';
+      document.getElementById('rm-loser-sub').textContent = `Démarre : ${loser.name}`;
+    } else {
+      if (loserTitle) loserTitle.textContent = '🏆 Le perdant commence';
+      document.getElementById('rm-loser-sub').textContent = `Démarre : ${loser.name}`;
+    }
     document.getElementById('rm-rotate-sub').textContent = `Démarre : ${secondOrig.name}`;
     document.getElementById('rm-same-sub').textContent = `Démarre : ${firstOrig.name}`;
     if (rotateBtn) rotateBtn.classList.remove('hidden');
@@ -116,26 +132,27 @@ export function renderWinView(ranking) {
 
   document.getElementById('win-ranking').innerHTML = ranking.map((item, i) => {
     const p = item.p;
-    const dispRank = (g.mode === 'decathlon' && p.rank !== null) ? p.rank : (i + 1);
+    const dispRank = (isRankedTieMode && typeof p.rank === 'number' && p.rank >= 1) ? p.rank : (i + 1);
     const isTopWin = dispRank === 1;
+    const winLabel = coWinners.length > 1 ? 'Co-vainqueur' : 'Vainqueur';
     const avg = p.totalDarts > 0 ? ((p.totalPoints / p.totalDarts) * 3).toFixed(1) : '0.0';
     return `
       <div class="rank-card ${isTopWin ? 'winner' : ''}">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong style="font-size:15px;">${rankBadge(dispRank)} ${esc(p.name)}</strong>
-          ${isTopWin ? '<span class="badge badge-green">Vainqueur</span>' : ''}
+          ${isTopWin ? `<span class="badge badge-green">${winLabel}</span>` : ''}
         </div>
         ${g.isTeamMode ? `<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">👥 ${esc(p.members.join(' • '))}</div>` : ''}
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;">
-          ${g.mode === 'custom' ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-muted'}">${p.legs} manche${p.legs > 1 ? 's' : ''}</span><span class="badge badge-muted">Moy. ${avg}</span><span class="badge badge-muted">Record ${p.bestVisit}</span>` : ''}
-          ${g.mode === 'ko' ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-red'}">${p.hp > 0 ? `${p.hp}/${p.maxHp || g.koMaxHp || 100} PV` : 'K.O. • 0 PV'}</span><span class="badge badge-muted">${(p.bestHit || 0) > 0 ? `Max -${p.bestHit} PV` : 'Aucun coup'}</span>${(p.crits || 0) > 0 ? `<span class="badge badge-amber">💥 ${p.crits} crit${p.crits > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">Moy. ${avg}</span>` : ''}
+          ${g.mode === 'custom' ? `<span class="badge ${isTopWin ? 'badge-green' : 'badge-muted'}">${p.legs} manche${p.legs > 1 ? 's' : ''}</span><span class="badge badge-muted">Moy. ${avg}</span><span class="badge badge-muted">Record ${p.bestVisit}</span>` : ''}
+          ${g.mode === 'ko' ? `<span class="badge ${isTopWin ? 'badge-green' : 'badge-red'}">${p.hp > 0 ? `${p.hp}/${p.maxHp || g.koMaxHp || 100} PV` : 'K.O. • 0 PV'}</span><span class="badge badge-muted">${(p.bestHit || 0) > 0 ? `Max -${p.bestHit} PV` : 'Aucun coup'}</span>${(p.crits || 0) > 0 ? `<span class="badge badge-amber">💥 ${p.crits} crit${p.crits > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">Moy. ${avg}</span>` : ''}
           ${g.mode === 'naval' ? (() => {
             const acc = (p.navalShots || 0) > 0 ? Math.round(((p.navalHits || 0) / p.navalShots) * 100) : 0;
             const alive = (p.ships || []).filter((s) => s.hp > 0).length;
             const shipsReveal = (p.ships || []).map((s) => `${s.hp > 0 ? '⚓' : '💥'}${s.sector}`).join(' • ');
-            return `<span class="badge ${i === 0 ? 'badge-green' : 'badge-red'}">${alive}/3 à flot</span><span class="badge badge-muted">Précision ${acc}% (${p.navalHits || 0}/${p.navalShots || 0})</span>${(p.navalOneShots || 0) > 0 ? `<span class="badge badge-amber">💥 ${p.navalOneShots} coulé${p.navalOneShots > 1 ? 's' : ''} en 1 coup</span>` : ''}<span class="badge badge-muted">Flotte : ${shipsReveal}</span>`;
+            return `<span class="badge ${isTopWin ? 'badge-green' : 'badge-red'}">${alive}/3 à flot</span><span class="badge badge-muted">Précision ${acc}% (${p.navalHits || 0}/${p.navalShots || 0})</span>${(p.navalOneShots || 0) > 0 ? `<span class="badge badge-amber">💥 ${p.navalOneShots} coulé${p.navalOneShots > 1 ? 's' : ''} en 1 coup</span>` : ''}<span class="badge badge-muted">Flotte : ${shipsReveal}</span>`;
           })() : ''}
-          ${g.mode === 'decathlon' ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-muted'}">${p.score} pt${Math.abs(p.score) > 1 ? 's' : ''}</span><span class="badge badge-purple">${p.legs} manche${p.legs > 1 ? 's' : ''}</span>${(p.perfectRounds || 0) > 0 ? `<span class="badge badge-amber">🌟 ${p.perfectRounds} parfait${p.perfectRounds > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">Moy. ${avg}</span>` : ''}
+          ${g.mode === 'decathlon' ? `<span class="badge ${isTopWin ? 'badge-green' : 'badge-muted'}">${p.score} pt${Math.abs(p.score) > 1 ? 's' : ''}</span><span class="badge badge-purple">${p.legs} manche${p.legs > 1 ? 's' : ''}</span>${(p.perfectRounds || 0) > 0 ? `<span class="badge badge-amber">🌟 ${p.perfectRounds} parfait${p.perfectRounds > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">Moy. ${avg}</span>` : ''}
           ${g.mode === 'minigolf' ? (() => {
             const strokes = p.mgTotalStrokes || 0;
             const par = p.mgTotalPar || ((g.mgCourse ? g.mgCourse.length : 9) * 3);
@@ -144,8 +161,8 @@ export function renderWinView(ranking) {
             const holes = p.mgHoles || [];
             const bestH = holes.length > 0 ? holes.reduce((mn, h) => (!mn || h.total < mn.total ? h : mn), null) : null;
             const isSkins = g.minigolfScoring === 'skins';
-            const skinsBadge = isSkins ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-purple'}">🏅 ${p.mgSkins || 0} pt${(p.mgSkins || 0) > 1 ? 's' : ''} (trous)</span>` : '';
-            const strokeBadge = `<span class="badge ${!isSkins && i === 0 ? 'badge-green' : 'badge-muted'}">${strokes} coups (${diffTxt})</span>`;
+            const skinsBadge = isSkins ? `<span class="badge ${isTopWin ? 'badge-green' : 'badge-purple'}">🏅 ${p.mgSkins || 0} pt${(p.mgSkins || 0) > 1 ? 's' : ''} (trous)</span>` : '';
+            const strokeBadge = `<span class="badge ${!isSkins && isTopWin ? 'badge-green' : 'badge-muted'}">${strokes} coups (${diffTxt})</span>`;
             const hioBadge = (p.mgHios || 0) > 0 ? `<span class="badge badge-amber">🕳️ ${p.mgHios} Hole-in-One</span>` : '';
             const birdieBadge = `<span class="badge badge-blue">🐦 ${p.mgBirdies || 0} sous Par</span>`;
             const bestBadge = bestH ? `<span class="badge badge-muted">Meilleur : T${bestH.holeNumber} (${bestH.total})</span>` : '';
@@ -161,7 +178,7 @@ export function renderWinView(ranking) {
             const spareBadge = (p.bwSpares || 0) > 0 ? `<span class="badge badge-blue">⚡ ${p.bwSpares} Spare${p.bwSpares > 1 ? 's' : ''}</span>` : '';
             const streakBadge = (p.bwBestStreak || 0) >= 2 ? `<span class="badge badge-purple">🔥 Série ${p.bwBestStreak}X</span>` : '';
             const gutBadge = (p.bwGutters || 0) > 0 ? `<span class="badge badge-red">💨 ${p.bwGutters} rigole${p.bwGutters > 1 ? 's' : ''}</span>` : '';
-            return `<span class="badge ${i === 0 ? 'badge-green' : 'badge-muted'}">${p.score} / ${maxPts} pts</span>${strikeBadge}${spareBadge}${streakBadge}<span class="badge badge-muted">Moy. ${avgF}/m</span>${gutBadge}`;
+            return `<span class="badge ${isTopWin ? 'badge-green' : 'badge-muted'}">${p.score} / ${maxPts} pts</span>${strikeBadge}${spareBadge}${streakBadge}<span class="badge badge-muted">Moy. ${avgF}/m</span>${gutBadge}`;
           })() : ''}
           ${(g.mode === '501' || g.mode === '301') ? `${(g.legsToWin || 1) > 1 ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-purple'}">${p.legs} manche${p.legs > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">${g.isTeamMode ? 'Moy. équipe' : 'Moy.'} ${avg}</span><span class="badge badge-muted">Record ${p.bestVisit}</span>` : ''}
           <span class="badge badge-muted">${p.totalDarts} flèche${p.totalDarts > 1 ? 's' : ''}</span>

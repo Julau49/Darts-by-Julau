@@ -38,13 +38,16 @@ export function renderResumeBanner() {
     return;
   }
   const g = saved.game;
-  const act = g.players[g.activeIdx] || g.players[0];
+  const isNavalPlacement = g.mode === 'naval' && g.navalPhase && g.navalPhase !== 'play';
+  const navalPlacingIdx = (g.navalPhase || '').endsWith('1') ? 1 : 0;
+  const act = isNavalPlacement ? (g.players[navalPlacingIdx] || g.players[0]) : (g.players[g.activeIdx] || g.players[0]);
   const modeName = getResumeModeName(g);
   const d = new Date(saved.savedAt);
   const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const who = g.isTeamMode && act.members && act.members.length
     ? `${act.name} (${act.members[act.memberIdx || 0]})`
     : act.name;
+  const actionLabel = isNavalPlacement ? 'Placement de' : 'Tour de';
 
   slot.innerHTML = `
     <div class="resume-banner">
@@ -52,7 +55,7 @@ export function renderResumeBanner() {
         <div style="min-width:0;flex:1;">
           <div class="resume-kicker"><span class="resume-dot"></span> Reprendre la partie en cours</div>
           <div style="font-size:15px;font-weight:900;">${esc(modeName)}</div>
-          <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Tour de <strong style="color:#fff;">${esc(who)}</strong> • ${g.players.length} ${g.isTeamMode ? (g.players.length > 1 ? 'équipes' : 'équipe') : (g.players.length > 1 ? 'participants' : 'participant')}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">${actionLabel} <strong style="color:#fff;">${esc(who)}</strong> • ${g.players.length} ${g.isTeamMode ? (g.players.length > 1 ? 'équipes' : 'équipe') : (g.players.length > 1 ? 'participants' : 'participant')}</div>
         </div>
         <span class="badge badge-muted">${hm}</span>
       </div>

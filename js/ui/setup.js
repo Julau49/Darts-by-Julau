@@ -179,7 +179,7 @@ export function renderSetupOptions() {
       <div style="font-size:12.5px;color:#cbd5e1;line-height:1.5;display:flex;flex-direction:column;gap:6px;">
         <div>🔒 Chaque joueur place secrètement <b>3 bateaux</b> (3 PV chacun) sur les secteurs <b>1 à 20</b> avant le début du duel.</div>
         <div>🎯 <b>Ordre imposé :</b> 1 fléchette par 1 fléchette alternée.</div>
-        <div>💥 Simple = −1 PV • Double = −2 PV (+ secteur révélé) • Triple = −3 PV (<b>coulé en 1 coup !</b>) • <b>Bulle (25/50)</b> = indice radar.</div>
+        <div>💥 Simple = −1 PV (+ secteur révélé) • Double = −2 PV (+ secteur révélé) • Triple = −3 PV (<b>coulé en 1 coup !</b>) • <b>Bulle (25/50)</b> = indice radar.</div>
       </div>
     `;
   } else if (m === 'ko') {

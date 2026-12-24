@@ -371,6 +371,10 @@ function ensureModeStat(container, mode) {
   return m;
 }
 
+function getEffectivePos(item, fallbackIdx) {
+  return (typeof item?.p?.rank === 'number' && item.p.rank >= 1) ? (item.p.rank - 1) : fallbackIdx;
+}
+
 function applyModeEntry(ms, game, pos, rankingCount, data) {
   ms.games += 1;
   if (pos === 0 && !((game.mode === 'minigolf' || game.mode === 'bowling') && rankingCount < 2)) ms.wins += 1;
@@ -595,14 +599,15 @@ export function recordMatchStats(game, ranking) {
 
   if (game.isTeamMode) {
     ranking.forEach((item, pos) => {
+      const effPos = getEffectivePos(item, pos);
       (item.p.members || []).forEach((mem) => {
         const st = ensureStat(mem);
         const ist = game.indivStats[mem] || {
           darts: 0, points: 0, bestVisit: 0, bulls: 0, tons: 0, bestCheckout: 0
         };
         st.games += 1;
-        if (pos === 0) st.wins += 1;
-        if (pos < 3 && ranking.length >= 3) st.podiums += 1;
+        if (effPos === 0) st.wins += 1;
+        if (effPos < 3 && ranking.length >= 3) st.podiums += 1;
         st.x01Darts += ist.darts;
         st.x01Points += ist.points;
         if (ist.bestVisit > st.bestVisit) st.bestVisit = ist.bestVisit;
@@ -610,7 +615,7 @@ export function recordMatchStats(game, ranking) {
 
         statKeys.forEach((sk) => {
           const ms = ensureModeStat(st.byMode, sk);
-          applyModeEntry(ms, game, pos, ranking.length, ist);
+          applyModeEntry(ms, game, effPos, ranking.length, ist);
         });
       });
     });
@@ -622,9 +627,10 @@ export function recordMatchStats(game, ranking) {
     ranking.forEach((item, pos) => {
       const p = item.p;
       if (p.isBot) return;
+      const effPos = getEffectivePos(item, pos);
       const st = ensureStat(p.name);
       st.botGames += 1;
-      if (pos === 0) st.botWins += 1;
+      if (effPos === 0) st.botWins += 1;
 
       const opp = game.players.find((pl) => pl.name !== p.name);
       const entryData = buildPlayerEntryData(game, p, opp, totalLegsAll, isBot1v1);
@@ -634,21 +640,22 @@ export function recordMatchStats(game, ranking) {
       }
       statKeys.forEach((sk) => {
         const bms = ensureModeStat(st.botByMode, sk);
-        applyModeEntry(bms, game, pos, ranking.length, entryData);
+        applyModeEntry(bms, game, effPos, ranking.length, entryData);
 
         const lms = ensureModeStat(st.botByLevel[botDiff], sk);
-        applyModeEntry(lms, game, pos, ranking.length, entryData);
+        applyModeEntry(lms, game, effPos, ranking.length, entryData);
       });
     });
   } else {
     const totalLegsAll = game.players.reduce((sum, pl) => sum + (pl.legs || 0), 0);
     ranking.forEach((item, pos) => {
       const p = item.p;
+      const effPos = getEffectivePos(item, pos);
       const opp = game.players.find((pl) => pl.name !== p.name);
       const st = ensureStat(p.name);
       st.games += 1;
-      if (pos === 0 && !((game.mode === 'minigolf' || game.mode === 'bowling') && ranking.length < 2)) st.wins += 1;
-      if (pos < 3 && ranking.length >= 3) st.podiums += 1;
+      if (effPos === 0 && !((game.mode === 'minigolf' || game.mode === 'bowling') && ranking.length < 2)) st.wins += 1;
+      if (effPos < 3 && ranking.length >= 3) st.podiums += 1;
       if (game.mode === '501' || game.mode === '301') {
         st.x01Darts += p.totalDarts;
         st.x01Points += p.totalPoints;
@@ -659,7 +666,7 @@ export function recordMatchStats(game, ranking) {
       const entryData = buildPlayerEntryData(game, p, opp, totalLegsAll, false);
       statKeys.forEach((sk) => {
         const ms = ensureModeStat(st.byMode, sk);
-        applyModeEntry(ms, game, pos, ranking.length, entryData);
+        applyModeEntry(ms, game, effPos, ranking.length, entryData);
       });
     });
   }
@@ -1001,7 +1008,7 @@ function renderCardBadges(row, mode, scope) {
     const primary = ms.bwMultiGames > 0
       ? `<span class="badge badge-green">🏆 ${ms.bwMultiWins}V • ${bwMultiLosses}D (${bwMultiRate}%)</span>`
       : `<span class="badge badge-muted">🎳 ${ms.games} partie${ms.games > 1 ? 's' : ''} (Solo)</span>`;
-    const recBadge = ms.bwBestScore > 0
+    const recBadge = ms.games > 0
       ? `<span class="badge badge-amber">🎳 Rec. ${ms.bwBestScore}</span>`
       : '';
     const avgBadge = `<span class="badge badge-blue">${ms.bwFramesPlayed > 0 ? bwAvgFrame.toFixed(1) + '/m.' : '—'}</span>`;
@@ -1032,7 +1039,7 @@ function formatBotLevelHighlight(row, mode) {
     return ms.mgBestScore > 0 ? `Rec. ${ms.mgBestScore} (${formatMgParDiff(ms.mgBestParDiff)})` : '—';
   }
   if (mode === 'bowling') {
-    return ms.bwBestScore > 0 ? `Rec. ${ms.bwBestScore} pts` : '—';
+    return ms.games > 0 ? `Rec. ${ms.bwBestScore} pts` : '—';
   }
   return totalLegs > 0 ? `${ms.legsWon}M-${ms.legsLost}M (${legsRate}%)` : `${ms.games} duel${ms.games > 1 ? 's' : ''}`;
 }
@@ -1331,7 +1338,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
       <div class="stats-kpi-grid">
         <div class="stats-kpi-box"><div class="stats-kpi-val">${ms.games}</div><div class="stats-kpi-lbl">Parties jouées</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--green);">${ms.bwMultiGames > 0 ? `${ms.bwMultiWins} (${bwMultiRate}%)` : 'Solo'}</div><div class="stats-kpi-lbl">Victoires (multi)</div></div>
-        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${ms.bwBestScore > 0 ? `${ms.bwBestScore} pts` : '—'}</div><div class="stats-kpi-lbl">Record score</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${ms.games > 0 ? `${ms.bwBestScore} pts` : '—'}</div><div class="stats-kpi-lbl">Record score</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val">${ms.games > 0 ? `${bwAvgScore.toFixed(1)} pts` : '—'}</div><div class="stats-kpi-lbl">Score moyen</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--cyan);">${ms.bwFramesPlayed > 0 ? `${bwAvgFrame.toFixed(1)} pts` : '—'}</div><div class="stats-kpi-lbl">Moy. / manche</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--purple);">${ms.bwStrikes}</div><div class="stats-kpi-lbl">Strikes 💥</div></div>
@@ -1597,6 +1604,27 @@ function subtractFromAggregate(container, aggKey, deleted, remainingBuckets, h2h
     agg.streak = rem.reduce((mx, m) => Math.max(mx, m.streak || 0), 0);
     agg.bwBestScore = rem.reduce((mx, m) => Math.max(mx, m.bwBestScore || 0), 0);
     agg.bwBestStreak = rem.reduce((mx, m) => Math.max(mx, m.bwBestStreak || 0), 0);
+    agg.mgBestSkinPot = rem.reduce((mx, m) => Math.max(mx, m.mgBestSkinPot || 0), 0);
+    agg.mgBestScore = 0;
+    agg.mgBestPar = 0;
+    agg.mgBestParDiff = null;
+    rem.forEach((m) => {
+      if ((m.mgBestScore || 0) > 0) {
+        const mDiff = m.mgBestParDiff !== null && m.mgBestParDiff !== undefined
+          ? m.mgBestParDiff
+          : ((m.mgBestScore || 0) - (m.mgBestPar || 0));
+        if (
+          agg.mgBestScore === 0
+          || agg.mgBestParDiff === null
+          || mDiff < agg.mgBestParDiff
+          || (mDiff === agg.mgBestParDiff && m.mgBestScore < agg.mgBestScore)
+        ) {
+          agg.mgBestScore = m.mgBestScore;
+          agg.mgBestPar = m.mgBestPar || 0;
+          agg.mgBestParDiff = mDiff;
+        }
+      }
+    });
     const nonZeroDarts = rem.map((m) => m.bestDarts || 0).filter((v) => v > 0);
     agg.bestDarts = nonZeroDarts.length ? Math.min(...nonZeroDarts) : 0;
     const rebuiltH2h = {};
@@ -1728,23 +1756,54 @@ export function confirmDeletePlayerModeStat(name, mode, scope, botDiff = 'all', 
                 deleteModeFamily(st.botByMode, mode);
                 BOT_DIFF_KEYS.forEach((d) => deleteModeFamily(st.botByLevel && st.botByLevel[d], mode));
               } else if (st.botByLevel && st.botByLevel[activeDiff]) {
-                const deleted = st.botByLevel[activeDiff][mode];
-                const deletedVariants = MODE_VARIANTS[mode]
-                  ? MODE_VARIANTS[mode]
-                      .filter((v) => v.key !== 'all')
-                      .map((v) => {
-                        const vk = getStatStorageKey(mode, v.key);
-                        return { vk, data: st.botByLevel[activeDiff][vk] };
-                      })
-                  : [];
-                deleteModeFamily(st.botByLevel[activeDiff], mode);
-                const remAgg = BOT_DIFF_KEYS.map((d) => st.botByLevel[d] && st.botByLevel[d][mode]);
-                const oppName = BOT_LEVELS[activeDiff] ? [BOT_LEVELS[activeDiff].name] : [];
-                subtractFromAggregate(st.botByMode, mode, deleted, remAgg, oppName);
-                deletedVariants.forEach(({ vk, data }) => {
-                  const vRem = BOT_DIFF_KEYS.map((d) => st.botByLevel[d] && st.botByLevel[d][vk]);
-                  subtractFromAggregate(st.botByMode, vk, data, vRem, oppName);
-                });
+                if (mode === 'minigolf') {
+                  deleteModeFamily(st.botByLevel[activeDiff], 'minigolf');
+                  const remAgg = MG_ATOMIC_COMBOS.map((c) => {
+                    const fullKey = `minigolf__${c.key}`;
+                    const perDiff = BOT_DIFF_KEYS
+                      .map((d) => st.botByLevel && st.botByLevel[d] && st.botByLevel[d][fullKey])
+                      .filter(Boolean);
+                    if (perDiff.length === 0) {
+                      if (st.botByMode) delete st.botByMode[fullKey];
+                      return null;
+                    }
+                    const mBucket = mergeModeStatBuckets(
+                      perDiff.reduce((acc, obj, i) => { acc[i] = obj; return acc; }, {}),
+                      perDiff.map((_, i) => String(i))
+                    );
+                    if (st.botByMode) {
+                      if (mBucket) st.botByMode[fullKey] = mBucket;
+                      else delete st.botByMode[fullKey];
+                    }
+                    return mBucket;
+                  });
+                  if (st.botByMode) {
+                    const topMg = mergeModeStatBuckets(
+                      remAgg.reduce((acc, obj, i) => { if (obj) acc[i] = obj; return acc; }, {}),
+                      remAgg.map((obj, i) => (obj ? String(i) : '')).filter(Boolean)
+                    );
+                    if (topMg) st.botByMode.minigolf = topMg;
+                    else delete st.botByMode.minigolf;
+                  }
+                } else {
+                  const deleted = st.botByLevel[activeDiff][mode];
+                  const deletedVariants = MODE_VARIANTS[mode]
+                    ? MODE_VARIANTS[mode]
+                        .filter((v) => v.key !== 'all')
+                        .map((v) => {
+                          const vk = getStatStorageKey(mode, v.key);
+                          return { vk, data: st.botByLevel[activeDiff][vk] };
+                        })
+                    : [];
+                  deleteModeFamily(st.botByLevel[activeDiff], mode);
+                  const remAgg = BOT_DIFF_KEYS.map((d) => st.botByLevel[d] && st.botByLevel[d][mode]);
+                  const oppName = BOT_LEVELS[activeDiff] ? [BOT_LEVELS[activeDiff].name] : [];
+                  subtractFromAggregate(st.botByMode, mode, deleted, remAgg, oppName);
+                  deletedVariants.forEach(({ vk, data }) => {
+                    const vRem = BOT_DIFF_KEYS.map((d) => st.botByLevel[d] && st.botByLevel[d][vk]);
+                    subtractFromAggregate(st.botByMode, vk, data, vRem, oppName);
+                  });
+                }
               }
             } else {
               const vk = getStatStorageKey(mode, activeVariant);
