@@ -245,6 +245,97 @@
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, var(--surface) 62%, rgba(239, 68, 68, 0.10) 100%);
 }
 
+/* CARTES MODES CLASSIQUES (GRILLE 2×2 ENRICHIE) */
+.mode-card.classic-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 82px;
+  justify-content: center;
+  padding: 13px 14px;
+}
+
+.mode-card.classic-card .mode-card-col {
+  position: relative;
+  z-index: 1;
+  gap: 7px;
+}
+
+.mode-title-ico {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.mode-ico {
+  width: 20px;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.mode-card.classic-cricket .mode-ico {
+  color: #60a5fa;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.mode-watermark {
+  position: absolute;
+  right: 10px;
+  bottom: -5px;
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -1px;
+  opacity: 0.085;
+  pointer-events: none;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  z-index: 0;
+}
+
+.mode-card.classic-501 {
+  border-color: rgba(16, 185, 129, 0.36);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, var(--surface) 65%);
+}
+.mode-card.classic-501 .mode-watermark { color: var(--green); }
+
+.mode-card.classic-301 {
+  border-color: rgba(245, 158, 11, 0.36);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, var(--surface) 65%);
+}
+.mode-card.classic-301 .mode-watermark { color: var(--amber); }
+
+.mode-card.classic-cricket {
+  border-color: rgba(59, 130, 246, 0.38);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, var(--surface) 65%);
+}
+.mode-card.classic-cricket .mode-watermark { color: #60a5fa; }
+
+.mode-card.classic-horloge {
+  border-color: rgba(168, 85, 247, 0.40);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, var(--surface) 65%);
+}
+.mode-card.classic-horloge .mode-watermark { color: #c084fc; }
+
+@media (max-width: 374px) {
+  .mode-card.classic-card .mode-watermark {
+    font-size: 31px;
+    right: 7px;
+    bottom: -3px;
+  }
+}
+
+@media (min-width: 820px) {
+  .mode-card.classic-card .mode-watermark {
+    font-size: 28px;
+    right: 8px;
+    bottom: -2px;
+  }
+}
+
 /* BADGES */
 .badge {
   display: inline-flex;
