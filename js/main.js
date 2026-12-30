@@ -33,7 +33,7 @@ import {
   inputMinigolfShot,
   validateMinigolfTurn,
   inputBowlingShot,
-  clearBotTimer,
+  clearAllGameTimers,
   confirmExitGame,
   showGameRulesModal,
   rematch,
@@ -153,7 +153,7 @@ function bindGlobalActions() {
         addPlayerFromDb();
         break;
       case 'delete-player-db':
-        confirmDeletePlayerFromDb(el.dataset.name, clearBotTimer);
+        confirmDeletePlayerFromDb(el.dataset.name, clearAllGameTimers);
         break;
 
       // Setup global
@@ -373,7 +373,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ensureRulesSeeded();
   } catch (e) {}
 
-  registerViewHandler('leaveGame', clearBotTimer);
+  registerViewHandler('leaveGame', clearAllGameTimers);
   registerViewHandler('home', () => {
     renderResumeBanner();
     updateHomePlayersCount();

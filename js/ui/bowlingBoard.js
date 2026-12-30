@@ -237,11 +237,20 @@ export function renderBowlingArena(g) {
     }
   }
 
+  const showImpact = !!(ev && isFresh);
+  const svgTargetNum = (showImpact && ev.frameFinished && ev.targetNum !== undefined)
+    ? ev.targetNum
+    : cfg.targetNum;
+  const maxBalls = fIdx === totalFrames - 1 ? 3 : 2;
+  const turnLineHtml = (showImpact && ev.frameFinished)
+    ? `⏳ Tour ${esc(ev.playerName)} terminé → À <strong>${esc(p.name)}</strong>`
+    : `À <strong>${esc(p.name)}</strong> • B${rollNum}/${maxBalls} • <strong>${remPins} q.</strong> debout`;
+
   slot.classList.remove('hidden');
   slot.innerHTML = `
     <div class="bw-lane-card ${cardCls}${animCls}">
       <div class="bw-lane-stage">
-        ${renderBowlingLaneSvg(g, ev, isFresh, cfg.targetNum)}
+        ${renderBowlingLaneSvg(g, ev, isFresh, svgTargetNum)}
       </div>
       <div class="bw-lane-meta">
         <div class="bw-meta-top">
@@ -253,15 +262,16 @@ export function renderBowlingArena(g) {
         </div>
         <div class="bw-event-line" style="color:${bannerTone};">${bannerTitle}</div>
         <div class="bw-turn-line">
-          À <strong>${esc(p.name)}</strong> • B${rollNum}/${fIdx === totalFrames - 1 ? 3 : 2} • <strong>${remPins} q.</strong> debout
+          ${turnLineHtml}
         </div>
       </div>
     </div>
   `;
 
-  if (ev && ev.rackCleared && isFresh) {
+  if (ev && isFresh && (ev.rackCleared || ev.frameFinished)) {
     const evId = ev.id;
-    const targetNum = cfg.targetNum;
+    const isSamePlayerBonus = ev.playerIdx === g.activeIdx && ev.rackCleared && !ev.frameFinished;
+    const resetDelayMs = isSamePlayerBonus ? 1400 : 2500;
     bowlingAnimTimer = setTimeout(() => {
       bowlingAnimTimer = null;
       const viewGame = document.getElementById('view-game');
@@ -269,11 +279,37 @@ export function renderBowlingArena(g) {
       if (!viewGame || viewGame.classList.contains('hidden')) return;
       if (!curG || curG.mode !== 'bowling') return;
       if (!curG.bwLastEvent || curG.bwLastEvent.id !== evId) return;
+      const curCfg = getCurrentBowlingFrameCfg(curG);
+      const curP = curG.players[curG.activeIdx];
+      if (!curCfg || !curP) return;
+      const curTotalF = curG.bwCourse.length;
+      const curFIdx = curG.bwFrameIdx || 0;
+      const curFrameObj = (curP.bwFrames && curP.bwFrames[curFIdx]) ? curP.bwFrames[curFIdx] : { rolls: [] };
+      const curRollNum = (curFrameObj.rolls ? curFrameObj.rolls.length : 0) + 1;
+      const curMaxBalls = curFIdx === curTotalF - 1 ? 3 : 2;
+      const curRemPins = Array.isArray(curP.bwStandingPins) ? curP.bwStandingPins.filter(Boolean).length : 10;
+
       const stage = document.querySelector('#bowling-arena-slot .bw-lane-stage');
       if (stage) {
-        stage.innerHTML = renderBowlingLaneSvg(curG, null, false, targetNum);
+        stage.innerHTML = renderBowlingLaneSvg(curG, null, false, curCfg.targetNum);
       }
-    }, 760);
+      const card = document.querySelector('#bowling-arena-slot .bw-lane-card');
+      if (card) {
+        card.classList.remove(
+          'is-strike', 'is-spare', 'is-gutter', 'is-hit',
+          'anim-bw-strike', 'anim-bw-spare', 'anim-bw-gutter', 'anim-bw-hit'
+        );
+      }
+      const evLine = document.querySelector('#bowling-arena-slot .bw-event-line');
+      if (evLine) {
+        evLine.style.color = '#a7f3d0';
+        evLine.textContent = `Manche ${curCfg.frameNumber}/${curTotalF} • Cible ${curCfg.targetNum}`;
+      }
+      const turnLine = document.querySelector('#bowling-arena-slot .bw-turn-line');
+      if (turnLine) {
+        turnLine.innerHTML = `À <strong>${esc(curP.name)}</strong> • B${curRollNum}/${curMaxBalls} • <strong>${curRemPins} q.</strong> debout`;
+      }
+    }, resetDelayMs);
   }
 }
 

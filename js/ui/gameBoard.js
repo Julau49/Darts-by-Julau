@@ -115,15 +115,25 @@ export function renderCardsBoard(scroll) {
     let pills = '';
     if (m === 'custom' || m === 'ko' || m === 'decathlon') {
       const dartCount = m === 'custom' ? g.customRule.dartsPerRound : 3;
+      const showPrevDuel = m === 'custom'
+        && p.roundDarts.length === 0
+        && Array.isArray(p.lastVisit) && p.lastVisit.length > 0
+        && g.players.every((pl) => pl.roundDarts.length === 0);
+      const dartSrc = showPrevDuel ? p.lastVisit : p.roundDarts;
+      if (showPrevDuel) {
+        pills += '<span style="font-size:9.5px;color:var(--muted);font-weight:800;margin-right:2px;">Préc.</span>';
+      }
       for (let i = 0; i < dartCount; i++) {
-        const d = p.roundDarts[i];
+        const d = dartSrc[i];
         if (d && d.isMalus) {
           const cleanLbl = d.label.replace(/^💀\s*/, '');
-          pills += `<span class="dart-pill malus"><span class="malus-ico">💀</span><span class="malus-lbl">${esc(cleanLbl)}</span></span>`;
+          pills += `<span class="dart-pill malus"${showPrevDuel ? ' style="opacity:0.62;"' : ''}><span class="malus-ico">💀</span><span class="malus-lbl">${esc(cleanLbl)}</span></span>`;
         } else {
-          const cls = d ? (d.isBoosted ? 'boosted' : (d.isBull ? 'bull' : (isAct ? 'live' : 'filled'))) : '';
+          const cls = d
+            ? (showPrevDuel ? 'filled' : (d.isBoosted ? 'boosted' : (d.isBull ? 'bull' : (isAct ? 'live' : 'filled'))))
+            : '';
           pills += d
-            ? `<span class="dart-pill ${cls}">${esc(d.label)}</span>`
+            ? `<span class="dart-pill ${cls}"${showPrevDuel ? ' style="opacity:0.72;"' : ''}>${esc(d.label)}</span>`
             : '<span class="dart-pill">•</span>';
         }
       }
@@ -373,6 +383,19 @@ export function renderCricketBoard(scroll) {
       : '<span class="dart-pill">•</span>';
   }
 
+  let prevVisitHtml = '';
+  if (act.turnDarts.length === 0 && g.players.length > 1) {
+    const n = g.players.length;
+    for (let s = 1; s < n; s++) {
+      const prevP = g.players[(g.activeIdx - s + n) % n];
+      if (prevP && Array.isArray(prevP.lastVisit) && prevP.lastVisit.length > 0) {
+        const lbls = prevP.lastVisit.map((d) => esc(d.label)).join(' • ');
+        prevVisitHtml = `<div style="font-size:10.5px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Préc. ${esc(prevP.name)} : ${lbls}</div>`;
+        break;
+      }
+    }
+  }
+
   wrap.innerHTML = `
     <div class="cricket-scroll">
       <table class="cricket-table">
@@ -380,9 +403,12 @@ export function renderCricketBoard(scroll) {
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <div class="cricket-active-bar">
-      <strong style="font-size:12px;color:var(--green);">▶ ${esc(act.name)}</strong>
-      <div style="display:flex;gap:5px;">${pills}</div>
+    <div class="cricket-active-bar" style="gap:8px;">
+      <div style="min-width:0;display:flex;flex-direction:column;gap:1px;">
+        <strong style="font-size:12px;color:var(--green);">▶ ${esc(act.name)}</strong>
+        ${prevVisitHtml}
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0;">${pills}</div>
     </div>
   `;
 

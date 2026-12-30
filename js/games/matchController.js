@@ -39,7 +39,61 @@ export function clearBotTimer() {
     clearTimeout(state.botTimer);
     state.botTimer = null;
   }
+}
+
+export function clearAllGameTimers() {
+  clearBotTimer();
   clearBowlingAnimTimer();
+}
+
+export function getBotActionDelayMs(g) {
+  if (!g) return 650;
+  if (g.mode === 'bowling') {
+    if (g.bwLastEvent && (g.bwLastEvent.frameFinished || g.bwLastEvent.rackCleared)) return 2800;
+    return 1250;
+  }
+  if (g.mode === 'ko') {
+    if (g.lastCombatEvent && g.players.filter((pl) => pl.rank === null).every((pl) => pl.roundDarts.length === 0)) {
+      return 2200;
+    }
+    return 650;
+  }
+  if (g.mode === 'decathlon') {
+    if (g.lastDecathlonEvent && g.players.every((pl) => pl.roundDarts.length === 0)) {
+      return 2200;
+    }
+    return 650;
+  }
+  if (g.mode === 'minigolf') {
+    const starter = g.legStarterIdx || 0;
+    const act = g.players[g.activeIdx];
+    if (g.mgLastHoleEvent && g.activeIdx === starter && act && (act.mgCurrentDarts || []).length === 0) {
+      return 2200;
+    }
+    return 650;
+  }
+  if (g.mode === 'naval') {
+    if (g.navalEvent && (g.navalEvent.type === 'sunk' || g.navalEvent.type === 'clue')) return 1800;
+    return 1100;
+  }
+  if (g.mode === '501' || g.mode === '301') {
+    const bot = g.players[g.activeIdx];
+    if (bot && (!bot.turnDarts || bot.turnDarts.length === 0) && g.players.length > 1) {
+      const n = g.players.length;
+      for (let s = 1; s < n; s++) {
+        const prev = g.players[(g.activeIdx - s + n) % n];
+        if (prev && prev.rank === null) {
+          if (!prev.lastVisitBust && Array.isArray(prev.lastVisit) && prev.lastVisit.length === 3) {
+            const visitPts = prev.lastVisit.reduce((sum, d) => sum + (d.pts || 0), 0);
+            if (visitPts === 180) return 1400;
+          }
+          break;
+        }
+      }
+    }
+    return 650;
+  }
+  return 650;
 }
 
 export function isBotTurn() {
@@ -97,7 +151,7 @@ export function setMultiplier(m) {
 
 export function finishMatch(finishSound = 'win') {
   const g = state.game;
-  clearBotTimer();
+  clearAllGameTimers();
   playSound(finishSound || 'win');
   safeRemove(KEYS.activeMatch);
   const ranking = computeRanking(g);
@@ -115,7 +169,7 @@ export function finishMatch(finishSound = 'win') {
 
 export function handlePlayerFinishedRank(idx) {
   const g = state.game;
-  clearBotTimer();
+  clearAllGameTimers();
   state.multiplier = 1;
   syncMultUI();
   const p = g.players[idx];
@@ -320,14 +374,15 @@ export function executeBotDart() {
 export function scheduleBotIfNeeded() {
   clearBotTimer();
   if (!isBotTurn()) return;
+  const delayMs = getBotActionDelayMs(state.game);
   state.botTimer = setTimeout(() => {
     state.botTimer = null;
     executeBotDart();
-  }, 650);
+  }, delayMs);
 }
 
 export function startGame(customEntities, customRuleOverride) {
-  clearBotTimer();
+  clearAllGameTimers();
   const s = state.setup;
   const m = s.mode;
   const isTeam = (m === '501' || m === '301') && s.isTeamMode;
@@ -518,6 +573,8 @@ export function resumeSavedGame() {
   syncSetupFromGame();
   state.multiplier = (saved.multiplier === 2 || saved.multiplier === 3) ? saved.multiplier : 1;
   syncMultUI();
+  markBowlingEventSeen(state.game.bwLastEvent ? state.game.bwLastEvent.id : null);
+  markKoEventSeen(state.game.lastCombatEvent ? state.game.lastCombatEvent.id : null);
   if (state.game.mode === 'naval' && state.game.navalPhase && state.game.navalPhase !== 'play') {
     showView('naval-place');
   } else {
@@ -541,7 +598,7 @@ export function undoLast() {
     return;
   }
 
-  clearBotTimer();
+  clearAllGameTimers();
   let idx = g.history.length - 1;
   while (idx >= 0 && g.history[idx].players[g.history[idx].activeIdx].isBot) {
     idx--;
@@ -606,7 +663,7 @@ export function editAfterMatch() {
 }
 
 export function confirmExitGame() {
-  clearBotTimer();
+  clearAllGameTimers();
   openModal(
     'Quitter la partie ?',
     "Choisissez si vous souhaitez reprendre cette partie plus tard ou l'abandonner.",

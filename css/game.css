@@ -2090,13 +2090,6 @@
   transform-origin: center bottom;
 }
 
-.bw-pin-fly.d-0 { animation-delay: 0.24s; }
-.bw-pin-fly.d-1 { animation-delay: 0.28s; }
-.bw-pin-fly.d-2 { animation-delay: 0.31s; }
-.bw-pin-fly.d-3 { animation-delay: 0.34s; }
-.bw-pin-fly.d-4 { animation-delay: 0.37s; }
-.bw-pin-fly.d-5 { animation-delay: 0.40s; }
-
 .bw-pin-fly.fly-up {
   animation: bwPinUp 0.56s ease-out both;
 }
@@ -2116,6 +2109,13 @@
 .bw-pin-fly.fly-farright {
   animation: bwPinFarRight 0.58s ease-out both;
 }
+
+.bw-pin-fly.d-0 { animation-delay: 0.24s; }
+.bw-pin-fly.d-1 { animation-delay: 0.28s; }
+.bw-pin-fly.d-2 { animation-delay: 0.31s; }
+.bw-pin-fly.d-3 { animation-delay: 0.34s; }
+.bw-pin-fly.d-4 { animation-delay: 0.37s; }
+.bw-pin-fly.d-5 { animation-delay: 0.40s; }
 
 @keyframes bwPinUp {
   0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }

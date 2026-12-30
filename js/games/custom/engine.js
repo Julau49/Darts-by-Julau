@@ -265,11 +265,15 @@ function advanceCustomTurnNormal(game, fromIdx, hooks) {
   }
 }
 
-function handleBullResetRule(game, p, pts, hooks) {
+function handleBullResetRule(game, p, pts, label, isBoosted, isMalus, hooks) {
   p.totalDarts += 1;
   p.bulls += 1;
   p.totalPoints += pts;
   game.players.forEach((pl) => {
+    const savedDarts = pl === p
+      ? [...pl.roundDarts, { label, pts, isBull: true, isBoosted, isMalus }]
+      : [...pl.roundDarts];
+    pl.lastVisit = savedDarts;
     pl.roundDarts = [];
     pl.roundScore = 0;
     pl.eliminatedInRound = false;
@@ -333,7 +337,7 @@ export function applyCustomDart(game, val, mult, hooks) {
   const bullMode = getEffectiveBullRuleMode(r);
 
   if (bullMode === 'reset' && isBull) {
-    handleBullResetRule(game, p, pts, hooks);
+    handleBullResetRule(game, p, pts, displayLabel, isBoosted, isMalus, hooks);
     return;
   }
 
