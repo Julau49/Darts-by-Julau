@@ -1,11 +1,10 @@
 /* =====================================================================
    MOTEUR DÉCATHLON PARTY (200 ÉPREUVES • 2 À 8 JOUEURS • 5 À 10 MANCHES)
 ===================================================================== */
-import { BOARD_ORDER } from '../constants.js';
+import { BOARD_ORDER, KEYS } from '../constants.js';
 import { safeLoad, safeSave } from '../storage.js';
 import { dartLabel } from './entities.js';
 
-const PARTY_RECENT_KEY = 'flechettesV4_partyRecentIds';
 const PARTY_RECENT_MAX = 30;
 
 const BOTTOM_SECTORS = new Set([8, 16, 7, 19, 3, 17, 2, 15, 10]);
@@ -1514,7 +1513,7 @@ function buildChallenges() {
   makeConditionContract(
     'Doubleur (F2 = 2×F1)',
     '✖️ F2 = 2×F1',
-    'En points, F2 doit valoir exactement 2 × F1 (ex: 10 puis 20 ou D10 ; F3 = 0 toléré ; F1 = 0 ou > 30 = éliminé). Réussi = égalité (points ignorés).',
+    'En points, F2 = 2 × F1 (ex: 10 puis 20 ou D10 ; F1=0, >30 ou si 2×F1 impossible en 1 fl. = éliminé ; F3=0 toléré). Réussi = égalité.',
     { kind: 'doubleur' },
     { zeroEliminates: false },
     (darts) => {
@@ -2157,7 +2156,8 @@ function buildChallenges() {
       const cols = darts.map((d) => getDartColor(d));
       const bad = cols.some((c) => c !== 'red' && c !== 'green');
       const mixed = new Set(cols).size > 1;
-      return { broken: bad || mixed, success: darts.length === 3 && !bad && !mixed, liveTxt: `${darts.length}/3 ${cols[0] || ''}`, failTxt: '❌ Couleur cassée' };
+      const colLbl = cols[0] === 'red' ? 'rouge' : (cols[0] === 'green' ? 'vert' : '');
+      return { broken: bad || mixed, success: darts.length === 3 && !bad && !mixed, liveTxt: `${darts.length}/3${colLbl ? ' ' + colLbl : ''}`, failTxt: '❌ Couleur cassée' };
     }
   );
   makeConditionContract(
@@ -2199,6 +2199,7 @@ function buildChallenges() {
     (darts) => {
       const sum = darts.reduce((s, d) => s + d.pts, 0);
       if (sum > 75) return { broken: true, success: false, failTxt: `💥 ${sum} > 75` };
+      if (darts.length === 2 && sum === 75) return { broken: true, success: false, failTxt: '💥 75 atteint (F3 > 0)' };
       const ok = darts.length === 3 && (sum === 25 || sum === 50 || sum === 75);
       return { broken: darts.length === 3 && !ok, success: ok, liveTxt: `${sum} pts (25/50/75)`, failTxt: `❌ ${sum} pts` };
     }
@@ -2445,7 +2446,7 @@ export function getDecathlonChallengeByTitle(title) {
 }
 
 export function loadRecentDecathlonIds() {
-  const list = safeLoad(PARTY_RECENT_KEY, []);
+  const list = safeLoad(KEYS.partyRecentIds, []);
   return Array.isArray(list) ? list.filter((id) => typeof id === 'string' && CHALLENGE_BY_ID.has(id)).slice(0, PARTY_RECENT_MAX) : [];
 }
 
@@ -2460,7 +2461,7 @@ export function saveRecentDecathlonIds(newIds) {
       if (merged.length >= PARTY_RECENT_MAX) break;
     }
   }
-  safeSave(PARTY_RECENT_KEY, merged);
+  safeSave(KEYS.partyRecentIds, merged);
   return merged;
 }
 

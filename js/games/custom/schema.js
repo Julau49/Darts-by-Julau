@@ -1,9 +1,6 @@
 /* =====================================================================
    SCHÉMA EXTENSIBLE DES RÈGLES PERSONNALISÉES (MES RÈGLES)
 ===================================================================== */
-import { KEYS } from '../../constants.js';
-import { state } from '../../state.js';
-import { safeLoad, safeSave } from '../../storage.js';
 
 export const DEFAULT_RULE = {
   id: 'default-duel-3-bulle',
@@ -55,17 +52,6 @@ export function normalizeRule(r) {
     bullRuleMode,
     boostedSector
   };
-}
-
-export function ensureRulesSeeded() {
-  const loaded = safeLoad(KEYS.rules, null);
-  if (Array.isArray(loaded) && loaded.length > 0) {
-    const clean = loaded.map(normalizeRule).filter(Boolean);
-    state.customRules = clean.length > 0 ? clean : [{ ...DEFAULT_RULE }];
-  } else {
-    state.customRules = [{ ...DEFAULT_RULE }];
-  }
-  safeSave(KEYS.rules, state.customRules);
 }
 
 export function describeCustomRule(rule) {

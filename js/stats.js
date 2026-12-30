@@ -346,6 +346,7 @@ function ensureModeStat(container, mode) {
   if (m.shipsSunk === undefined) m.shipsSunk = 0;
   if (m.shipsLost === undefined) m.shipsLost = 0;
   if (m.navalHits === undefined) m.navalHits = 0;
+  if (m.navalShots === undefined) m.navalShots = 0;
   if (m.oneShots === undefined) m.oneShots = 0;
   if (m.roundsWon === undefined) m.roundsWon = 0;
   if (m.roundsPlayed === undefined) m.roundsPlayed = 0;
@@ -451,6 +452,7 @@ function applyModeEntry(ms, game, pos, rankingCount, data) {
     const darts = data.darts || 0;
     ms.darts += darts;
     ms.navalHits += data.navalHits || 0;
+    ms.navalShots += data.navalShots || 0;
     ms.shipsSunk += data.shipsSunk || 0;
     ms.shipsLost += data.shipsLost || 0;
     ms.oneShots += data.oneShots || 0;
@@ -564,6 +566,7 @@ function buildPlayerEntryData(game, p, opp, totalLegsAll, isBot1v1) {
     bestHit: p.bestHit || 0,
     crits: p.crits || 0,
     navalHits: p.navalHits || 0,
+    navalShots: p.navalShots || 0,
     shipsSunk: opp ? (opp.ships || []).filter((s) => s.hp <= 0).length : 0,
     shipsLost: (p.ships || []).filter((s) => s.hp <= 0).length,
     oneShots: p.navalOneShots || 0,
@@ -829,7 +832,7 @@ function buildSortBar(mode) {
   `).join('');
 }
 
-function enrichRow(name, rawMs, mode) {
+export function enrichRow(name, rawMs, mode) {
   const ms = ensureModeStat({ [mode]: { ...rawMs } }, mode);
   const losses = Math.max(0, ms.games - ms.wins);
   const rate = ms.games > 0 ? Math.round((ms.wins / ms.games) * 100) : 0;
@@ -838,7 +841,8 @@ function enrichRow(name, rawMs, mode) {
   const avgWinDarts = ms.winCountWithDarts > 0 ? (ms.winDarts / ms.winCountWithDarts) : 0;
   const totalLegs = ms.legsWon + ms.legsLost;
   const legsRate = totalLegs > 0 ? Math.round((ms.legsWon / totalLegs) * 100) : 0;
-  const navalAcc = ms.darts > 0 ? Math.round((ms.navalHits / ms.darts) * 100) : 0;
+  const navalDenom = ms.navalShots > 0 ? ms.navalShots : ms.darts;
+  const navalAcc = navalDenom > 0 ? Math.round((ms.navalHits / navalDenom) * 100) : 0;
   const roundRate = ms.roundsPlayed > 0 ? Math.round((ms.roundsWon / ms.roundsPlayed) * 100) : 0;
   const mgAvgHole = ms.mgHolesPlayed > 0 ? (ms.mgTotalStrokes / ms.mgHolesPlayed) : 0;
   const mgAvgStrokes = ms.games > 0 ? (ms.mgTotalStrokes / ms.games) : 0;
@@ -1478,7 +1482,7 @@ export function renderStatsView() {
 const SUM_STAT_FIELDS = [
   'games', 'wins', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
   'winDarts', 'winCountWithDarts', 'legsWon', 'legsLost', 'totalDmgDealt',
-  'crits', 'shipsSunk', 'shipsLost', 'navalHits', 'oneShots',
+  'crits', 'shipsSunk', 'shipsLost', 'navalHits', 'navalShots', 'oneShots',
   'roundsWon', 'roundsPlayed', 'perfectRounds',
   'mgHolesPlayed', 'mgTotalStrokes', 'mgTotalPar', 'mgMultiGames',
   'mgMultiWins', 'mgHios', 'mgBirdies', 'mgMisses', 'mgSkins',
@@ -1487,7 +1491,7 @@ const SUM_STAT_FIELDS = [
   'bwStrikes', 'bwSpares', 'bwSpareChances', 'bwGutters', 'bwTotalPins'
 ];
 
-function deleteMinigolfKeysAndRecompute(container, keysToDelete) {
+export function deleteMinigolfKeysAndRecompute(container, keysToDelete) {
   if (!container) return;
   keysToDelete.forEach((k) => delete container[k]);
   const remKeys = MG_ATOMIC_COMBOS.map((c) => `minigolf__${c.key}`);
@@ -1496,7 +1500,7 @@ function deleteMinigolfKeysAndRecompute(container, keysToDelete) {
   else delete container.minigolf;
 }
 
-function subtractFromAggregate(container, aggKey, deleted, remainingBuckets, h2hNamesToRemove = []) {
+export function subtractFromAggregate(container, aggKey, deleted, remainingBuckets, h2hNamesToRemove = []) {
   const agg = container && container[aggKey];
   if (!agg || !deleted) return;
   SUM_STAT_FIELDS.forEach((f) => {
@@ -1573,7 +1577,7 @@ function getRemainingVariantBuckets(container, mode) {
     .map((v) => container[getStatStorageKey(mode, v.key)]);
 }
 
-function deleteVariantAndSyncAggregate(container, mode, variantKey) {
+export function deleteVariantAndSyncAggregate(container, mode, variantKey) {
   if (!container) return null;
   const sk = getStatStorageKey(mode, variantKey);
   const deleted = container[sk];

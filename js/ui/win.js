@@ -180,6 +180,8 @@ export function renderWinView(ranking) {
             const gutBadge = (p.bwGutters || 0) > 0 ? `<span class="badge badge-red">💨 ${p.bwGutters} rigole${p.bwGutters > 1 ? 's' : ''}</span>` : '';
             return `<span class="badge ${isTopWin ? 'badge-green' : 'badge-muted'}">${p.score} / ${maxPts} pts</span>${strikeBadge}${spareBadge}${streakBadge}<span class="badge badge-muted">Moy. ${avgF}/m</span>${gutBadge}`;
           })() : ''}
+          ${g.mode === 'cricket' ? `<span class="badge ${isTopWin ? 'badge-green' : 'badge-muted'}">${p.score || 0} pts</span><span class="badge badge-blue">MPR ${p.totalDarts > 0 ? (((p.cricketHits || 0) / p.totalDarts) * 3).toFixed(2) : '0.00'}</span>` : ''}
+          ${g.mode === 'horloge' && p.clockTarget <= (g.horlogeBull ? 21 : 20) ? `<span class="badge badge-purple">Cible ${p.clockTarget === 21 ? 'Bulle' : p.clockTarget}</span>` : ''}
           ${(g.mode === '501' || g.mode === '301') ? `${(g.legsToWin || 1) > 1 ? `<span class="badge ${i === 0 ? 'badge-green' : 'badge-purple'}">${p.legs} manche${p.legs > 1 ? 's' : ''}</span>` : ''}<span class="badge badge-muted">${g.isTeamMode ? 'Moy. équipe' : 'Moy.'} ${avg}</span><span class="badge badge-muted">Record ${p.bestVisit}</span>` : ''}
           <span class="badge badge-muted">${p.totalDarts} flèche${p.totalDarts > 1 ? 's' : ''}</span>
           ${p.bulls > 0 && g.mode !== 'naval' && g.mode !== 'minigolf' && g.mode !== 'bowling' ? `<span class="badge badge-amber">🎯 ${p.bulls}</span>` : ''}

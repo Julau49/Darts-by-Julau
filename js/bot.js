@@ -337,7 +337,7 @@ export function computeBotAction(game) {
       const pick = (hint.vals || [20, 19, 18]).find((v) => !used.has(v)) || 17;
       aim = { val: pick, mult: 1 };
     } else if (hint.kind === 'mirror') {
-      const f1 = darts[0] && darts[0].val >= 1 && darts[0].val <= 20 ? darts[0].val : 20;
+      const f1 = darts[0] && ((darts[0].val >= 1 && darts[0].val <= 20) || darts[0].val === 25) ? darts[0].val : 20;
       aim = { val: dartIdx === 2 ? f1 : 20, mult: 1 };
     } else if (hint.kind === 'finishDouble') {
       aim = dartIdx === 2 ? { val: 20, mult: 2 } : { val: 20, mult: baseMult };
@@ -434,7 +434,13 @@ export function computeBotAction(game) {
       const tri = [20, 10, 8];
       aim = { val: tri[dartIdx] || 20, mult: 1 };
     } else if (hint.kind === 'consec2') {
-      aim = { val: dartIdx === 0 ? 20 : 19, mult: 1 };
+      const firstVal = darts.find((d) => d.val >= 1 && d.val <= 20)?.val;
+      if (dartIdx >= 1 && firstVal) {
+        const neigh = firstVal >= 20 ? 19 : (firstVal <= 1 ? 2 : firstVal + 1);
+        aim = { val: neigh, mult: 1 };
+      } else {
+        aim = { val: 20, mult: 1 };
+      }
     } else if (hint.kind === 'consec3') {
       const seq = [18, 19, 20];
       aim = { val: seq[dartIdx] || 20, mult: 1 };
@@ -454,10 +460,18 @@ export function computeBotAction(game) {
       else if (refPts <= 60 && refPts % 3 === 0) aim = { val: refPts / 3, mult: 3 };
       else aim = { val: 20, mult: 1 };
     } else if (hint.kind === 'colorMix') {
-      const needWhite = dartIdx === 1 || (darts[0] && [20, 18, 13, 10, 2, 3, 7, 8, 14, 12].includes(darts[0].val));
-      aim = { val: needWhite ? 19 : 20, mult: 1 };
+      const hasBlack = darts.some((d) => getDartColor(d) === 'black');
+      const hasWhite = darts.some((d) => getDartColor(d) === 'white');
+      if (!hasBlack && hasWhite) aim = { val: 20, mult: 1 };
+      else if (!hasWhite && hasBlack) aim = { val: 19, mult: 1 };
+      else aim = { val: dartIdx === 1 ? 19 : 20, mult: 1 };
     } else if (hint.kind === 'redGreen') {
-      aim = { val: dartIdx === 1 ? 19 : 20, mult: lvl.aimRing === 'T' ? 3 : 2 };
+      const hasRed = darts.some((d) => getDartColor(d) === 'red');
+      const hasGreen = darts.some((d) => getDartColor(d) === 'green');
+      const mTarget = lvl.aimRing === 'T' ? 3 : 2;
+      if (!hasRed && hasGreen) aim = { val: 20, mult: mTarget };
+      else if (!hasGreen && hasRed) aim = { val: 19, mult: mTarget };
+      else aim = { val: dartIdx === 1 ? 19 : 20, mult: mTarget };
     } else if (hint.kind === 'threeColors') {
       const usedCols = new Set(darts.map((d) => getDartColor(d)).filter((c) => c !== 'miss'));
       if (!usedCols.has('black')) aim = { val: 20, mult: 1 };
@@ -469,11 +483,9 @@ export function computeBotAction(game) {
     } else if (hint.kind === 'finishBull') {
       aim = dartIdx === 2 ? { val: 25, mult: lvl.aimRing === 'T' ? 2 : 1 } : { val: 20, mult: baseMult };
     } else if (hint.kind === 'quitteDouble') {
-      if (dartIdx === 2) {
-        aim = lvl.checkoutMax <= 40 ? { val: 1, mult: 1 } : (lvl.checkoutMax <= 60 ? { val: 3, mult: 1 } : { val: 20, mult: 1 });
-      } else {
-        aim = { val: 20, mult: baseMult };
-      }
+      aim = dartIdx === 2
+        ? { val: 20, mult: lvl.aimRing === 'T' ? 3 : 1 }
+        : { val: 20, mult: baseMult };
     } else if (hint.kind === 'noTriples') {
       aim = { val: 20, mult: Math.min(2, baseMult) };
     } else if (hint.kind === 'simplesOnly') {
@@ -519,9 +531,6 @@ export function computeBotAction(game) {
       aim = { val: dartIdx === 1 ? 19 : 20, mult: 1 };
     } else if (hint.kind === 'basculeGDG') {
       aim = { val: dartIdx === 1 ? 18 : 19, mult: 1 };
-    } else if (hint.kind === 'orderedTrio') {
-      const sv = Array.isArray(hint.stepVals) ? hint.stepVals[dartIdx] : 20;
-      aim = { val: sv || 20, mult: baseMult };
     } else if (hint.kind === 'onlyBlack') {
       aim = { val: [20, 18, 14, 13, 12][dartIdx % 5], mult: 1 };
     } else if (hint.kind === 'onlyWhite') {
@@ -529,7 +538,8 @@ export function computeBotAction(game) {
     } else if (hint.kind === 'altBlackWhite') {
       aim = { val: dartIdx === 1 ? 19 : 20, mult: 1 };
     } else if (hint.kind === 'allRedOrGreen') {
-      const isGreen = darts[0] && [1, 4, 5, 6, 9, 11, 15, 16, 17, 19].includes(darts[0].val);
+      const firstCol = darts[0] ? getDartColor(darts[0]) : 'red';
+      const isGreen = firstCol === 'green';
       aim = { val: isGreen ? 19 : 20, mult: lvl.aimRing === 'T' ? 3 : 2 };
     } else if (hint.kind === 'samePieFamily') {
       const isWhite = darts[0] && [1, 4, 5, 6, 9, 11, 15, 16, 17, 19].includes(darts[0].val);

@@ -9,10 +9,9 @@ import { getEffectiveBullRuleMode, isBullRuleAllowed } from '../games/custom/sch
 import { esc, showToast } from './feedback.js';
 import { showView, buildModeDescription } from './navigation.js';
 
-export function openSetup(mode, customRuleId, preserveCustomOpts) {
+export function openSetup(mode, preserveCustomOpts) {
   const s = state.setup;
   s.mode = mode;
-  s.customRuleId = customRuleId || null;
   if (mode !== '501' && mode !== '301') s.isTeamMode = false;
   if (s.outMode !== 'straight' && s.outMode !== 'double') s.outMode = 'straight';
 
@@ -480,8 +479,9 @@ export function renderSetupParticipants() {
   }
   if (s.mode === 'ko' || s.mode === 'minigolf') {
     renderSetupOptions();
+  } else {
+    renderSetupRulesDesc();
   }
-  renderSetupRulesDesc();
 }
 
 export function addNewRecurringPlayer(forTeam) {

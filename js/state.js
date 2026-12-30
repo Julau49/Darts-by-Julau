@@ -2,7 +2,6 @@
    ÉTAT GLOBAL PARTAGÉ DE L'APPLICATION
 ===================================================================== */
 export const state = {
-  customRules: [],
   savedPlayers: [],
   playerStats: {},
   game: null,
@@ -18,7 +17,6 @@ export const state = {
   botTimer: null,
   setup: {
     mode: '501',
-    customRuleId: null,
     customTurnOrder: 'alternating',
     customTargetWins: 3,
     customTwoAhead: true,

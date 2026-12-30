@@ -633,11 +633,6 @@
   border: 1px solid var(--border);
 }
 
-.ko-arena-card.is-idle {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.10) 0%, var(--surface) 100%);
-  border-color: rgba(59, 130, 246, 0.28);
-}
-
 .ko-arena-card.is-tie {
   background: linear-gradient(135deg, rgba(148, 163, 184, 0.14) 0%, var(--surface) 100%);
   border-color: var(--border-strong);

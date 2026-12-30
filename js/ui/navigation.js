@@ -119,7 +119,6 @@ export function syncSetupFromGame() {
     cricketVariant: g.cricketVariant || 'classic',
     horlogeBull: g.horlogeBull !== undefined ? !!g.horlogeBull : true,
     horlogeFast: !!g.horlogeFast,
-    customRuleId: cRule ? cRule.id : null,
     customTurnOrder: cRule ? cRule.turnOrder : state.setup.customTurnOrder,
     customTargetWins: cRule ? cRule.targetWins : state.setup.customTargetWins,
     customTwoAhead: cRule ? !!cRule.twoAhead : state.setup.customTwoAhead,

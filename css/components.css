@@ -129,16 +129,6 @@
   font-size: 11px;
 }
 
-.btn-play-sm {
-  padding: 8px 14px;
-  border-radius: 11px;
-  background: var(--green);
-  color: #052318;
-  font-size: 12.5px;
-  font-weight: 900;
-  flex-shrink: 0;
-}
-
 /* SECTIONS & CARTES */
 .section-label {
   font-size: 11px;
@@ -416,18 +406,6 @@
 }
 
 /* RÈGLES PERSONNALISÉES */
-.rule-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 14px;
-  margin-bottom: 10px;
-}
-
-.rule-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.rule-name { font-size: 15px; font-weight: 900; line-height: 1.25; }
-.rule-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--border); }
-
 .rules-desc-box {
   margin-bottom: 14px;
   padding: 0;

@@ -72,6 +72,7 @@ export function applyPendingSwUpdate() {
 }
 
 function handleSwUpdateReady() {
+  if (pendingSwReload) return;
   if (isActiveMatchVisible()) {
     pendingSwReload = true;
     showToast('🔄 Mise à jour prête (appliquée au retour à l’accueil)');

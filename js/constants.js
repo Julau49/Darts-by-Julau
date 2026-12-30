@@ -2,13 +2,13 @@
    CONSTANTES GLOBALES & CLÉS LOCALSTORAGE (COMPATIBILITÉ V4)
 ===================================================================== */
 export const KEYS = {
-  rules: 'flechettesV4_rules',
   stats: 'flechettesV4_stats',
   players: 'flechettesV4_players',
   playersSeeded: 'flechettesV4_playersSeeded',
   lastPlayers: 'flechettesV4_lastPlayers',
   activeMatch: 'flechettesV4_activeMatch',
   matchLog: 'flechettesV4_matchLog',
+  partyRecentIds: 'flechettesV4_partyRecentIds',
   wakeLock: 'flechettesV4_wakeLock',
   sound: 'flechettesV4_sound'
 };

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flechettes-v4-cache-v69';
+const CACHE_NAME = 'flechettes-v4-cache-v70';
 const ASSETS = [
   './',
   './index.html',
@@ -100,9 +100,11 @@ self.addEventListener('fetch', (event) => {
         .catch(() => {
           if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
             return caches.match('./index.html', { ignoreSearch: true })
-              .then((cached) => cached || caches.match('./', { ignoreSearch: true }));
+              .then((cached) => cached || caches.match('./', { ignoreSearch: true }))
+              .then((cached) => cached || new Response('', { status: 503, statusText: 'Offline' }));
           }
-          return caches.match(event.request, { ignoreSearch: true });
+          return caches.match(event.request, { ignoreSearch: true })
+            .then((cached) => cached || new Response('', { status: 503, statusText: 'Offline' }));
         })
     );
     return;
@@ -120,7 +122,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
     })
   );
 });

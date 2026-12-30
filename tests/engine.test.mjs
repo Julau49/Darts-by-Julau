@@ -47,7 +47,22 @@ import {
 import { applyNavalDart } from '../js/games/naval.js';
 import { computeTrMetrics } from '../js/training/drills.js';
 import { makeEntity } from '../js/games/entities.js';
-import { recordMatchStats } from '../js/stats.js';
+import {
+  computePlayerProfile,
+  recordMatchStats,
+  enrichRow,
+  subtractFromAggregate,
+  deleteVariantAndSyncAggregate,
+  deleteMinigolfKeysAndRecompute,
+  confirmDeletePlayerModeStat
+} from '../js/stats.js';
+import {
+  undoLast,
+  rematch,
+  resumeSavedGame,
+  clearAllGameTimers
+} from '../js/games/matchController.js';
+import { normalizeRule } from '../js/games/custom/schema.js';
 import { state } from '../js/state.js';
 import { KEYS } from '../js/constants.js';
 import {
@@ -60,7 +75,6 @@ import {
   appendMatchLog,
   loadMatchLog
 } from '../js/storage.js';
-import { computePlayerProfile } from '../js/stats.js';
 import { applyX01Dart } from '../js/games/x01.js';
 import { renderPlayersDb } from '../js/ui/home.js';
 
@@ -1280,5 +1294,350 @@ describe('Micro-correctifs delta v69 (Bot Party, mergeBackupData botByLevel, coo
     saveRecentDecathlonIds(['d1', 'd2', 'd3']);
     saveRecentDecathlonIds(['d3', 'd4']);
     assert.deepEqual(loadRecentDecathlonIds(), ['d3', 'd4', 'd1', 'd2']);
+  });
+});
+
+describe('Suite v70 — Fiabilité, Stats, Backup, X01, Duel, MatchController & Bot', () => {
+  const mkDart = (val, mult) => ({
+    val, mult, pts: val * mult, isBull: val === 25,
+    label: val === 0 ? '0' : (val === 25 ? (mult === 2 ? '50' : '25') : `${mult === 3 ? 'T' : (mult === 2 ? 'D' : '')}${val}`)
+  });
+
+  function installMinimalDom() {
+    const prevDoc = globalThis.document;
+    const prevWin = globalThis.window;
+    const prevRaf = globalThis.requestAnimationFrame;
+    const elements = new Map();
+    const makeEl = (id) => {
+      const classes = new Set();
+      return {
+        id,
+        textContent: '',
+        innerHTML: '',
+        className: '',
+        scrollTop: 0,
+        scrollLeft: 0,
+        style: {},
+        children: [],
+        dataset: {},
+        classList: {
+          add: (...cs) => cs.forEach((c) => classes.add(c)),
+          remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+          toggle: (c, force) => {
+            if (force === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c); }
+            else if (force) classes.add(c);
+            else classes.delete(c);
+          },
+          contains: (c) => classes.has(c)
+        },
+        appendChild(ch) { this.children.push(ch); return ch; },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        getBoundingClientRect: () => ({ height: 0, bottom: 0 }),
+        onclick: null
+      };
+    };
+    globalThis.document = {
+      getElementById: (id) => {
+        if (!elements.has(id)) elements.set(id, makeEl(id));
+        return elements.get(id);
+      },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: (tag) => makeEl(tag),
+      body: makeEl('body')
+    };
+    globalThis.window = { matchMedia: () => ({ matches: false }), location: { reload: () => {} } };
+    globalThis.requestAnimationFrame = () => 0;
+    return {
+      elements,
+      restore() {
+        globalThis.document = prevDoc;
+        globalThis.window = prevWin;
+        globalThis.requestAnimationFrame = prevRaf;
+      }
+    };
+  }
+
+  test('1. Stats : suppression, réagrégation et navalAcc avec navalShots / fallback', () => {
+    memStore.clear();
+    state.playerStats = {};
+    const p0 = makeEntity('Alice', [], 0, false, null);
+    const p1 = makeEntity('Bob', [], 0, false, null);
+    p0.totalDarts = 10; p0.navalShots = 6; p0.navalHits = 3; p0.ships = [{ sector: 20, hp: 3 }, { sector: 19, hp: 3 }, { sector: 18, hp: 3 }];
+    p1.totalDarts = 10; p1.navalShots = 10; p1.navalHits = 1; p1.ships = [{ sector: 1, hp: 0 }, { sector: 2, hp: 0 }, { sector: 3, hp: 0 }];
+    recordMatchStats({ mode: 'naval', players: [p0, p1] }, [{ p: p0, idx: 0, rank: 1 }, { p: p1, idx: 1, rank: 2 }]);
+    assert.equal(state.playerStats.Alice.byMode.naval.navalShots, 6);
+    assert.equal(enrichRow('Alice', state.playerStats.Alice.byMode.naval, 'naval').navalAcc, 50, '3/6 = 50% hors Bulles radar');
+    // Fallback rétrocompatible v69 quand navalShots === 0
+    assert.equal(enrichRow('Legacy', { games: 1, wins: 1, darts: 10, navalHits: 3, navalShots: 0 }, 'naval').navalAcc, 30);
+
+    // subtractFromAggregate / deleteVariantAndSyncAggregate / deleteMinigolfKeysAndRecompute
+    const container = {
+      '501': { games: 3, wins: 2, darts: 90, points: 1800, bestVisit: 140, h2h: { Bob: { games: 3, wins: 2 } } },
+      '501__straight': { games: 1, wins: 1, darts: 30, points: 600, bestVisit: 100, h2h: { Bob: { games: 1, wins: 1 } } },
+      '501__double': { games: 2, wins: 1, darts: 60, points: 1200, bestVisit: 140, h2h: { Bob: { games: 2, wins: 1 } } }
+    };
+    const deleted = deleteVariantAndSyncAggregate(container, '501', 'double');
+    assert.equal(deleted.games, 2);
+    assert.equal(container['501'].games, 1);
+    assert.equal(container['501'].bestVisit, 100);
+    subtractFromAggregate(container, '501', { games: 1, wins: 1, darts: 30, points: 600 }, []);
+    assert.equal(container['501'], undefined, 'Agrégat supprimé quand games atteint 0');
+
+    const mgCont = {
+      minigolf: { games: 2, wins: 1, mgTotalStrokes: 58, mgTotalPar: 54, mgBestScore: 27, mgBestPar: 27, mgBestParDiff: 0 },
+      'minigolf__9_stroke_obs': { games: 1, wins: 1, mgTotalStrokes: 27, mgTotalPar: 27, mgBestScore: 27, mgBestPar: 27, mgBestParDiff: 0 },
+      'minigolf__9_skins_noobs': { games: 1, wins: 0, mgTotalStrokes: 31, mgTotalPar: 27, mgBestScore: 31, mgBestPar: 27, mgBestParDiff: 4 }
+    };
+    deleteMinigolfKeysAndRecompute(mgCont, ['minigolf__9_stroke_obs']);
+    assert.equal(mgCont.minigolf.games, 1);
+    assert.equal(mgCont.minigolf.mgBestScore, 31);
+
+    // confirmDeletePlayerModeStat (via mock DOM minimal)
+    const dom = installMinimalDom();
+    try {
+      state.playerStats = {
+        Alice: {
+          games: 2, wins: 1, botGames: 0, botWins: 0,
+          byMode: {
+            '501': { games: 2, wins: 1 },
+            '501__straight': { games: 1, wins: 1 },
+            '501__double': { games: 1, wins: 0 }
+          },
+          botByMode: {}, botByLevel: {}
+        }
+      };
+      confirmDeletePlayerModeStat('Alice', '501', 'human', 'all', 'double');
+      const actions = dom.elements.get('modal-actions');
+      const confirmBtn = actions.children.find((b) => b.className === 'btn-danger');
+      assert.ok(confirmBtn, 'Bouton de confirmation trouvé');
+      confirmBtn.onclick();
+      assert.equal(state.playerStats.Alice.byMode['501__double'], undefined);
+      assert.equal(state.playerStats.Alice.byMode['501'].games, 1);
+      assert.equal(state.playerStats.Alice.games, 1);
+    } finally {
+      dom.restore();
+    }
+  });
+
+  test('2. Fusion de backup inter-variantes (501 & minigolf) & sécurité validateBackupPayload', () => {
+    const cur = {
+      players: ['Alice'],
+      stats: {
+        Alice: {
+          games: 3, wins: 2, botGames: 0, botWins: 0,
+          byMode: {
+            '501': { games: 2, wins: 1, darts: 60, points: 1000 },
+            '501__straight': { games: 2, wins: 1, darts: 60, points: 1000 },
+            minigolf: { games: 1, wins: 1, mgTotalStrokes: 26, mgTotalPar: 27, mgBestScore: 26, mgBestPar: 27, mgBestParDiff: -1 },
+            'minigolf__9_stroke_obs': { games: 1, wins: 1, mgTotalStrokes: 26, mgTotalPar: 27, mgBestScore: 26, mgBestPar: 27, mgBestParDiff: -1 }
+          },
+          botByMode: {}, botByLevel: {}
+        }
+      },
+      matchLog: []
+    };
+    const inc = {
+      app: 'flechettes-v4', version: 1, players: ['Alice'], matchLog: [],
+      stats: {
+        Alice: {
+          games: 2, wins: 1, botGames: 0, botWins: 0,
+          byMode: {
+            '501': { games: 1, wins: 1, darts: 30, points: 700 },
+            '501__double': { games: 1, wins: 1, darts: 30, points: 700 },
+            minigolf: { games: 1, wins: 0, mgTotalStrokes: 30, mgTotalPar: 27, mgBestScore: 30, mgBestPar: 27, mgBestParDiff: 3 },
+            'minigolf__18_skins_noobs': { games: 1, wins: 0, mgTotalStrokes: 30, mgTotalPar: 27, mgBestScore: 30, mgBestPar: 27, mgBestParDiff: 3 }
+          },
+          botByMode: {}, botByLevel: {}
+        }
+      }
+    };
+    const valid = validateBackupPayload(JSON.stringify(inc));
+    assert.equal(valid.ok, true);
+    const merged = mergeBackupData(cur, valid.data, 'merge');
+    assert.equal(merged.stats.Alice.byMode['501'].games, 3, 'Parent 501 réagrégé (2+1)');
+    assert.equal(merged.stats.Alice.byMode.minigolf.games, 2, 'Parent minigolf réagrégé (1+1)');
+    assert.equal(merged.stats.Alice.games, 5);
+    deleteVariantAndSyncAggregate(merged.stats.Alice.byMode, '501', 'double');
+    assert.equal(merged.stats.Alice.byMode['501'].games, 2, 'Suppression 501__double préserve 501__straight');
+
+    // Sécurité validateBackupPayload
+    assert.equal(validateBackupPayload('{"app":"flechettes-v4","players":["A"],"stats":{"__proto__":{"polluted":1}}}').ok, false);
+    assert.equal(validateBackupPayload('{"app":"flechettes-v4","players":["A"],"stats":{"A":{"constructor":{}}}}').ok, false);
+    assert.equal(validateBackupPayload('{"app":"flechettes-v4","players":["A"],"stats":{"A":{"games":"5"}}}').ok, false);
+    assert.equal(validateBackupPayload('{"app":"flechettes-v4","players":["A"],"stats":{"A":{"byMode":{"501":{"games":"2"}}}}}').ok, false);
+  });
+
+  test('3. Historique multi-modes : perdants sans p.rank gardent rangs 2, 3 (pas forcés à 1)', () => {
+    const p1 = makeEntity('Alice', [], 0, false, null); p1.rank = 1; p1.score = 120;
+    const p2 = makeEntity('Bob', [], 0, false, null); p2.rank = null; p2.score = 80;
+    const p3 = makeEntity('Chloé', [], 0, false, null); p3.rank = null; p3.score = 40;
+    const ckEntry = buildMatchLogEntry({ mode: 'cricket', cricketVariant: 'classic', players: [p1, p2, p3] }, [{ p: p1, idx: 0 }, { p: p2, idx: 1 }, { p: p3, idx: 2 }]);
+    assert.deepEqual(ckEntry.players.map((x) => x.rank), [1, 2, 3]);
+
+    const d1 = makeEntity('Alice', [], 0, false, null); d1.rank = 1; d1.legs = 3;
+    const d2 = makeEntity('Bob', [], 0, false, null); d2.rank = null; d2.legs = 1;
+    const duelEntry = buildMatchLogEntry({ mode: 'custom', customRule: { name: 'Duel 3 fléchettes' }, players: [d1, d2] }, [{ p: d1, idx: 0 }, { p: d2, idx: 1 }]);
+    assert.deepEqual(duelEntry.players.map((x) => x.rank), [1, 2]);
+  });
+
+  test('4. Moteur X01 : Équipes (memberIdx, rollback indivStats sur Bust, bestCheckout) & Double Out', () => {
+    const t0 = makeEntity('Éq1', ['J1', 'J2'], 501, false, null); t0.turnStartScore = 501;
+    const t1 = makeEntity('Éq2', ['J3', 'J4'], 501, false, null); t1.turnStartScore = 501;
+    const indivStats = {
+      J1: { name: 'J1', teamName: 'Éq1', darts: 0, points: 0, bestVisit: 0, bulls: 0, tons: 0, bestCheckout: 0 },
+      J2: { name: 'J2', teamName: 'Éq1', darts: 0, points: 0, bestVisit: 0, bulls: 0, tons: 0, bestCheckout: 0 },
+      J3: { name: 'J3', teamName: 'Éq2', darts: 0, points: 0, bestVisit: 0, bulls: 0, tons: 0, bestCheckout: 0 },
+      J4: { name: 'J4', teamName: 'Éq2', darts: 0, points: 0, bestVisit: 0, bulls: 0, tons: 0, bestCheckout: 0 }
+    };
+    let finishedIdx = -1;
+    const hooks = { ...noopHooks, onPlayerFinishedRank: (i) => { finishedIdx = i; } };
+    const game = { mode: '501', outMode: 'double', isTeamMode: true, legsToWin: 1, legNumber: 1, legStarterIdx: 0, activeIdx: 0, finishedOrder: [], indivStats, players: [t0, t1] };
+
+    // Volée normale J1 -> rotation vers J2
+    applyX01Dart(game, 20, 1, hooks);
+    applyX01Dart(game, 20, 1, hooks);
+    applyX01Dart(game, 20, 1, hooks);
+    assert.equal(t0.memberIdx, 1);
+    assert.equal(indivStats.J1.points, 60);
+
+    // Bust sur score restant 1 en Double Out (J3) -> rollback indivStats.J3
+    game.activeIdx = 1;
+    t1.score = 2; t1.turnStartScore = 2;
+    applyX01Dart(game, 1, 1, hooks);
+    assert.equal(t1.score, 2);
+    assert.equal(indivStats.J3.points, 0);
+
+    // Fin non-Double refusée (J2 a 20 restant, touche S20)
+    game.activeIdx = 0;
+    t0.score = 20; t0.turnStartScore = 20;
+    applyX01Dart(game, 20, 1, hooks);
+    assert.equal(finishedIdx, -1);
+    assert.equal(t0.score, 20);
+
+    // Fin Double valide -> bestCheckout enregistré sur J4 (J3 ayant tourné après son bust)
+    game.activeIdx = 1;
+    t1.score = 40; t1.turnStartScore = 40;
+    applyX01Dart(game, 20, 2, hooks);
+    assert.equal(finishedIdx, 1);
+    assert.equal(indivStats.J3.bestCheckout, 0);
+    assert.equal(indivStats.J4.bestCheckout, 40);
+  });
+
+  test('5. Moteur Duel : twoAhead, bullRuleMode reset, égalité rejouée et overtime Bulle', () => {
+    const rule = normalizeRule({ id: 'd-test', name: 'Duel', dartsPerRound: 3, turnOrder: 'alternating', targetWins: 2, twoAhead: true, bullRuleMode: 'reset', boostedSector: false });
+    const p0 = makeEntity('Alice', [], 0, false, null); p0.legs = 1;
+    const p1 = makeEntity('Bob', [], 0, false, null); p1.legs = 1;
+    const game = { mode: 'custom', customRule: rule, bullChallenge: null, legNumber: 3, legStarterIdx: 0, activeIdx: 0, finishedOrder: [], players: [p0, p1] };
+
+    // bullRuleMode: 'reset' sur Bulle 25 remet les scores de manche à 0
+    applyCustomDart(game, 20, 1, noopHooks);
+    assert.equal(p0.roundScore, 20);
+    applyCustomDart(game, 25, 1, noopHooks);
+    assert.equal(p0.roundScore, 0);
+    assert.equal(p1.roundScore, 0);
+    assert.equal(p1.lastVisit[0].isBull, true);
+
+    // Égalité de manche rejouée (60 vs 60) -> pas d'attribution de manche
+    game.customRule.bullRuleMode = 'off';
+    [20, 20, 20].forEach(() => {
+      applyCustomDart(game, 20, 1, noopHooks);
+      applyCustomDart(game, 20, 1, noopHooks);
+    });
+    assert.equal(p0.legs, 1);
+    assert.equal(p1.legs, 1);
+
+    // twoAhead : après l'égalité, legStarterIdx est passé à Bob (p1), passer à 2-1 ne termine PAS la partie
+    let ended = false;
+    const hooks = { ...noopHooks, onFinishMatch: () => { ended = true; } };
+    [20, 20, 20].forEach(() => {
+      applyCustomDart(game, 20, 1, hooks);
+      applyCustomDart(game, 10, 1, hooks);
+    });
+    assert.equal(p1.legs, 2);
+    assert.equal(p0.legs, 1);
+    assert.equal(ended, false, 'twoAhead empêche la victoire à 2-1');
+
+    // Défi Bulle en overtime (bullRuleMode: 'win', dernier tireur mené 45 vs 60)
+    game.customRule.bullRuleMode = 'win';
+    p0.roundDarts = []; p1.roundDarts = []; p0.roundScore = 0; p1.roundScore = 0;
+    game.activeIdx = 0;
+    applyCustomDart(game, 20, 1, hooks); applyCustomDart(game, 10, 1, hooks);
+    applyCustomDart(game, 20, 1, hooks); applyCustomDart(game, 10, 1, hooks);
+    applyCustomDart(game, 20, 1, hooks);
+    applyCustomDart(game, 25, 1, hooks); // Bulle sur dernière flèche -> bullChallenge overtime déclenché
+    assert.ok(game.bullChallenge, 'Défi Bulle overtime déclenché');
+    assert.equal(game.bullChallenge.isOvertime, true);
+  });
+
+  test('6. MatchController (undoLast, rematch Bot en J0, resumeSavedGame history) & Bot Party v70', () => {
+    memStore.clear();
+    const dom = installMinimalDom();
+    try {
+      const human = makeEntity('Alice', [], 501, false, null); human.turnStartScore = 501;
+      const bot = makeEntity('Bot', [], 501, true, 'expert'); bot.turnStartScore = 501;
+      state.game = {
+        mode: '501', outMode: 'straight', isTeamMode: false, legsToWin: 1, legNumber: 1, legStarterIdx: 0, activeIdx: 0,
+        finishedOrder: [], statsRecorded: false, history: [], botShotCache: {}, indivStats: {},
+        players: [human, bot],
+        lastRanking: [{ p: bot, idx: 1, rank: 1 }, { p: human, idx: 0, rank: 2 }]
+      };
+      // Simulate human snapshot + bot snapshot -> undoLast must skip Bot snapshot
+      state.game.history = [
+        JSON.parse(JSON.stringify({ legNumber: 1, legStarterIdx: 0, activeIdx: 0, players: [human, bot], finishedOrder: [], indivStats: {} })),
+        JSON.parse(JSON.stringify({ legNumber: 1, legStarterIdx: 0, activeIdx: 1, players: [human, bot], finishedOrder: [], indivStats: {} }))
+      ];
+      state.game.activeIdx = 0;
+      undoLast();
+      assert.equal(state.game.history.length, 0, 'undoLast saute le snapshot Bot');
+      assert.equal(state.game.activeIdx, 0);
+
+      // rematch('rotate') et rematch('loser') avec Bot en J0
+      state.game.players = [bot, human];
+      state.game.lastRanking = [{ p: human, idx: 1, rank: 1 }, { p: bot, idx: 0, rank: 2 }];
+      rematch('rotate');
+      assert.equal(state.game.players[0].name, 'Alice');
+      state.game.players = [bot, human];
+      state.game.lastRanking = [{ p: bot, idx: 0, rank: 1 }, { p: human, idx: 1, rank: 2 }];
+      rematch('loser');
+      assert.equal(state.game.players[0].name, 'Alice');
+
+      // resumeSavedGame remappe aussi g.history[].decathlonChallengeId
+      const chPile = getDecathlonChallengeByTitle('Score Pile (25, 50 ou 75)');
+      const chM5 = getDecathlonChallengeByTitle('Multiples de 5');
+      memStore.set(KEYS.activeMatch, JSON.stringify({
+        multiplier: 1,
+        game: {
+          mode: 'decathlon', legNumber: 2, legsToWin: 5, activeIdx: 0, finishedOrder: [], statsRecorded: false,
+          decathlonPool: ['OLD_ID_1', 'OLD_ID_2'],
+          decathlonPoolTitles: [chM5.title, chPile.title],
+          decathlonChallengeId: 'OLD_ID_2',
+          history: [{ decathlonChallengeId: 'OLD_ID_1', players: [{ name: 'Alice', roundDarts: [] }], activeIdx: 0 }],
+          players: [makeEntity('Alice', [], 0, false, null), makeEntity('Bob', [], 0, false, null)]
+        }
+      }));
+      assert.equal(resumeSavedGame(), true);
+      assert.equal(state.game.decathlonChallengeId, chPile.id);
+      assert.equal(state.game.history[0].decathlonChallengeId, chM5.id);
+    } finally {
+      clearAllGameTimers();
+      dom.restore();
+    }
+
+    // Ciblage Bot Party v70 : mirror (Bulle), allRedOrGreen (Bulle 25 verte), colorMix (D20), redGreen, consec2
+    const perf = { '1_0_0': [0.999999, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], '1_0_1': [0.999999, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], '1_0_2': [0.999999, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5] };
+    const mkBotGame = (title, darts) => {
+      const ch = getDecathlonChallengeByTitle(title);
+      const b = makeEntity('Bot', [], 0, true, 'expert');
+      b.roundDarts = darts;
+      b.totalDarts = darts.length;
+      return { mode: 'decathlon', legNumber: 1, decathlonChallengeId: ch.id, activeIdx: 0, players: [b], botShotCache: perf };
+    };
+    assert.equal(computeBotAction(mkBotGame('Le Miroir (F1 = F3)', [mkDart(25, 1), mkDart(20, 1)])).val, 25);
+    assert.equal(computeBotAction(mkBotGame('3× Rouge ou 3× Vert', [mkDart(25, 1)])).val, 19);
+    assert.equal(computeBotAction(mkBotGame('Duo Noir & Crème', [mkDart(20, 2), mkDart(19, 1)])).val, 20);
+    assert.equal(computeBotAction(mkBotGame('Noël (Rouge & Vert)', [mkDart(20, 2)])).val, 19);
+    assert.equal(computeBotAction(mkBotGame('Paire de Numéros Consécutifs', [mkDart(10, 1)])).val, 11);
   });
 });

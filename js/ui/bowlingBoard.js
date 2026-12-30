@@ -449,6 +449,7 @@ export function formatBowlingFrameCompact(frame, isLast) {
   if (!isLast) {
     if (r[0] === 10) return 'X';
     if (r.length >= 2 && r[0] + r[1] === 10) return '/';
+    if (r.length === 2 && r[0] === 0 && r[1] === 0) return '— —';
     return r.join('+');
   }
   const parts = [];

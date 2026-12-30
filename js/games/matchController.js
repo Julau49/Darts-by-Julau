@@ -600,11 +600,21 @@ export function resumeSavedGame() {
     && Array.isArray(state.game.decathlonPool)
     && state.game.decathlonPoolTitles.length === state.game.decathlonPool.length
   ) {
+    const oldIdToNewId = new Map();
     state.game.decathlonPool = state.game.decathlonPool.map((id, i) => {
       const title = state.game.decathlonPoolTitles[i];
       const byTitle = title ? getDecathlonChallengeByTitle(title) : null;
-      return byTitle ? byTitle.id : id;
+      const newId = byTitle ? byTitle.id : id;
+      oldIdToNewId.set(id, newId);
+      return newId;
     });
+    if (Array.isArray(state.game.history)) {
+      state.game.history.forEach((snap) => {
+        if (snap && snap.decathlonChallengeId && oldIdToNewId.has(snap.decathlonChallengeId)) {
+          snap.decathlonChallengeId = oldIdToNewId.get(snap.decathlonChallengeId);
+        }
+      });
+    }
     const roundIdx = Math.max(0, (state.game.legNumber || 1) - 1);
     if (state.game.decathlonPool[roundIdx]) {
       state.game.decathlonChallengeId = state.game.decathlonPool[roundIdx];
@@ -699,7 +709,7 @@ export function editAfterMatch() {
     return;
   }
   syncSetupFromGame();
-  openSetup(g.mode, g.customRule ? g.customRule.id : null, true);
+  openSetup(g.mode, true);
 }
 
 export function confirmExitGame() {

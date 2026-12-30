@@ -194,7 +194,7 @@ function bindTrEvents() {
   trBound = true;
   const svg = document.getElementById('tr-svg');
   svg.addEventListener('pointerdown', (e) => {
-    if (!tr) return;
+    if (!tr || trPtr.active) return;
     e.preventDefault();
     svg.setPointerCapture(e.pointerId);
     const p = screenToSvg(svg, e.clientX, e.clientY, e.pointerType === 'touch');

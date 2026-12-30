@@ -21,7 +21,6 @@ import {
   openMatchLogModal,
   openBackupModal
 } from './stats.js';
-import { ensureRulesSeeded } from './games/custom/schema.js';
 import {
   startGame,
   resumeSavedGame,
@@ -83,7 +82,6 @@ import {
 } from './ui/setup.js';
 import {
   openTrainingSetup,
-  openSniperModal,
   closeSniperModal,
   setSniperRing,
   setSniperNum,
@@ -377,9 +375,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initStats();
   try {
     initPlayers();
-  } catch (e) {}
-  try {
-    ensureRulesSeeded();
   } catch (e) {}
 
   registerViewHandler('leaveGame', clearAllGameTimers);

@@ -338,7 +338,7 @@ export function openMinigolfScorecard() {
       const entry = p.mgHoles[hIdx];
       if (!entry) {
         const isLive = !g.statsRecorded && hIdx === g.mgHoleIdx && pIdx === g.activeIdx;
-        return `<td class="${isLive ? 'is-live' : 'is-empty'}">${isLive ? '▶' : '·'}</td>`;
+        return `<td class="${isLive ? 'is-live' : 'mg-sc-empty'}">${isLive ? '▶' : '·'}</td>`;
       }
       let cls = 'mg-sc-par';
       if (entry.total === 1) cls = 'mg-sc-hio';
@@ -380,7 +380,7 @@ export function openMinigolfScorecard() {
           if (res.winnerIdx !== null) return `<td style="color:var(--amber);">+${res.pot}</td>`;
           return '<td style="color:var(--muted);">=</td>';
         }).join('')}
-        <td colspan="3" style="font-size:10px;color:var(--amber);">En jeu : ${g.mgPot || 1}</td>
+        <td colspan="3" style="font-size:10px;color:${g.statsRecorded ? 'var(--muted)' : 'var(--amber)'};">${g.statsRecorded ? 'Terminé' : `En jeu : ${g.mgPot || 1}`}</td>
       </tr>
     `
     : '';

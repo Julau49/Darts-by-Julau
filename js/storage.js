@@ -191,7 +191,7 @@ export function buildMatchLogEntry(game, ranking) {
     label = `Bowling ${f}M`;
   }
 
-  const players = (Array.isArray(ranking) ? ranking : []).map((entry) => {
+  const players = (Array.isArray(ranking) ? ranking : []).map((entry, i) => {
     const p = entry.p || {};
     let detail = '';
     if (mode === '501' || mode === '301') {
@@ -218,7 +218,9 @@ export function buildMatchLogEntry(game, ranking) {
     }
     return {
       name: String(p.name || 'Joueur'),
-      rank: Number(p.rank || entry.rank || 1),
+      rank: (typeof p.rank === 'number' && p.rank >= 1)
+        ? p.rank
+        : ((typeof entry.rank === 'number' && entry.rank >= 1) ? entry.rank : i + 1),
       detail
     };
   });
@@ -264,6 +266,78 @@ export function buildBackupPayload(players, stats, matchLog) {
   };
 }
 
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function hasDangerousKeysDeep(val) {
+  if (!val || typeof val !== 'object') return false;
+  if (Array.isArray(val)) return val.some(hasDangerousKeysDeep);
+  for (const key of Object.keys(val)) {
+    if (DANGEROUS_KEYS.has(key)) return true;
+    if (hasDangerousKeysDeep(val[key])) return true;
+  }
+  return false;
+}
+
+const STAT_NUMERIC_FIELDS_SET = new Set([
+  'games', 'wins', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
+  'winDarts', 'winCountWithDarts', 'legsWon', 'legsLost',
+  'totalDmgDealt', 'crits',
+  'shipsSunk', 'shipsLost', 'navalHits', 'navalShots', 'oneShots',
+  'roundsWon', 'roundsPlayed', 'perfectRounds',
+  'mgHolesPlayed', 'mgTotalStrokes', 'mgTotalPar', 'mgMultiGames', 'mgMultiWins',
+  'mgHios', 'mgBirdies', 'mgMisses', 'mgSkins', 'mgWaterCount', 'mgRampHits',
+  'bwFramesPlayed', 'bwTotalScore', 'bwMultiGames', 'bwMultiWins',
+  'bwStrikes', 'bwSpares', 'bwSpareChances', 'bwGutters', 'bwTotalPins',
+  'bestVisit', 'bestCheckout', 'bestHit', 'bestStreak', 'streak',
+  'mgBestSkinPot', 'bwBestScore', 'bwBestStreak',
+  'bestDarts', 'mgBestScore', 'mgBestPar'
+]);
+
+function areStatsCountersValid(stats) {
+  const checkBucket = (b) => {
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return false;
+    for (const key of Object.keys(b)) {
+      if (STAT_NUMERIC_FIELDS_SET.has(key)) {
+        if (b[key] !== undefined && (typeof b[key] !== 'number' || !Number.isFinite(b[key]))) return false;
+      } else if (key === 'mgBestParDiff') {
+        if (b[key] !== undefined && b[key] !== null && (typeof b[key] !== 'number' || !Number.isFinite(b[key]))) return false;
+      } else if (key === 'h2h') {
+        if (b.h2h !== undefined) {
+          if (!b.h2h || typeof b.h2h !== 'object' || Array.isArray(b.h2h)) return false;
+          for (const rec of Object.values(b.h2h)) {
+            if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return false;
+            if (rec.games !== undefined && (typeof rec.games !== 'number' || !Number.isFinite(rec.games))) return false;
+            if (rec.wins !== undefined && (typeof rec.wins !== 'number' || !Number.isFinite(rec.wins))) return false;
+          }
+        }
+      }
+    }
+    return true;
+  };
+  for (const pStat of Object.values(stats)) {
+    if (!pStat || typeof pStat !== 'object' || Array.isArray(pStat)) return false;
+    for (const rf of ['games', 'wins', 'botGames', 'botWins']) {
+      if (pStat[rf] !== undefined && (typeof pStat[rf] !== 'number' || !Number.isFinite(pStat[rf]))) return false;
+    }
+    if (pStat.byMode !== undefined) {
+      if (!pStat.byMode || typeof pStat.byMode !== 'object' || Array.isArray(pStat.byMode)) return false;
+      if (!Object.values(pStat.byMode).every(checkBucket)) return false;
+    }
+    if (pStat.botByMode !== undefined) {
+      if (!pStat.botByMode || typeof pStat.botByMode !== 'object' || Array.isArray(pStat.botByMode)) return false;
+      if (!Object.values(pStat.botByMode).every(checkBucket)) return false;
+    }
+    if (pStat.botByLevel !== undefined) {
+      if (!pStat.botByLevel || typeof pStat.botByLevel !== 'object' || Array.isArray(pStat.botByLevel)) return false;
+      for (const lvlObj of Object.values(pStat.botByLevel)) {
+        if (!lvlObj || typeof lvlObj !== 'object' || Array.isArray(lvlObj)) return false;
+        if (!Object.values(lvlObj).every(checkBucket)) return false;
+      }
+    }
+  }
+  return true;
+}
+
 export function validateBackupPayload(raw) {
   let obj = raw;
   if (typeof raw === 'string') {
@@ -278,6 +352,9 @@ export function validateBackupPayload(raw) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     return { ok: false, error: 'Format de sauvegarde invalide.' };
   }
+  if (hasDangerousKeysDeep(obj)) {
+    return { ok: false, error: 'Sauvegarde rejetée (clés interdites détectées).' };
+  }
   if (obj.app !== 'flechettes-v4') {
     return { ok: false, error: "Ce fichier n'est pas une sauvegarde Fléchettes V4." };
   }
@@ -286,6 +363,9 @@ export function validateBackupPayload(raw) {
   }
   if (!obj.stats || typeof obj.stats !== 'object' || Array.isArray(obj.stats)) {
     return { ok: false, error: 'Données statistiques invalides.' };
+  }
+  if (!areStatsCountersValid(obj.stats)) {
+    return { ok: false, error: 'Compteurs statistiques invalides (valeurs non numériques).' };
   }
   const matchLog = obj.matchLog === undefined ? [] : obj.matchLog;
   if (!Array.isArray(matchLog)) {
@@ -315,7 +395,7 @@ const STAT_SUM_FIELDS = [
   'games', 'wins', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
   'winDarts', 'winCountWithDarts', 'legsWon', 'legsLost',
   'totalDmgDealt', 'crits',
-  'shipsSunk', 'shipsLost', 'navalHits', 'oneShots',
+  'shipsSunk', 'shipsLost', 'navalHits', 'navalShots', 'oneShots',
   'roundsWon', 'roundsPlayed', 'perfectRounds',
   'mgHolesPlayed', 'mgTotalStrokes', 'mgTotalPar', 'mgMultiGames', 'mgMultiWins',
   'mgHios', 'mgBirdies', 'mgMisses', 'mgSkins', 'mgWaterCount', 'mgRampHits',
@@ -412,11 +492,46 @@ export function mergeBackupData(current, incoming, mode = 'merge') {
     }
     const target = mergedStats[pName];
     if (!target.byMode || typeof target.byMode !== 'object') target.byMode = {};
+
+    const getConsistentParents = (container) => {
+      const consistent = new Set();
+      Object.entries(container).forEach(([mk, mv]) => {
+        if (!mv || mk.includes('__')) return;
+        const prefix = `${mk}__`;
+        const children = Object.entries(container).filter(([ck, cv]) => ck.startsWith(prefix) && cv && typeof cv === 'object');
+        if (children.length === 0) return;
+        const sumG = children.reduce((s, [, cv]) => s + (cv.games || 0), 0);
+        if (sumG === (mv.games || 0)) consistent.add(mk);
+      });
+      return consistent;
+    };
+
+    const reaggregateParents = (container, parentKeys, consistentParents) => {
+      parentKeys.forEach((parent) => {
+        if (!container[parent] || consistentParents.has(parent)) {
+          const prefix = `${parent}__`;
+          const childBuckets = Object.entries(container)
+            .filter(([ck, cv]) => ck.startsWith(prefix) && cv && typeof cv === 'object')
+            .map(([, cv]) => cv);
+          if (childBuckets.length > 0) container[parent] = mergeStatBuckets(childBuckets);
+        }
+      });
+    };
+
+    const consistentByModeParents = getConsistentParents(target.byMode);
+    const addedByModeParents = new Set();
     Object.entries(incPStat.byMode || {}).forEach(([mk, mv]) => {
-      if (!target.byMode[mk]) target.byMode[mk] = JSON.parse(JSON.stringify(mv));
+      if (!target.byMode[mk]) {
+        target.byMode[mk] = JSON.parse(JSON.stringify(mv));
+        if (mk.includes('__')) addedByModeParents.add(mk.split('__')[0]);
+      }
     });
+    reaggregateParents(target.byMode, addedByModeParents, consistentByModeParents);
+
     if (!target.botByMode || typeof target.botByMode !== 'object') target.botByMode = {};
     if (!target.botByLevel || typeof target.botByLevel !== 'object') target.botByLevel = {};
+
+    const consistentBotModeParents = getConsistentParents(target.botByMode);
 
     // Repérer avant fusion quelles clés de botByMode sont cohérentes avec botByLevel
     const consistentBotKeys = new Set();
@@ -431,8 +546,12 @@ export function mergeBackupData(current, incoming, mode = 'merge') {
       if (lvlSum === (mv.games || 0)) consistentBotKeys.add(mk);
     });
 
+    const addedBotModeParents = new Set();
     Object.entries(incPStat.botByMode || {}).forEach(([mk, mv]) => {
-      if (!target.botByMode[mk]) target.botByMode[mk] = JSON.parse(JSON.stringify(mv));
+      if (!target.botByMode[mk]) {
+        target.botByMode[mk] = JSON.parse(JSON.stringify(mv));
+        if (mk.includes('__')) addedBotModeParents.add(mk.split('__')[0]);
+      }
     });
 
     const addedBotKeys = new Set();
@@ -457,9 +576,13 @@ export function mergeBackupData(current, incoming, mode = 'merge') {
         Object.values(target.botByLevel).forEach((lvlObj) => {
           if (lvlObj && lvlObj[mk]) buckets.push(lvlObj[mk]);
         });
-        if (buckets.length > 0) target.botByMode[mk] = mergeStatBuckets(buckets);
+        if (buckets.length > 0) {
+          target.botByMode[mk] = mergeStatBuckets(buckets);
+          if (mk.includes('__')) addedBotModeParents.add(mk.split('__')[0]);
+        }
       }
     });
+    reaggregateParents(target.botByMode, addedBotModeParents, consistentBotModeParents);
 
     let games = 0;
     let wins = 0;
