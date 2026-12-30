@@ -1342,3 +1342,207 @@ button.chip {
     font-size: 12.5px;
   }
 }
+
+/* =====================================================================
+   ACCUEIL — STYLE « CLUB MODERNE + PEPS SUBTIL » (STRICTEMENT #view-home)
+===================================================================== */
+#view-home {
+  background: radial-gradient(ellipse 95% 38% at 50% -8%, rgba(16, 185, 129, 0.11) 0%, transparent 72%), #090c10;
+}
+
+#view-home .header {
+  background: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.065);
+}
+
+#view-home .logo-box {
+  border-color: rgba(16, 185, 129, 0.48);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.16);
+}
+
+#view-home .icon-btn,
+#view-home .pill-btn {
+  background: #12161f;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Badges de section sobres avec hiérarchie */
+#view-home .home-sec-badge.is-classic {
+  background: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+#view-home .home-sec-badge.is-custom {
+  background: rgba(245, 158, 11, 0.10);
+  color: #e7be6a;
+  border-color: rgba(245, 158, 11, 0.24);
+}
+
+#view-home .home-sec-badge.is-training {
+  background: rgba(34, 211, 238, 0.09);
+  color: #9adbe8;
+  border-color: rgba(34, 211, 238, 0.22);
+}
+
+/* Cartes sobres unifiées (sans toucher à #resume-slot) */
+#view-home .mode-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.028) 0%, rgba(18, 22, 31, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+#view-home .mode-card:active {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+/* Micro-signature émeraude BEX sur les 4 cartes classiques */
+#view-home .mode-card.classic-card {
+  box-shadow: inset 0 1px 0 rgba(16, 185, 129, 0.28);
+}
+
+#view-home .mode-card.classic-card .mode-chevron {
+  color: rgba(16, 185, 129, 0.72);
+  opacity: 0.9;
+}
+
+/* Pilules fumées sobres à l'intérieur des cartes */
+#view-home .mode-card .badge {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #aab6c8;
+}
+
+/* Mini-carrés d'icône (touche de peps dosée) */
+#view-home .home-ico-tile {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 15.5px;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#view-home .mode-card.classic-card .mode-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#view-home .mode-card.classic-horloge .mode-ico {
+  font-size: 13px;
+}
+
+/* Micro-teintes par mode (fond 0.11–0.13, bordure 0.28–0.34) */
+#view-home .mode-card.classic-501 .mode-ico,
+#view-home .home-ico-tile.is-green {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+#view-home .mode-card.classic-301 .mode-ico,
+#view-home .home-ico-tile.is-amber {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+#view-home .mode-card.classic-cricket .mode-ico,
+#view-home .home-ico-tile.is-blue {
+  background: rgba(59, 130, 246, 0.13);
+  border-color: rgba(59, 130, 246, 0.32);
+}
+
+#view-home .mode-card.classic-cricket .mode-ico {
+  color: #60a5fa;
+  font-size: 15.5px;
+  font-weight: 900;
+}
+
+#view-home .home-ico-tile.is-cyan {
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.30);
+}
+
+#view-home .home-ico-tile.is-red {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.32);
+}
+
+#view-home .mode-card.classic-horloge .mode-ico,
+#view-home .home-ico-tile.is-purple {
+  background: rgba(168, 85, 247, 0.13);
+  border-color: rgba(168, 85, 247, 0.33);
+}
+
+/* Alignement des cartes jeux perso + Entraînement + Joueurs */
+#view-home .custom-games-list .mode-card {
+  padding: 11px 13px;
+}
+
+#view-home .custom-games-list .mode-card-top,
+#view-home .training-card .mode-card-top,
+#view-home .players-card .mode-card-top {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+#view-home .custom-games-list .mode-title-ico,
+#view-home .training-card .mode-title-ico,
+#view-home .players-card .mode-title-ico {
+  gap: 9px;
+  min-width: 0;
+}
+
+#view-home .custom-games-list .mode-title-ico > span:last-child,
+#view-home .training-card .mode-title-ico > span:last-child,
+#view-home .players-card .mode-title-ico > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#view-home .home-row-chevron {
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+#view-home .home-row-chevron.is-training {
+  color: #10b981;
+}
+
+#view-home .home-row-chevron.is-players {
+  color: #94a3b8;
+}
+
+@media (max-width: 374px) {
+  #view-home .custom-games-list .mode-card {
+    padding: 10px 10px;
+  }
+
+  #view-home .custom-games-list .mode-card-top {
+    gap: 6px;
+  }
+
+  #view-home .custom-games-list .mode-title.md {
+    font-size: 14.5px;
+  }
+
+  #view-home .custom-games-list .mode-title-ico {
+    gap: 7px;
+  }
+
+  #view-home .custom-games-list .badge {
+    font-size: 10px;
+    padding: 2.5px 6px;
+  }
+}

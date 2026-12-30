@@ -50,9 +50,9 @@
         <div id="resume-slot"></div>
 
         <!-- Section 1 : Modes Classiques -->
-        <div class="section-row" style="margin-top:0;">
+        <div class="section-row home-sec-classic" style="margin-top:0;">
           <div class="section-label" style="margin:0;">MODES CLASSIQUES</div>
-          <span class="badge badge-muted">Officiels</span>
+          <span class="badge home-sec-badge is-classic">Officiels</span>
         </div>
         <div class="grid-2">
           <button class="mode-card classic-card classic-501" data-action="open-setup" data-mode="501">
@@ -86,71 +86,71 @@
         </div>
 
         <!-- Section 2 : Jeux personnalisés -->
-        <div class="section-row">
+        <div class="section-row home-sec-custom">
           <div class="section-label" style="margin:0;">JEUX PERSONNALISÉS</div>
-          <span class="badge badge-amber">Duels &amp; Multi</span>
+          <span class="badge home-sec-badge is-custom">Duels &amp; Multi</span>
         </div>
         <div class="custom-games-list">
           <button class="mode-card duel-card" data-action="open-setup" data-mode="custom">
             <div class="mode-card-top">
-              <span class="mode-title md">⚔️ Duel 3 fléchettes</span>
+              <span class="mode-title md mode-title-ico"><span class="home-ico-tile is-amber" aria-hidden="true">⚔️</span><span>Duel 3 fléchettes</span></span>
               <span class="badge badge-amber">1v1 • Bataille d'égo</span>
             </div>
           </button>
           <button class="mode-card ko-card" data-action="open-setup" data-mode="ko">
             <div class="mode-card-top">
-              <span class="mode-title md">🥊 Mode Boxe (KO)</span>
+              <span class="mode-title md mode-title-ico"><span class="home-ico-tile is-red" aria-hidden="true">🥊</span><span>Mode Boxe (KO)</span></span>
               <span class="badge badge-red">2–8 j. • Combat</span>
             </div>
           </button>
           <button class="mode-card naval-card" data-action="open-setup" data-mode="naval">
             <div class="mode-card-top">
-              <span class="mode-title md">⚓ Bataille navale</span>
+              <span class="mode-title md mode-title-ico"><span class="home-ico-tile is-cyan" aria-hidden="true">⚓</span><span>Bataille navale</span></span>
               <span class="badge badge-cyan">1v1 • Tactique</span>
             </div>
           </button>
           <button class="mode-card party-card" data-action="open-setup" data-mode="decathlon">
             <div class="mode-card-top">
-              <span class="mode-title md">🎪 Party</span>
+              <span class="mode-title md mode-title-ico"><span class="home-ico-tile is-purple" aria-hidden="true">🎪</span><span>Party</span></span>
               <span class="badge badge-purple">2–8 j. • 150 défis</span>
             </div>
           </button>
           <button class="mode-card minigolf-card" data-action="open-setup" data-mode="minigolf">
             <div class="mode-card-top">
-              <span class="mode-title md">⛳ Mini-Golf</span>
+              <span class="mode-title md mode-title-ico"><span class="home-ico-tile is-green" aria-hidden="true">⛳</span><span>Mini-Golf</span></span>
               <span class="badge badge-green">1–8 j. • Parcours</span>
             </div>
           </button>
           <button class="mode-card bowling-card" data-action="open-setup" data-mode="bowling">
             <div class="mode-card-top">
-              <span class="mode-title md">🎳 Bowling</span>
+              <span class="mode-title md mode-title-ico"><span class="home-ico-tile is-amber" aria-hidden="true">🎳</span><span>Bowling</span></span>
               <span class="badge badge-amber">1–8 j. • Objectif 300</span>
             </div>
           </button>
         </div>
 
         <!-- Section 3 : Entraînement Solo -->
-        <div class="section-row">
+        <div class="section-row home-sec-training">
           <div class="section-label" style="margin:0;">ENTRAÎNEMENT SOLO</div>
-          <span class="badge badge-cyan">Hors statistiques</span>
+          <span class="badge home-sec-badge is-training">Hors statistiques</span>
         </div>
         <button class="mode-card training-card" data-action="open-training-setup">
           <div class="mode-card-top">
-            <span class="mode-title lg-sub">🎯 Entraînement Solo</span>
-            <span style="color:var(--cyan);font-weight:900;font-size:18px;">›</span>
+            <span class="mode-title lg-sub mode-title-ico"><span class="home-ico-tile is-green" aria-hidden="true">🎯</span><span>Entraînement Solo</span></span>
+            <span class="home-row-chevron is-training" aria-hidden="true">›</span>
           </div>
           <div class="mode-desc">Cible interactive &amp; analyse de précision • Hors statistiques</div>
         </button>
 
         <!-- Section 4 : Base de joueurs -->
-        <div class="section-row">
+        <div class="section-row home-sec-players">
           <div class="section-label" style="margin:0;">BASE DE JOUEURS</div>
           <span id="home-players-count" class="badge badge-muted">0 joueurs</span>
         </div>
         <button class="mode-card players-card" data-action="open-players">
           <div class="mode-card-top">
-            <span class="mode-title md">👥 Gérer les joueurs habituels</span>
-            <span style="color:var(--blue);font-weight:900;font-size:18px;">›</span>
+            <span class="mode-title md mode-title-ico"><span class="home-ico-tile is-blue" aria-hidden="true">👥</span><span>Gérer les joueurs habituels</span></span>
+            <span class="home-row-chevron is-players" aria-hidden="true">›</span>
           </div>
           <div class="mode-desc">Ajouter ou supprimer des joueurs (supprime aussi leur historique de stats)</div>
         </button>
