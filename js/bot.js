@@ -5,7 +5,7 @@ import { BOT_LEVELS, CRICKET_TARGETS, BOARD_ORDER } from './constants.js';
 import { polar, targetCenter, coordsToDart } from './boardGeometry.js';
 import { getCheckoutRoute, getBeatScoreCheckout, parseTokenTarget } from './checkout.js';
 import { getMalusNums, getMaxNormalDart } from './games/custom/engine.js';
-import { getDecathlonChallengeById } from './games/decathlon.js';
+import { getDecathlonChallengeById, getDartColor } from './games/decathlon.js';
 import { getCurrentMinigolfHole, canValidateMinigolfNow } from './games/minigolf.js';
 import { getCurrentBowlingFrameCfg } from './games/bowling.js';
 
@@ -459,8 +459,13 @@ export function computeBotAction(game) {
     } else if (hint.kind === 'redGreen') {
       aim = { val: dartIdx === 1 ? 19 : 20, mult: lvl.aimRing === 'T' ? 3 : 2 };
     } else if (hint.kind === 'threeColors') {
-      const plan = [{ val: 20, mult: 1 }, { val: 19, mult: 1 }, { val: 20, mult: 2 }];
-      aim = plan[dartIdx] || { val: 20, mult: 1 };
+      const usedCols = new Set(darts.map((d) => getDartColor(d)).filter((c) => c !== 'miss'));
+      if (!usedCols.has('black')) aim = { val: 20, mult: 1 };
+      else if (!usedCols.has('white')) aim = { val: 19, mult: 1 };
+      else if (!usedCols.has('red') && !usedCols.has('green')) aim = { val: 25, mult: 1 };
+      else if (!usedCols.has('red')) aim = { val: 20, mult: 2 };
+      else if (!usedCols.has('green')) aim = { val: 19, mult: 2 };
+      else aim = { val: 20, mult: 1 };
     } else if (hint.kind === 'finishBull') {
       aim = dartIdx === 2 ? { val: 25, mult: lvl.aimRing === 'T' ? 2 : 1 } : { val: 20, mult: baseMult };
     } else if (hint.kind === 'quitteDouble') {
@@ -543,21 +548,37 @@ export function computeBotAction(game) {
     } else if (hint.kind === 'valley') {
       aim = { val: dartIdx === 1 ? 3 : 20, mult: 1 };
     } else if (hint.kind === 'exactSet') {
-      const rem = 50 - curSum;
-      if (dartIdx === 2 && rem >= 1 && rem <= 20) aim = { val: rem, mult: 1 };
-      else if (dartIdx < 2) aim = { val: 20, mult: 1 };
-      else aim = { val: 10, mult: 1 };
+      if (dartIdx === 0) {
+        aim = { val: 20, mult: 1 };
+      } else if (dartIdx === 1) {
+        const goal = curSum >= 40 ? 75 : 50;
+        aim = { val: Math.max(1, Math.min(20, goal - curSum - 10)), mult: 1 };
+      } else {
+        const targets = [25, 50, 75];
+        let picked = null;
+        for (const t of targets) {
+          const rem = t - curSum;
+          if (rem === 25) { picked = { val: 25, mult: 1 }; break; }
+          if (rem === 50) { picked = { val: 25, mult: 2 }; break; }
+          if (rem >= 1 && rem <= 20) { picked = { val: rem, mult: 1 }; break; }
+          if (rem > 20 && rem <= 40 && rem % 2 === 0) { picked = { val: rem / 2, mult: 2 }; break; }
+          if (rem > 20 && rem <= 60 && rem % 3 === 0) { picked = { val: rem / 3, mult: 3 }; break; }
+        }
+        if (picked) aim = picked;
+        else if (curSum >= 75) aim = { val: 1, mult: 1 };
+        else aim = { val: Math.max(1, Math.min(20, 75 - curSum)), mult: 1 };
+      }
     } else if (hint.kind === 'endsWith5') {
       if (dartIdx === 2) {
         const rem = (5 - (curSum % 10) + 10) % 10;
-        aim = { val: rem === 0 ? 10 : (rem <= 5 ? rem + 10 : rem), mult: 1 };
+        aim = rem === 0 ? { val: 20, mult: baseMult } : { val: rem + 10, mult: 1 };
       } else {
         aim = { val: 20, mult: baseMult };
       }
     } else if (hint.kind === 'endsWith1') {
       if (dartIdx === 2) {
         const rem = (1 - (curSum % 10) + 10) % 10;
-        aim = { val: rem === 0 ? 10 : (rem <= 9 ? rem + 10 : rem), mult: 1 };
+        aim = rem === 0 ? { val: 20, mult: baseMult } : { val: rem + 10, mult: 1 };
       } else {
         aim = { val: 20, mult: baseMult };
       }

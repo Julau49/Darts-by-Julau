@@ -18,6 +18,8 @@ import { applyNavalDart, generateRandomShips } from './naval.js';
 import {
   applyDecathlonDart,
   drawDecathlonChallengeIds,
+  getDecathlonChallengeById,
+  getDecathlonChallengeByTitle,
   loadRecentDecathlonIds,
   saveRecentDecathlonIds
 } from './decathlon.js';
@@ -159,6 +161,10 @@ export function finishMatch(finishSound = 'win') {
   clearAllGameTimers();
   playSound(finishSound || 'win');
   safeRemove(KEYS.activeMatch);
+  if (g.mode === 'decathlon' && !g.partyCooldownSaved && Array.isArray(g.decathlonPool)) {
+    saveRecentDecathlonIds(g.decathlonPool);
+    g.partyCooldownSaved = true;
+  }
   const ranking = computeRanking(g);
   g.lastRanking = ranking;
   if (!g.statsRecorded) {
@@ -290,6 +296,10 @@ export function handleDecathlonDart(val, mult, fromBot) {
   if (!fromBot && isBotTurn()) return;
   pushHistory();
   applyDecathlonDart(state.game, val, mult, engineHooks);
+  if (state.game && state.game.lastDecathlonEvent && !state.game.partyCooldownSaved && Array.isArray(state.game.decathlonPool)) {
+    saveRecentDecathlonIds(state.game.decathlonPool);
+    state.game.partyCooldownSaved = true;
+  }
   afterHumanOrBotMove(state.game.statsRecorded);
 }
 
@@ -484,10 +494,11 @@ export function startGame(customEntities, customRuleOverride) {
 
   const decathlonRounds = Math.max(5, Math.min(10, Number(s.decathlonRounds || 6)));
   let decathlonPool = [];
+  let decathlonPoolTitles = [];
   if (m === 'decathlon') {
     const recentIds = loadRecentDecathlonIds();
     decathlonPool = drawDecathlonChallengeIds(decathlonRounds, recentIds);
-    saveRecentDecathlonIds(decathlonPool);
+    decathlonPoolTitles = decathlonPool.map((id) => getDecathlonChallengeById(id).title);
   }
   const minigolfHoles = Number(s.minigolfHoles) === 18 ? 18 : 9;
   const minigolfOrder = 'random';
@@ -530,6 +541,8 @@ export function startGame(customEntities, customRuleOverride) {
     navalDraft: [],
     navalEvent: null,
     decathlonPool,
+    decathlonPoolTitles,
+    partyCooldownSaved: false,
     decathlonChallengeId: decathlonPool[0] || null,
     lastDecathlonEvent: null,
     mgCourse,
@@ -581,6 +594,22 @@ export function resumeSavedGame() {
   const saved = loadActiveMatch();
   if (!saved) return false;
   state.game = saved.game;
+  if (
+    state.game.mode === 'decathlon'
+    && Array.isArray(state.game.decathlonPoolTitles)
+    && Array.isArray(state.game.decathlonPool)
+    && state.game.decathlonPoolTitles.length === state.game.decathlonPool.length
+  ) {
+    state.game.decathlonPool = state.game.decathlonPool.map((id, i) => {
+      const title = state.game.decathlonPoolTitles[i];
+      const byTitle = title ? getDecathlonChallengeByTitle(title) : null;
+      return byTitle ? byTitle.id : id;
+    });
+    const roundIdx = Math.max(0, (state.game.legNumber || 1) - 1);
+    if (state.game.decathlonPool[roundIdx]) {
+      state.game.decathlonChallengeId = state.game.decathlonPool[roundIdx];
+    }
+  }
   syncSetupFromGame();
   state.multiplier = (saved.multiplier === 2 || saved.multiplier === 3) ? saved.multiplier : 1;
   syncMultUI();

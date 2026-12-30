@@ -22,6 +22,9 @@ import { getBeatScoreCheckout } from '../js/checkout.js';
 import {
   DECATHLON_CHALLENGES,
   drawDecathlonChallengeIds,
+  getDecathlonChallengeByTitle,
+  loadRecentDecathlonIds,
+  saveRecentDecathlonIds,
   applyDecathlonDart
 } from '../js/games/decathlon.js';
 import { applyKoDart, getKoCardInsight } from '../js/games/ko.js';
@@ -1131,5 +1134,151 @@ describe('Régressions ciblées v66 (Mini-Golf Bot & Bowling compact)', () => {
     assert.equal(formatBowlingFrameCompact({ rolls: [6, 4, 10] }, true), '6 / X');
     assert.equal(formatBowlingFrameCompact({ rolls: [6, 3] }, false), '6+3');
     assert.equal(formatBowlingFrameCompact({ rolls: [] }, false), '·');
+  });
+});
+
+describe('Micro-correctifs delta v69 (Bot Party, mergeBackupData botByLevel, cooldown & libellé)', () => {
+  const mkDart = (val, mult) => ({
+    val, mult, pts: val * mult, isBull: val === 25,
+    label: val === 0 ? '0' : (val === 25 ? (mult === 2 ? '50' : '25') : `${mult === 3 ? 'T' : (mult === 2 ? 'D' : '')}${val}`)
+  });
+
+  const makePerfectRolls = () => ({ '1_0_2': [0.999999, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], '1_0_0': [0.999999, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], '1_0_1': [0.999999, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5] });
+
+  test('Bot exactSet vise 15 pour curSum=60 et T7 pour curSum=4 (sur dartIdx=2)', () => {
+    const ch = getDecathlonChallengeByTitle('Score Pile (25, 50 ou 75)');
+    assert.ok(ch);
+
+    const bot1 = makeEntity('Bot', [], 0, true, 'expert');
+    bot1.roundDarts = [mkDart(20, 2), mkDart(20, 1)]; // curSum = 60
+    bot1.totalDarts = 2;
+    const g1 = {
+      mode: 'decathlon', legNumber: 1, legsToWin: 6, decathlonChallengeId: ch.id, activeIdx: 0,
+      players: [bot1], botShotCache: makePerfectRolls()
+    };
+    assert.deepEqual(computeBotAction(g1), { mode: 'decathlon', val: 15, mult: 1 });
+
+    const bot2 = makeEntity('Bot', [], 0, true, 'expert');
+    bot2.roundDarts = [mkDart(2, 1), mkDart(2, 1)]; // curSum = 4 -> rem 21 = T7
+    bot2.totalDarts = 2;
+    const g2 = {
+      mode: 'decathlon', legNumber: 1, legsToWin: 6, decathlonChallengeId: ch.id, activeIdx: 0,
+      players: [bot2], botShotCache: makePerfectRolls()
+    };
+    assert.deepEqual(computeBotAction(g2), { mode: 'decathlon', val: 7, mult: 3 });
+  });
+
+  test('Bot endsWith5 & endsWith1 symétriques en Expert', () => {
+    const ch5 = getDecathlonChallengeByTitle('Fin en 5 (Score %10 = 5)');
+    const ch1 = getDecathlonChallengeByTitle('Fin en 1 (Score %10 = 1)');
+    assert.ok(ch5 && ch1);
+
+    // curSum = 125, rem = 0 -> T20
+    const b1 = makeEntity('Bot', [], 0, true, 'expert');
+    b1.roundDarts = [mkDart(20, 3), { val: 20, mult: 3, pts: 65, isBull: false, label: '65' }];
+    b1.totalDarts = 2;
+    assert.deepEqual(computeBotAction({ mode: 'decathlon', legNumber: 1, decathlonChallengeId: ch5.id, activeIdx: 0, players: [b1], botShotCache: makePerfectRolls() }), { mode: 'decathlon', val: 20, mult: 3 });
+
+    // curSum = 117, endsWith5 rem = 8 -> S18
+    const b2 = makeEntity('Bot', [], 0, true, 'expert');
+    b2.roundDarts = [mkDart(20, 3), mkDart(19, 3)]; // 60 + 57 = 117
+    b2.totalDarts = 2;
+    assert.deepEqual(computeBotAction({ mode: 'decathlon', legNumber: 1, decathlonChallengeId: ch5.id, activeIdx: 0, players: [b2], botShotCache: makePerfectRolls() }), { mode: 'decathlon', val: 18, mult: 1 });
+
+    // curSum = 121, endsWith1 rem = 0 -> T20
+    const b3 = makeEntity('Bot', [], 0, true, 'expert');
+    b3.roundDarts = [mkDart(20, 3), { val: 20, mult: 3, pts: 61, isBull: false, label: '61' }];
+    b3.totalDarts = 2;
+    assert.deepEqual(computeBotAction({ mode: 'decathlon', legNumber: 1, decathlonChallengeId: ch1.id, activeIdx: 0, players: [b3], botShotCache: makePerfectRolls() }), { mode: 'decathlon', val: 20, mult: 3 });
+  });
+
+  test('Bot threeColors réagit dynamiquement aux couleurs déjà touchées', () => {
+    const ch = getDecathlonChallengeByTitle('3 Couleurs Différentes');
+    assert.ok(ch);
+
+    // Après F1 = D20 (red) -> vise black (S20)
+    const b1 = makeEntity('Bot', [], 0, true, 'expert');
+    b1.roundDarts = [mkDart(20, 2)];
+    b1.totalDarts = 1;
+    assert.deepEqual(computeBotAction({ mode: 'decathlon', legNumber: 1, decathlonChallengeId: ch.id, activeIdx: 0, players: [b1], botShotCache: makePerfectRolls() }), { mode: 'decathlon', val: 20, mult: 1 });
+
+    // Après F1 = D20 (red), F2 = S20 (black) -> vise white (S19)
+    const b2 = makeEntity('Bot', [], 0, true, 'expert');
+    b2.roundDarts = [mkDart(20, 2), mkDart(20, 1)];
+    b2.totalDarts = 2;
+    assert.deepEqual(computeBotAction({ mode: 'decathlon', legNumber: 1, decathlonChallengeId: ch.id, activeIdx: 0, players: [b2], botShotCache: makePerfectRolls() }), { mode: 'decathlon', val: 19, mult: 1 });
+
+    // Après F1 = S20 (black), F2 = S19 (white) -> vise la Bulle (B25 vert ou B50 rouge valident la 3e couleur)
+    const b3 = makeEntity('Bot', [], 0, true, 'expert');
+    b3.roundDarts = [mkDart(20, 1), mkDart(19, 1)];
+    b3.totalDarts = 2;
+    const b3Shot = computeBotAction({ mode: 'decathlon', legNumber: 1, decathlonChallengeId: ch.id, activeIdx: 0, players: [b3], botShotCache: { '1_0_2': [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5] } });
+    assert.deepEqual(b3Shot, { mode: 'decathlon', val: 25, mult: 1 });
+  });
+
+  test('mergeBackupData réagrège botByMode depuis botByLevel si cohérent et préserve une vieille sauvegarde incohérente', () => {
+    const curConsistent = {
+      players: ['Alice'],
+      stats: {
+        Alice: {
+          games: 0, wins: 0, botGames: 2, botWins: 1,
+          byMode: {},
+          botByMode: { '501': { games: 2, wins: 1, darts: 60, points: 1000, bestVisit: 100 } },
+          botByLevel: {
+            novice: { '501': { games: 2, wins: 1, darts: 60, points: 1000, bestVisit: 100 } }
+          }
+        }
+      },
+      matchLog: []
+    };
+    const incConsistent = {
+      players: ['Alice'],
+      stats: {
+        Alice: {
+          games: 0, wins: 0, botGames: 3, botWins: 2,
+          byMode: {},
+          botByMode: { '501': { games: 3, wins: 2, darts: 90, points: 1800, bestVisit: 140 } },
+          botByLevel: {
+            expert: { '501': { games: 3, wins: 2, darts: 90, points: 1800, bestVisit: 140 } }
+          }
+        }
+      },
+      matchLog: []
+    };
+    const merged = mergeBackupData(curConsistent, incConsistent, 'merge');
+    assert.equal(merged.stats.Alice.botByMode['501'].games, 5);
+    assert.equal(merged.stats.Alice.botByMode['501'].wins, 3);
+    assert.equal(merged.stats.Alice.botByMode['501'].bestVisit, 140);
+    assert.equal(merged.stats.Alice.botGames, 5);
+    assert.equal(merged.stats.Alice.botWins, 3);
+
+    // Vieille sauvegarde pré-botByLevel (botByMode=4, botByLevel={}) -> ne doit PAS être écrasée
+    const curLegacy = {
+      players: ['Alice'],
+      stats: {
+        Alice: {
+          games: 0, wins: 0, botGames: 4, botWins: 2,
+          byMode: {},
+          botByMode: { '501': { games: 4, wins: 2 } },
+          botByLevel: {}
+        }
+      },
+      matchLog: []
+    };
+    const mergedLegacy = mergeBackupData(curLegacy, incConsistent, 'merge');
+    assert.equal(mergedLegacy.stats.Alice.botByMode['501'].games, 4);
+    assert.equal(mergedLegacy.stats.Alice.botGames, 4);
+  });
+
+  test('cooldown save/load & texte Multiples de 5 nettoyé', () => {
+    memStore.clear();
+    const m5 = getDecathlonChallengeByTitle('Multiples de 5');
+    assert.ok(m5);
+    assert.ok(m5.ruleShort.includes('Bulle 25 = 0 pt'));
+    assert.ok(!m5.ruleShort.includes('hors Bulle'));
+
+    saveRecentDecathlonIds(['d1', 'd2', 'd3']);
+    saveRecentDecathlonIds(['d3', 'd4']);
+    assert.deepEqual(loadRecentDecathlonIds(), ['d3', 'd4', 'd1', 'd2']);
   });
 });

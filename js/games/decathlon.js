@@ -854,7 +854,7 @@ function buildChallenges() {
     'Multiples de 5',
     'zone',
     '✋ 5•10•15•20',
-    'Numéros (valeur, pas position sur la cible) multiples de 5 (5, 10, 15, 20 — Bulle 25 = 0 pt) (S/D/T comptent, hors Bulle, 0 toléré).',
+    'Numéros (valeur, pas position sur la cible) multiples de 5 : 5, 10, 15, 20 (S/D/T comptent, Bulle 25 = 0 pt, 0 toléré).',
     (d) => (d.val >= 5 && d.val <= 20 && d.val % 5 === 0 ? d.pts : 0),
     { kind: 'pool', vals: [20, 15, 10], mult: 3 }
   );
@@ -2434,9 +2434,14 @@ function inferChallengeFamily(c) {
 
 export const DECATHLON_CHALLENGES = buildChallenges();
 const CHALLENGE_BY_ID = new Map(DECATHLON_CHALLENGES.map((c) => [c.id, c]));
+const CHALLENGE_BY_TITLE = new Map(DECATHLON_CHALLENGES.map((c) => [c.title, c]));
 
 export function getDecathlonChallengeById(id) {
   return CHALLENGE_BY_ID.get(id) || DECATHLON_CHALLENGES[0];
+}
+
+export function getDecathlonChallengeByTitle(title) {
+  return CHALLENGE_BY_TITLE.get(title) || null;
 }
 
 export function loadRecentDecathlonIds() {

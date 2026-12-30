@@ -241,6 +241,10 @@ export function renderBowlingArena(g) {
   const svgTargetNum = (showImpact && ev.frameFinished && ev.targetNum !== undefined)
     ? ev.targetNum
     : cfg.targetNum;
+  const displayFrameNum = (showImpact && ev.frameFinished && ev.frameNumber !== undefined)
+    ? ev.frameNumber
+    : cfg.frameNumber;
+  const displayTargetNum = svgTargetNum;
   const maxBalls = fIdx === totalFrames - 1 ? 3 : 2;
   const turnLineHtml = (showImpact && ev.frameFinished)
     ? `⏳ Tour ${esc(ev.playerName)} terminé → À <strong>${esc(p.name)}</strong>`
@@ -255,8 +259,8 @@ export function renderBowlingArena(g) {
       <div class="bw-lane-meta">
         <div class="bw-meta-top">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;">
-            <span class="bw-frame-kicker">M${cfg.frameNumber}/${totalFrames}</span>
-            <span class="bw-target-pill">🎯 <span class="hide-xs-bw">Cible </span><strong>${cfg.targetNum}</strong></span>
+            <span class="bw-frame-kicker">M${displayFrameNum}/${totalFrames}</span>
+            <span class="bw-target-pill">🎯 <span class="hide-xs-bw">Cible </span><strong>${displayTargetNum}</strong></span>
           </div>
           <button type="button" class="mg-scorecard-btn" data-action="bw-open-scorecard">📋 Feuille</button>
         </div>
@@ -299,6 +303,14 @@ export function renderBowlingArena(g) {
           'is-strike', 'is-spare', 'is-gutter', 'is-hit',
           'anim-bw-strike', 'anim-bw-spare', 'anim-bw-gutter', 'anim-bw-hit'
         );
+      }
+      const kickerEl = document.querySelector('#bowling-arena-slot .bw-frame-kicker');
+      if (kickerEl) {
+        kickerEl.textContent = `M${curCfg.frameNumber}/${curTotalF}`;
+      }
+      const targetStrongEl = document.querySelector('#bowling-arena-slot .bw-target-pill strong');
+      if (targetStrongEl) {
+        targetStrongEl.textContent = String(curCfg.targetNum);
       }
       const evLine = document.querySelector('#bowling-arena-slot .bw-event-line');
       if (evLine) {

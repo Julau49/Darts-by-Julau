@@ -311,6 +311,72 @@ export function validateBackupPayload(raw) {
   };
 }
 
+const STAT_SUM_FIELDS = [
+  'games', 'wins', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
+  'winDarts', 'winCountWithDarts', 'legsWon', 'legsLost',
+  'totalDmgDealt', 'crits',
+  'shipsSunk', 'shipsLost', 'navalHits', 'oneShots',
+  'roundsWon', 'roundsPlayed', 'perfectRounds',
+  'mgHolesPlayed', 'mgTotalStrokes', 'mgTotalPar', 'mgMultiGames', 'mgMultiWins',
+  'mgHios', 'mgBirdies', 'mgMisses', 'mgSkins', 'mgWaterCount', 'mgRampHits',
+  'bwFramesPlayed', 'bwTotalScore', 'bwMultiGames', 'bwMultiWins',
+  'bwStrikes', 'bwSpares', 'bwSpareChances', 'bwGutters', 'bwTotalPins'
+];
+
+const STAT_MAX_FIELDS = [
+  'bestVisit', 'bestCheckout', 'bestHit', 'bestStreak', 'streak',
+  'mgBestSkinPot', 'bwBestScore', 'bwBestStreak'
+];
+
+function mergeStatBuckets(buckets) {
+  const out = { h2h: {} };
+  STAT_SUM_FIELDS.forEach((f) => { out[f] = 0; });
+  STAT_MAX_FIELDS.forEach((f) => { out[f] = 0; });
+  out.bestDarts = 0;
+  out.mgBestScore = 0;
+  out.mgBestPar = 0;
+  out.mgBestParDiff = null;
+
+  buckets.forEach((b) => {
+    if (!b || typeof b !== 'object') return;
+    STAT_SUM_FIELDS.forEach((f) => {
+      if (typeof b[f] === 'number' && Number.isFinite(b[f])) out[f] += b[f];
+    });
+    STAT_MAX_FIELDS.forEach((f) => {
+      if (typeof b[f] === 'number' && Number.isFinite(b[f]) && b[f] > out[f]) out[f] = b[f];
+    });
+    if (typeof b.bestDarts === 'number' && b.bestDarts > 0) {
+      if (out.bestDarts === 0 || b.bestDarts < out.bestDarts) out.bestDarts = b.bestDarts;
+    }
+    const bHasMgRec = typeof b.mgBestParDiff === 'number' || (typeof b.mgBestScore === 'number' && b.mgBestScore > 0);
+    if (bHasMgRec) {
+      const bDiff = typeof b.mgBestParDiff === 'number'
+        ? b.mgBestParDiff
+        : ((b.mgBestScore || 0) - (b.mgBestPar || 0));
+      const bScore = b.mgBestScore || 0;
+      const shouldReplace = out.mgBestParDiff === null
+        || bDiff < out.mgBestParDiff
+        || (bDiff === out.mgBestParDiff && bScore > 0 && (out.mgBestScore === 0 || bScore < out.mgBestScore));
+      if (shouldReplace) {
+        out.mgBestParDiff = bDiff;
+        out.mgBestScore = bScore;
+        out.mgBestPar = b.mgBestPar || 0;
+      }
+    }
+    if (b.h2h && typeof b.h2h === 'object') {
+      Object.entries(b.h2h).forEach(([opp, rec]) => {
+        if (!rec || typeof rec !== 'object') return;
+        if (!out.h2h[opp]) out.h2h[opp] = { games: 0, wins: 0 };
+        out.h2h[opp].games += rec.games || 0;
+        out.h2h[opp].wins += rec.wins || 0;
+      });
+    }
+  });
+
+  if (out.mgBestParDiff === null) delete out.mgBestParDiff;
+  return out;
+}
+
 export function mergeBackupData(current, incoming, mode = 'merge') {
   const incPlayers = Array.isArray(incoming.players) ? incoming.players.map((n) => String(n || '').trim()).filter(Boolean) : [];
   const incStats = (incoming.stats && typeof incoming.stats === 'object') ? incoming.stats : {};
@@ -350,20 +416,51 @@ export function mergeBackupData(current, incoming, mode = 'merge') {
       if (!target.byMode[mk]) target.byMode[mk] = JSON.parse(JSON.stringify(mv));
     });
     if (!target.botByMode || typeof target.botByMode !== 'object') target.botByMode = {};
+    if (!target.botByLevel || typeof target.botByLevel !== 'object') target.botByLevel = {};
+
+    // Repérer avant fusion quelles clés de botByMode sont cohérentes avec botByLevel
+    const consistentBotKeys = new Set();
+    Object.entries(target.botByMode).forEach(([mk, mv]) => {
+      if (!mv || typeof mv !== 'object') return;
+      let lvlSum = 0;
+      Object.values(target.botByLevel).forEach((lvlObj) => {
+        if (lvlObj && lvlObj[mk] && typeof lvlObj[mk].games === 'number') {
+          lvlSum += lvlObj[mk].games;
+        }
+      });
+      if (lvlSum === (mv.games || 0)) consistentBotKeys.add(mk);
+    });
+
     Object.entries(incPStat.botByMode || {}).forEach(([mk, mv]) => {
       if (!target.botByMode[mk]) target.botByMode[mk] = JSON.parse(JSON.stringify(mv));
     });
-    if (!target.botByLevel || typeof target.botByLevel !== 'object') target.botByLevel = {};
+
+    const addedBotKeys = new Set();
     Object.entries(incPStat.botByLevel || {}).forEach(([lvl, lvlObj]) => {
       if (!lvlObj || typeof lvlObj !== 'object') return;
       if (!target.botByLevel[lvl]) {
         target.botByLevel[lvl] = JSON.parse(JSON.stringify(lvlObj));
+        Object.keys(lvlObj).forEach((mk) => addedBotKeys.add(mk));
       } else {
         Object.entries(lvlObj).forEach(([mk, mv]) => {
-          if (!target.botByLevel[lvl][mk]) target.botByLevel[lvl][mk] = JSON.parse(JSON.stringify(mv));
+          if (!target.botByLevel[lvl][mk]) {
+            target.botByLevel[lvl][mk] = JSON.parse(JSON.stringify(mv));
+            addedBotKeys.add(mk);
+          }
         });
       }
     });
+
+    addedBotKeys.forEach((mk) => {
+      if (!target.botByMode[mk] || consistentBotKeys.has(mk)) {
+        const buckets = [];
+        Object.values(target.botByLevel).forEach((lvlObj) => {
+          if (lvlObj && lvlObj[mk]) buckets.push(lvlObj[mk]);
+        });
+        if (buckets.length > 0) target.botByMode[mk] = mergeStatBuckets(buckets);
+      }
+    });
+
     let games = 0;
     let wins = 0;
     Object.entries(target.byMode).forEach(([mk, mv]) => {
