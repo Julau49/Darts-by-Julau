@@ -33,7 +33,7 @@ export const state = {
     minigolfObstacles: true,
     bowlingFrames: 10,
     isTeamMode: false,
-    outMode: 'double',
+    outMode: 'straight',
     legsToWin: 1,
     cricketVariant: 'classic',
     horlogeBull: true,

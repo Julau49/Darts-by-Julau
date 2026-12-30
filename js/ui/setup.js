@@ -14,7 +14,7 @@ export function openSetup(mode, customRuleId, preserveCustomOpts) {
   s.mode = mode;
   s.customRuleId = customRuleId || null;
   if (mode !== '501' && mode !== '301') s.isTeamMode = false;
-  if (s.outMode !== 'straight' && s.outMode !== 'double') s.outMode = 'double';
+  if (s.outMode !== 'straight' && s.outMode !== 'double') s.outMode = 'straight';
 
   if (mode === 'custom') {
     if (!preserveCustomOpts) {
