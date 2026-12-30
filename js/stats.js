@@ -227,8 +227,8 @@ const MODE_CONFIG = {
     ]
   },
   ko: {
-    label: 'Mode Boxe (KO)',
-    desc: 'Classement Mode Boxe (KO 50/100/150 PV) — dégâts infligés, coups critiques (> 30 PV) et H2H.',
+    label: 'Boxe',
+    desc: 'Classement Boxe (50/100/150 PV) — dégâts infligés, coups critiques (> 30 PV) et H2H.',
     sorts: [
       { key: 'wins', label: 'Victoires' },
       { key: 'winRate', label: '% V' },

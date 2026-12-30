@@ -39,7 +39,7 @@ export function renderWinView(ranking) {
     combatEl.classList.remove('hidden');
 
     const kicker = isKoCombat
-      ? `🥊 Mode Boxe (${g.koMaxHp || 100} PV)`
+      ? `🥊 Boxe (${g.koMaxHp || 100} PV)`
       : (isNavalCombat
         ? '⚓ Bataille navale • Flottes révélées'
         : `⚔️ ${esc(g.customRule ? g.customRule.name : 'Duel 3 fléchettes')}`);
@@ -83,7 +83,7 @@ export function renderWinView(ranking) {
     if (subEl) {
       subEl.classList.remove('hidden');
       let modeTxt = 'Remporte la partie !';
-      if (g.mode === 'ko') modeTxt = `Dernier debout • Mode Boxe (${g.koMaxHp || 100} PV)`;
+      if (g.mode === 'ko') modeTxt = `Dernier debout • Boxe (${g.koMaxHp || 100} PV)`;
       else if (g.mode === 'decathlon') modeTxt = `Champion Party (${g.legsToWin} manches)`;
       else if (g.mode === 'minigolf') {
         const holes = g.mgCourse ? g.mgCourse.length : 9;

@@ -52,7 +52,7 @@ export function openSetup(mode, customRuleId, preserveCustomOpts) {
     cricket: 'Configuration Cricket',
     horloge: "Tour de l'Horloge",
     custom: 'Duel 3 fléchettes',
-    ko: 'Mode Boxe (KO)',
+    ko: 'Boxe',
     naval: 'Bataille navale',
     decathlon: 'Party',
     minigolf: 'Mini-Golf',
@@ -191,7 +191,7 @@ export function renderSetupOptions() {
 
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-        <div style="font-size:16px;font-weight:900;">🥊 Mode Boxe (KO)</div>
+        <div style="font-size:16px;font-weight:900;">🥊 Boxe</div>
         <span class="badge badge-red" style="font-size:10px;">🥊 ${isMultiKo ? `${pCount} joueurs • Multi` : '2 à 8 joueurs'}</span>
       </div>
       <div class="field-group">
