@@ -55,7 +55,9 @@ export function applyNavalDart(game, val, mult, hooks) {
   const label = dartLabel(val, mult);
 
   p.totalDarts += 1;
-  p.navalShots = (p.navalShots || 0) + 1;
+  if (val !== 25) {
+    p.navalShots = (p.navalShots || 0) + 1;
+  }
   p.lastVisit = [{ label, pts: 0, isBull: val === 25 }];
 
   const eventId = Date.now() + Math.random();
@@ -148,8 +150,7 @@ export function applyNavalDart(game, val, mult, hooks) {
           p.rank = 1;
           opp.rank = 2;
           game.finishedOrder = [game.activeIdx, 1 - game.activeIdx];
-          hooks.playSound('ko');
-          hooks.onFinishMatch();
+          hooks.onFinishMatch('ko');
           return;
         }
 

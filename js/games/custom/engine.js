@@ -5,28 +5,155 @@ import { dartLabel } from '../entities.js';
 import { getBeatScoreCheckout } from '../../checkout.js';
 import { getEffectiveBullRuleMode } from './schema.js';
 
-const BOOST_SECTORS = [1, 2, 3, 4, 5, 6];
-const BOOST_MULTS = [3, 4, 5];
+const BONUS_MULT_MAP = {
+  4: [6, 7],
+  5: [5, 6],
+  6: [4, 5],
+  7: [4, 5],
+  8: [3, 4],
+  9: [3, 4],
+  10: [3, 4],
+  11: [2, 3],
+  12: [2, 3],
+  13: [2, 3]
+};
+const BOOST_SECTORS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const MALUS_HIGH_SECTORS = [17, 18, 19, 20];
 const MALUS_SECTORS = [14, 15, 16, 17, 18, 19, 20];
 
-export function rollBoostedSector(prev) {
-  const sectors = (prev && typeof prev.num === 'number')
-    ? BOOST_SECTORS.filter((n) => n !== prev.num)
-    : BOOST_SECTORS;
-  const mults = (prev && typeof prev.mult === 'number')
-    ? BOOST_MULTS.filter((m) => m !== prev.mult)
-    : BOOST_MULTS;
-  const malusPool = (prev && typeof prev.malusNum === 'number')
-    ? MALUS_SECTORS.filter((n) => n !== prev.malusNum)
-    : MALUS_SECTORS;
-  const num = sectors[Math.floor(Math.random() * sectors.length)];
-  const mult = mults[Math.floor(Math.random() * mults.length)];
-  const malusNum = malusPool[Math.floor(Math.random() * malusPool.length)];
-  return { num, mult, malusNum };
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function createBoostDeck() {
+  return {
+    bonusBag: [],
+    malusHighBag: [],
+    malusOtherBag: [],
+    usedPairs: []
+  };
+}
+
+function ensureDeck(deck) {
+  const d = (deck && typeof deck === 'object') ? deck : createBoostDeck();
+  if (!Array.isArray(d.bonusBag)) d.bonusBag = [];
+  if (!Array.isArray(d.malusHighBag)) d.malusHighBag = [];
+  if (!Array.isArray(d.malusOtherBag)) d.malusOtherBag = [];
+  if (!Array.isArray(d.usedPairs)) d.usedPairs = [];
+  return d;
+}
+
+function drawFromBag(bag, source, avoidValues = []) {
+  const avoidSet = new Set(avoidValues.filter((v) => typeof v === 'number'));
+  if (bag.length === 0) {
+    bag.push(...shuffleArray(source));
+    // Évite de ressortir immédiatement la dernière valeur tirée au remplissage
+    if (bag.length > 1 && avoidSet.has(bag[bag.length - 1])) {
+      const swapIdx = bag.findIndex((v) => !avoidSet.has(v));
+      if (swapIdx >= 0) {
+        [bag[swapIdx], bag[bag.length - 1]] = [bag[bag.length - 1], bag[swapIdx]];
+      }
+    }
+  }
+  for (let i = bag.length - 1; i >= 0; i--) {
+    if (!avoidSet.has(bag[i])) {
+      return bag.splice(i, 1)[0];
+    }
+  }
+  // Si toutes les valeurs restantes sont dans avoidSet, on recharge puis on pioche
+  const refill = shuffleArray(source);
+  const pick = refill.find((v) => !avoidSet.has(v));
+  if (pick !== undefined) {
+    const rIdx = refill.indexOf(pick);
+    refill.splice(rIdx, 1);
+    bag.push(...refill);
+    return pick;
+  }
+  return bag.pop() ?? source[0];
+}
+
+export function getMalusNums(bs) {
+  if (!bs) return [];
+  if (Array.isArray(bs.malusNums) && bs.malusNums.length > 0) {
+    return bs.malusNums.filter((n) => typeof n === 'number' && !Number.isNaN(n));
+  }
+  if (typeof bs.malusNum === 'number' && !Number.isNaN(bs.malusNum)) {
+    return [bs.malusNum];
+  }
+  return [];
+}
+
+export function getMaxNormalDart(malusNums) {
+  const ex = new Set(Array.isArray(malusNums) ? malusNums : []);
+  let best = 0;
+  for (let n = 20; n >= 1; n--) {
+    if (!ex.has(n) && n * 3 > best) best = n * 3;
+  }
+  if (50 > best) best = 50;
+  return best;
+}
+
+export function rollBoostedSector(prev, deck) {
+  const d = ensureDeck(deck);
+  const prevNum = prev && typeof prev.num === 'number' ? prev.num : null;
+  const prevMalus = getMalusNums(prev);
+  const usedSet = new Set(d.usedPairs);
+
+  const pickPair = (avoidUsed) => {
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const bonusSnap = [...d.bonusBag];
+      const highSnap = [...d.malusHighBag];
+      const otherSnap = [...d.malusOtherBag];
+      const candNum = drawFromBag(d.bonusBag, BOOST_SECTORS, prevNum !== null ? [prevNum] : []);
+      const candM1 = drawFromBag(d.malusHighBag, MALUS_HIGH_SECTORS, prevMalus);
+      const avoidM2 = [candM1, ...prevMalus];
+      const candM2 = drawFromBag(d.malusOtherBag, MALUS_SECTORS, avoidM2);
+      if (candM2 === candM1 || (avoidUsed && (usedSet.has(`${candNum}:${candM1}`) || usedSet.has(`${candNum}:${candM2}`)))) {
+        d.bonusBag = bonusSnap;
+        d.malusHighBag = highSnap;
+        d.malusOtherBag = otherSnap;
+        continue;
+      }
+      return { num: candNum, m1: candM1, m2: candM2 };
+    }
+    return null;
+  };
+
+  let picked = pickPair(true);
+  if (!picked) {
+    // Fallback déterministe sans blocage si la plupart des couples ont été joués
+    d.usedPairs = [];
+    const num = drawFromBag(d.bonusBag, BOOST_SECTORS, prevNum !== null ? [prevNum] : []);
+    const m1 = drawFromBag(d.malusHighBag, MALUS_HIGH_SECTORS, prevMalus);
+    const m2 = drawFromBag(d.malusOtherBag, MALUS_SECTORS, [m1]);
+    picked = { num, m1, m2: m2 === m1 ? MALUS_SECTORS.find((x) => x !== m1) : m2 };
+  }
+
+  const { num, m1, m2 } = picked;
+  const multOpts = BONUS_MULT_MAP[num] || [3, 4];
+  const prevMult = prev && typeof prev.mult === 'number' ? prev.mult : null;
+  const multPool = (prevMult !== null && multOpts.length > 1 && multOpts.includes(prevMult))
+    ? multOpts.filter((m) => m !== prevMult)
+    : multOpts;
+  const mult = multPool[Math.floor(Math.random() * multPool.length)];
+  const malusNums = [m1, m2].sort((a, b) => b - a);
+  d.usedPairs.push(`${num}:${malusNums[0]}`, `${num}:${malusNums[1]}`);
+
+  return {
+    num,
+    mult,
+    malusNum: malusNums[0],
+    malusNums
+  };
 }
 
 export function scoreWithBonusMalus(bs, val, mult, rawLabel) {
-  const isMalus = !!(bs && bs.malusNum && val === bs.malusNum);
+  const isMalus = !!(bs && getMalusNums(bs).includes(val));
   if (isMalus) {
     return { pts: 0, isBoosted: false, isMalus: true, displayLabel: `💀${rawLabel}` };
   }
@@ -36,9 +163,12 @@ export function scoreWithBonusMalus(bs, val, mult, rawLabel) {
 }
 
 function refreshBoostedSector(game) {
-  game.boostedSector = (game.customRule && game.customRule.boostedSector)
-    ? rollBoostedSector(game.boostedSector)
-    : null;
+  if (game.customRule && game.customRule.boostedSector) {
+    if (!game.boostDeck) game.boostDeck = createBoostDeck();
+    game.boostedSector = rollBoostedSector(game.boostedSector, game.boostDeck);
+  } else {
+    game.boostedSector = null;
+  }
 }
 
 export function getCustomMatchTarget(game) {
@@ -48,10 +178,6 @@ export function getCustomMatchTarget(game) {
   const sorted = game.players.map((pl) => pl.legs).sort((a, b) => b - a);
   const secondBest = sorted.length > 1 ? sorted[1] : 0;
   return Math.max(r.targetWins, secondBest + 2);
-}
-
-export function getCustomTargetForPlayer(game) {
-  return getCustomMatchTarget(game);
 }
 
 function awardCustomLeg(game, winnerIdx, wonByBull, hooks) {
@@ -155,13 +281,13 @@ function handleBullResetRule(game, p, pts, hooks) {
   hooks.showToast('🔄 Règle de la bulle - reset manche ! Scores remis à 0.');
 }
 
-function handleActiveBullChallenge(game, p, pts, isBull, label, hooks) {
+function handleActiveBullChallenge(game, p, pts, isBull, label, hooks, isBoosted = false, isMalus = false) {
   const ch = game.bullChallenge;
   p.totalDarts += 1;
   p.totalPoints += pts;
   if (isBull) p.bulls += 1;
   if (!ch.isOvertime) {
-    p.roundDarts.push({ label, pts, isBull });
+    p.roundDarts.push({ label, pts, isBull, isBoosted, isMalus });
     p.roundScore += pts;
   }
   ch.pendingIdxs.shift();
@@ -212,7 +338,7 @@ export function applyCustomDart(game, val, mult, hooks) {
   }
 
   if (bullMode === 'win' && game.bullChallenge) {
-    handleActiveBullChallenge(game, p, pts, isBull, displayLabel, hooks);
+    handleActiveBullChallenge(game, p, pts, isBull, displayLabel, hooks, isBoosted, isMalus);
     return;
   }
 
@@ -281,8 +407,8 @@ export function getCustomCardInsight(game, p, idx, isAct) {
       const tieNeeded = leader.roundScore - p.roundScore;
 
       const bs = r.boostedSector && game.boostedSector ? game.boostedSector : null;
-      const malusNum = bs && bs.malusNum ? bs.malusNum : null;
-      const maxNormalDart = malusNum === 20 ? 57 : 60;
+      const malusNums = getMalusNums(bs);
+      const maxNormalDart = getMaxNormalDart(malusNums);
       const maxDartPts = bs ? Math.max(maxNormalDart, bs.num * 3 * bs.mult) : 60;
 
       if (needed <= 0) {
@@ -294,7 +420,7 @@ export function getCustomCardInsight(game, p, idx, isAct) {
           leaderName: leader.name,
           needed,
           tieNeeded,
-          route: getBeatScoreCheckout(needed, dartsLeft, malusNum)
+          route: getBeatScoreCheckout(needed, dartsLeft, malusNums)
         };
       }
       if (bs && needed <= dartsLeft * maxDartPts) {

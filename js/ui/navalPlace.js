@@ -114,6 +114,7 @@ export function navalToggleSector(num) {
     showToast('3 bateaux maximum (touchez-en un pour le retirer)');
     return;
   }
+  saveActiveMatch();
   renderNavalPlaceView();
 }
 
@@ -121,6 +122,7 @@ export function navalRandomDraft() {
   const g = state.game;
   if (!g || g.mode !== 'naval') return;
   g.navalDraft = generateRandomShips(3).map((s) => s.sector);
+  saveActiveMatch();
   playSound('multi');
   renderNavalPlaceView();
 }
@@ -129,6 +131,7 @@ export function navalClearDraft() {
   const g = state.game;
   if (!g || g.mode !== 'naval') return;
   g.navalDraft = [];
+  saveActiveMatch();
   playSound('undo');
   renderNavalPlaceView();
 }

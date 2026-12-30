@@ -81,14 +81,14 @@ export function addPlayerToDb(rawName) {
 export function saveActiveMatch() {
   const g = state.game;
   if (!g || g.statsRecorded) return;
-  const hist = Array.isArray(g.history) ? g.history.slice(-30) : [];
+  const hist = Array.isArray(g.history) ? g.history.slice(-10) : [];
   const payload = {
     savedAt: Date.now(),
     multiplier: state.multiplier,
     game: { ...g, history: hist }
   };
   if (!safeSave(KEYS.activeMatch, payload)) {
-    payload.game.history = hist.slice(-10);
+    payload.game.history = hist.slice(-3);
     if (!safeSave(KEYS.activeMatch, payload)) {
       payload.game.history = [];
       safeSave(KEYS.activeMatch, payload);
@@ -104,6 +104,18 @@ export function loadActiveMatch() {
   const minPlayers = (saved.game.mode === 'minigolf' || saved.game.mode === 'bowling') ? 1 : 2;
   if (saved.game.players.length < minPlayers) {
     return null;
+  }
+  if (saved.game.mode === 'minigolf' && (!Array.isArray(saved.game.mgCourse) || saved.game.mgCourse.length === 0)) {
+    return null;
+  }
+  if (saved.game.mode === 'bowling' && (!Array.isArray(saved.game.bwCourse) || saved.game.bwCourse.length === 0)) {
+    return null;
+  }
+  if (saved.game.mode === 'custom' && !saved.game.customRule) {
+    return null;
+  }
+  if (!Number.isInteger(saved.game.activeIdx) || saved.game.activeIdx < 0 || saved.game.activeIdx >= saved.game.players.length) {
+    saved.game.activeIdx = 0;
   }
   if (saved.game.customRule) {
     saved.game.customRule = normalizeRule(saved.game.customRule);

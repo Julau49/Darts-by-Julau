@@ -260,7 +260,7 @@ function buildChallenges() {
     (darts) => {
       let broken = false;
       for (let i = 1; i < darts.length; i++) if (darts[i].val <= darts[i - 1].val) broken = true;
-      if (darts[0] && darts[0].val >= 25) broken = true;
+      if (darts[0] && darts[0].val >= 20) broken = true;
       if (darts.length >= 2 && darts[1].val >= 25) broken = true;
       return {
         broken,
@@ -298,7 +298,7 @@ function buildChallenges() {
     (darts) => {
       let broken = false;
       for (let i = 1; i < darts.length; i++) if (darts[i].pts <= darts[i - 1].pts) broken = true;
-      if (darts[0] && darts[0].pts >= 60) broken = true;
+      if (darts[0] && darts[0].pts >= 57) broken = true;
       if (darts.length >= 2 && darts[1].pts >= 60) broken = true;
       return {
         broken,
@@ -501,6 +501,9 @@ function buildChallenges() {
     { kind: 'opposite' },
     { zeroEliminates: false },
     (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
       const vals = darts.filter((d) => d.val >= 1 && d.val <= 20).map((d) => d.val);
       let found = false;
       for (let i = 0; i < vals.length; i++) {
@@ -536,6 +539,9 @@ function buildChallenges() {
     { kind: 'sequence', seqDir: 'span', stepVals: [20, 2, 19] },
     { zeroEliminates: true },
     (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
       const vals = darts.filter((d) => d.val >= 1 && d.val <= 20).map((d) => d.val);
       const minV = vals.length ? Math.min(...vals) : 0;
       const maxV = vals.length ? Math.max(...vals) : 0;
@@ -1216,8 +1222,7 @@ export function applyDecathlonDart(game, val, mult, hooks) {
         item.pl.rank = finalRank;
       });
       game.finishedOrder = sorted.map((x) => x.idx);
-      hooks.playSound('win');
-      hooks.onFinishMatch();
+      hooks.onFinishMatch('win');
       return;
     }
 

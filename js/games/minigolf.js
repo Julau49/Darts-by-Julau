@@ -451,7 +451,8 @@ export function finalizeMinigolfHole(game, hooks) {
 
   game.mgHoleIdx += 1;
   game.legNumber = game.mgHoleIdx + 1;
-  game.activeIdx = 0;
+  game.legStarterIdx = ((game.legStarterIdx || 0) + 1) % game.players.length;
+  game.activeIdx = game.legStarterIdx;
   return false;
 }
 

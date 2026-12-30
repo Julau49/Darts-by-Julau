@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flechettes-v4-cache-v52';
+const CACHE_NAME = 'flechettes-v4-cache-v53';
 const ASSETS = [
   './',
   './index.html',
@@ -54,7 +54,7 @@ const ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
+      .then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -99,9 +99,10 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => {
           if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
-            return caches.match('./index.html').then((cached) => cached || caches.match('./'));
+            return caches.match('./index.html', { ignoreSearch: true })
+              .then((cached) => cached || caches.match('./', { ignoreSearch: true }));
           }
-          return caches.match(event.request);
+          return caches.match(event.request, { ignoreSearch: true });
         })
     );
     return;
@@ -109,7 +110,7 @@ self.addEventListener('fetch', (event) => {
 
   // Ressources lourdes/statiques (logo, manifest) : cache prioritaire + filet hors-ligne
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(event.request)
         .then((response) => {

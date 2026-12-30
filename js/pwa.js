@@ -7,6 +7,43 @@ import { playSound } from './audio.js';
 import { showToast } from './ui/feedback.js';
 
 let swReady = false;
+let pendingSwReload = false;
+let swReloading = false;
+
+function isActiveMatchVisible() {
+  return ['view-game', 'view-naval-place', 'view-training'].some((id) => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains('hidden');
+  });
+}
+
+function triggerSafeSwReload() {
+  if (swReloading) return;
+  try {
+    if (sessionStorage.getItem('flechettesV4_sw_reloaded') === '1') {
+      sessionStorage.removeItem('flechettesV4_sw_reloaded');
+      return;
+    }
+    sessionStorage.setItem('flechettesV4_sw_reloaded', '1');
+  } catch (e) {}
+  swReloading = true;
+  window.location.reload();
+}
+
+export function applyPendingSwUpdate() {
+  if (!pendingSwReload || isActiveMatchVisible()) return;
+  pendingSwReload = false;
+  triggerSafeSwReload();
+}
+
+function handleSwUpdateReady() {
+  if (isActiveMatchVisible()) {
+    pendingSwReload = true;
+    showToast('🔄 Mise à jour prête (appliquée au retour à l’accueil)');
+    return;
+  }
+  triggerSafeSwReload();
+}
 
 export function updateSwPill() {
   const el = document.getElementById('sw-pill');
@@ -28,6 +65,12 @@ export function initSW() {
   window.addEventListener('online', updateSwPill);
   window.addEventListener('offline', updateSwPill);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) {
+        handleSwUpdateReady();
+      }
+    });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       reg.update().catch(() => {});
       if (reg.active || navigator.serviceWorker.controller) {
@@ -41,6 +84,9 @@ export function initSW() {
             if (nw.state === 'activated') {
               swReady = true;
               updateSwPill();
+              if (hadController && !swReloading && !pendingSwReload) {
+                handleSwUpdateReady();
+              }
             }
           });
         }

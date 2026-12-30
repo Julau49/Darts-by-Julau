@@ -69,10 +69,3 @@ export const DOUBLE_SEQ = [
   'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10',
   'D11', 'D12', 'D13', 'D14', 'D15', 'D16', 'D17', 'D18', 'D19', 'D20', 'B50'
 ];
-
-export const RANDOM_POOL = [
-  'BULL', 'B50',
-  ...Array.from({ length: 20 }, (_, i) => 'T' + (i + 1)),
-  ...Array.from({ length: 20 }, (_, i) => 'D' + (i + 1)),
-  ...Array.from({ length: 20 }, (_, i) => 'S' + (i + 1))
-];

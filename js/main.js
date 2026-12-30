@@ -4,7 +4,7 @@
 import { state } from './state.js';
 import { initPlayers, updateHomePlayersCount } from './storage.js';
 import { initSound, toggleSound, playSound } from './audio.js';
-import { initSW, initWakeLock, toggleWakeLock } from './pwa.js';
+import { initSW, initWakeLock, toggleWakeLock, applyPendingSwUpdate } from './pwa.js';
 import { initStats, renderStatsView, setStatsMode, setStatsVariant, setStatsMgFilter, setStatsScope, setStatsBotDiff, setStatsSort, confirmResetStats, bindStatsEvents } from './stats.js';
 import { ensureRulesSeeded } from './games/custom/schema.js';
 import {
@@ -329,6 +329,7 @@ function bindGlobalActions() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    closeSniperModal();
     closeBowlingSvgModal();
     closeMinigolfSvgModal();
     closeLogoZoom();
@@ -349,6 +350,7 @@ document.addEventListener('DOMContentLoaded', () => {
   registerViewHandler('home', () => {
     renderResumeBanner();
     updateHomePlayersCount();
+    applyPendingSwUpdate();
   });
   registerViewHandler('players', renderPlayersDb);
   registerViewHandler('stats', renderStatsView);

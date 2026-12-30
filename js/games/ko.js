@@ -3,7 +3,13 @@
 ===================================================================== */
 import { dartLabel } from './entities.js';
 import { getBeatScoreCheckout } from '../checkout.js';
-import { rollBoostedSector, scoreWithBonusMalus } from './custom/engine.js';
+import {
+  rollBoostedSector,
+  scoreWithBonusMalus,
+  createBoostDeck,
+  getMalusNums,
+  getMaxNormalDart
+} from './custom/engine.js';
 
 function nextAliveKoIdx(game, fromIdx) {
   const n = game.players.length;
@@ -137,8 +143,7 @@ export function applyKoDart(game, val, mult, hooks) {
           .map((pl, idx) => ({ rank: pl.rank || 99, idx }))
           .sort((a, b) => a.rank - b.rank)
           .map((x) => x.idx);
-        hooks.playSound('ko');
-        hooks.onFinishMatch();
+        hooks.onFinishMatch('ko');
         return;
       }
 
@@ -157,7 +162,8 @@ export function applyKoDart(game, val, mult, hooks) {
       pl.roundScore = 0;
     });
     if (game.koBoostedSector) {
-      game.boostedSector = rollBoostedSector(game.boostedSector);
+      if (!game.boostDeck) game.boostDeck = createBoostDeck();
+      game.boostedSector = rollBoostedSector(game.boostedSector, game.boostDeck);
     }
     return;
   }
@@ -210,15 +216,15 @@ export function getKoCardInsight(game, p, idx, isAct) {
 
   const neededToBlock = bestOther.roundScore - p.roundScore;
   const bs = game.koBoostedSector && game.boostedSector ? game.boostedSector : null;
-  const malusNum = bs && bs.malusNum ? bs.malusNum : null;
-  const maxNormalDart = malusNum === 20 ? 57 : 60;
+  const malusNums = getMalusNums(bs);
+  const maxNormalDart = getMaxNormalDart(malusNums);
   const maxDartPts = bs ? Math.max(maxNormalDart, bs.num * 3 * bs.mult) : 60;
 
   if (neededToBlock <= dartsLeft * maxNormalDart) {
     return {
       kind: 'ko-block',
       needed: neededToBlock,
-      route: getBeatScoreCheckout(neededToBlock, dartsLeft, malusNum)
+      route: getBeatScoreCheckout(neededToBlock, dartsLeft, malusNums)
     };
   }
   if (bs && neededToBlock <= dartsLeft * maxDartPts) {

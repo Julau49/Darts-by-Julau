@@ -160,7 +160,10 @@ export function computeTrMetrics(tr) {
 
   const doubleSteps = Array.from(doubleStepsMap.values());
   const validatedDoubles = doubleSteps.filter((s) => s.validated).length;
-  const dartsOnValidated = doubleSteps.filter((s) => s.validated).reduce((acc, s) => acc + s.darts.length, 0);
+  const dartsOnValidated = doubleSteps.filter((s) => s.validated).reduce((acc, s) => {
+    const hitIdx = s.darts.findIndex((d) => d.hit);
+    return acc + (hitIdx >= 0 ? hitIdx + 1 : s.darts.length);
+  }, 0);
   const avgDartsPerDouble = validatedDoubles > 0 ? (dartsOnValidated / validatedDoubles).toFixed(1) : '—';
 
   const zoneCats = {

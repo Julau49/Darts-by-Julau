@@ -54,7 +54,7 @@ export function buildModeDescription(mode, cfg) {
       ? '<strong>Volée complète</strong> : chaque boxeur lance ses 3 flèches d\'affilée'
       : '<strong>1 par 1 (alterné)</strong> : chacun lance 1 flèche à tour de rôle';
     const boostTxt = c.koBoostedSector
-      ? ' <strong>⚡💀 Bonus / Malus :</strong> bonus (<strong>1–6</strong>) ×3 à ×5 &amp; malus (<strong>14–20</strong>) = <strong>0 pt</strong> à chaque round.'
+      ? ' <strong>⚡💀 Bonus / Malus :</strong> à chaque round, 1 bonus calibré (<strong>4–13</strong>, <strong>×2 à ×7</strong>) et 2 malus distincts (<strong>14–20</strong>, dont ≥1 dans <strong>17–20</strong>) à <strong>0 pt</strong>.'
       : '';
     return `Chaque joueur démarre à <strong>${koHp} PV</strong> (3 flèches/round, ${ordTxt}). À la fin de chaque round, le meilleur score devient la référence : chaque adversaire en dessous perd l'écart en PV (<strong>&gt; 30 PV = Coup Critique 💥</strong>). Le dernier debout gagne !${boostTxt}`;
   }

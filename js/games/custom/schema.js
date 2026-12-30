@@ -84,7 +84,7 @@ export function describeCustomRule(rule) {
     bullTxt = ' <strong>🔄 Bulle - reset manche :</strong> toute bulle (25 ou 50) annule immédiatement la manche et remet les scores à 0.';
   }
   const boostTxt = rule.boostedSector
-    ? ' <strong>⚡💀 Bonus / Malus :</strong> à chaque manche, un chiffre aléatoire (<strong>1–6</strong>) vaut <strong>×3 à ×5</strong> et un chiffre malus aléatoire (<strong>14–20</strong>) vaut <strong>0 pt</strong> sur tout son secteur.'
+    ? ' <strong>⚡💀 Bonus / Malus :</strong> à chaque manche, 1 bonus calibré (<strong>4–13</strong>, <strong>×2 à ×7</strong>) et 2 malus distincts (<strong>14–20</strong>, dont ≥1 dans <strong>17–20</strong>) à <strong>0 pt</strong> sur tout le secteur.'
     : '';
   return `Cumul sur <strong>${dTxt} par manche</strong> (${ordTxt}). ${winTxt}${bullTxt}${boostTxt}`;
 }

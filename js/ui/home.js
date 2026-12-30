@@ -103,7 +103,36 @@ export function renderPlayersDb() {
   list.innerHTML = state.savedPlayers.map((name, idx) => {
     const st = state.playerStats[name];
     const parts = [];
-    if (st && st.games > 0) {
+    if (st && st.byMode && typeof st.byMode === 'object') {
+      let multiGames = 0;
+      let multiWins = 0;
+      let soloGames = 0;
+      Object.entries(st.byMode).forEach(([modeKey, m]) => {
+        if (!m || modeKey.includes('__')) return;
+        const gCount = m.games || 0;
+        if (modeKey === 'minigolf') {
+          const mgMulti = m.mgMultiGames || 0;
+          multiGames += mgMulti;
+          multiWins += (m.mgMultiWins || 0);
+          soloGames += Math.max(0, gCount - mgMulti);
+        } else if (modeKey === 'bowling') {
+          const bwMulti = m.bwMultiGames || 0;
+          multiGames += bwMulti;
+          multiWins += (m.bwMultiWins || 0);
+          soloGames += Math.max(0, gCount - bwMulti);
+        } else {
+          multiGames += gCount;
+          multiWins += (m.wins || 0);
+        }
+      });
+      if (multiGames > 0) {
+        const multiLosses = Math.max(0, multiGames - multiWins);
+        parts.push(`${multiWins}V • ${multiLosses}D`);
+      }
+      if (soloGames > 0) {
+        parts.push(`${soloGames} solo`);
+      }
+    } else if (st && st.games > 0) {
       const losses = Math.max(0, st.games - st.wins);
       parts.push(`${st.wins}V • ${losses}D`);
     }
@@ -160,7 +189,9 @@ export function confirmDeletePlayerFromDb(name, onClearGame) {
 
         if (state.playerStats[name]) {
           delete state.playerStats[name];
-          delete state.expandedStats[name];
+          Object.keys(state.expandedStats).forEach((k) => {
+            if (k === name || k.endsWith(`:${name}`)) delete state.expandedStats[k];
+          });
           safeSave(KEYS.stats, state.playerStats);
         }
 

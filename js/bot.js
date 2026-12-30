@@ -4,6 +4,7 @@
 import { BOT_LEVELS, CRICKET_TARGETS, BOARD_ORDER } from './constants.js';
 import { polar, targetCenter, coordsToDart } from './boardGeometry.js';
 import { getCheckoutRoute, getBeatScoreCheckout, parseTokenTarget } from './checkout.js';
+import { getMalusNums, getMaxNormalDart } from './games/custom/engine.js';
 import { getDecathlonChallengeById } from './games/decathlon.js';
 import { getCurrentMinigolfHole, canValidateMinigolfNow } from './games/minigolf.js';
 import { getCurrentBowlingFrameCfg } from './games/bowling.js';
@@ -69,19 +70,21 @@ export function botAimAt(targetVal, targetMult, lvl, rolls, sigmaScale = 1, prev
 }
 
 function pickCombatAim(bs, baseMult, lvl, rolls) {
-  const malusNum = bs && bs.malusNum ? bs.malusNum : null;
+  const malusNums = getMalusNums(bs);
+  const malusSet = new Set(malusNums);
   const aware = (rolls[5] ?? 0.5) < (lvl.combatAwareness ?? 1);
   const safeHigh = aware
-    ? ([20, 19, 18, 17, 16, 15, 14].find((n) => n !== malusNum) || 20)
+    ? ([20, 19, 18, 17, 16, 15, 14].find((n) => !malusSet.has(n)) || 20)
     : 20;
-  const maxNormalDart = safeHigh * 3;
+  const maxNormalDart = aware ? getMaxNormalDart(malusNums) : safeHigh * 3;
   const boostPotential = bs ? bs.num * baseMult * bs.mult : 0;
   const threshold = lvl.aimRing === 'S'
-    ? (lvl.checkoutMax >= 60 ? 24 : 28)
-    : (lvl.checkoutMax >= 150 ? maxNormalDart : 54);
+    ? (lvl.checkoutMax >= 60 ? safeHigh : Math.max(16, safeHigh + 1))
+    : Math.max(safeHigh * 3, 48);
   return {
     safeHigh,
-    malusNum,
+    malusNums,
+    malusSet,
     maxNormalDart,
     aim: (aware && boostPotential >= threshold)
       ? { val: bs.num, mult: baseMult }
@@ -128,11 +131,24 @@ export function computeBotAction(game) {
   }
 
   if (game.mode === 'cricket') {
-    let target = CRICKET_TARGETS.find((t) => (p.marks[t] || 0) < 3);
-    if (!target) {
-      target = CRICKET_TARGETS.find((t) =>
-        game.players.some((op, i) => i !== game.activeIdx && (op.marks[t] || 0) < 3)
-      ) || 20;
+    const opponents = game.players.filter((_, i) => i !== game.activeIdx);
+    const scoreTargets = CRICKET_TARGETS.filter(
+      (t) => (p.marks[t] || 0) >= 3 && opponents.some((op) => (op.marks[t] || 0) < 3)
+    );
+    const isCutthroat = game.cricketVariant === 'cutthroat';
+    const trailingClassic = !isCutthroat && opponents.some((op) => (op.score || 0) > (p.score || 0));
+    const oppAlmostDoneCutthroat = isCutthroat && opponents.some((op) => {
+      const openCount = CRICKET_TARGETS.filter((t) => (op.marks[t] || 0) < 3).length;
+      return openCount >= 1 && openCount <= 2;
+    });
+    let target;
+    if (scoreTargets.length > 0 && (trailingClassic || oppAlmostDoneCutthroat)) {
+      target = scoreTargets[0];
+    } else {
+      target = CRICKET_TARGETS.find((t) => (p.marks[t] || 0) < 3);
+      if (!target) {
+        target = scoreTargets[0] || 20;
+      }
     }
     const shot = botAimAt(target, target === 25 ? 2 : baseMult, lvl, rolls, multiScale, prevTriples);
     if (CRICKET_TARGETS.includes(shot.val)) {
@@ -159,7 +175,7 @@ export function computeBotAction(game) {
     const r = game.customRule;
     const bs = r.boostedSector && game.boostedSector ? game.boostedSector : null;
     const combat = pickCombatAim(bs, baseMult, lvl, rolls);
-    const { malusNum, maxNormalDart } = combat;
+    const { malusNums, malusSet, maxNormalDart } = combat;
     let aim = combat.aim;
 
     if (r.bullRuleMode === 'win' && game.bullChallenge && game.bullChallenge.pendingIdxs[0] === game.activeIdx) {
@@ -176,14 +192,14 @@ export function computeBotAction(game) {
           if (needed > dartsLeft * maxNormalDart && bs && needed <= dartsLeft * maxDartPts) {
             aim = { val: bs.num, mult: 3 };
           } else if (needed > 0 && needed <= dartsLeft * maxNormalDart) {
-            const route = getBeatScoreCheckout(needed, dartsLeft, malusNum);
+            const route = getBeatScoreCheckout(needed, dartsLeft, malusNums);
             if (route && route.length > 0) aim = parseTokenTarget(route[0]);
           }
         } else if (
           dartsLeft === 1
           && needed > 0
           && needed <= 20
-          && needed !== malusNum
+          && !malusSet.has(needed)
           && (rolls[6] ?? 0.5) < (lvl.combatAwareness ?? 0.5)
         ) {
           aim = { val: needed, mult: 1 };
@@ -252,7 +268,24 @@ export function computeBotAction(game) {
     const dartIdx = darts.length;
     let aim = { val: 20, mult: baseMult };
 
-    if (hint.kind === 'cap' || hint.kind === 'closest') {
+    if (dartIdx === 2 && ch && (
+      ch.title === 'Total Pair Max'
+      || ch.title === 'Total Impair Max'
+      || ch.title === 'Multiple de 5 Max'
+      || ch.title === 'Multiple de 10 Max'
+    )) {
+      if (ch.title === 'Total Pair Max') {
+        aim = curSum % 2 === 1 ? { val: 19, mult: 1 } : { val: 20, mult: baseMult };
+      } else if (ch.title === 'Total Impair Max') {
+        aim = curSum % 2 === 0 ? { val: 19, mult: baseMult } : { val: 20, mult: baseMult };
+      } else if (ch.title === 'Multiple de 5 Max') {
+        const rem5 = (5 - (curSum % 5)) % 5;
+        aim = rem5 === 0 ? { val: 20, mult: baseMult } : { val: 15 + rem5, mult: 1 };
+      } else {
+        const rem10 = (10 - (curSum % 10)) % 10;
+        aim = rem10 === 0 ? { val: 20, mult: baseMult } : { val: 10 + rem10, mult: 1 };
+      }
+    } else if (hint.kind === 'cap' || hint.kind === 'closest') {
       const rem = hint.target - curSum;
       const dartsLeft = Math.max(1, 3 - dartIdx);
       const isCap = hint.kind === 'cap';
@@ -278,7 +311,7 @@ export function computeBotAction(game) {
         v = Math.min(v, Math.max(1, prev - (dartIdx === 1 ? 5 : 3)));
       } else if (hint.seqDir === 'asc' && dartIdx > 0 && darts[dartIdx - 1].val > 0) {
         const prev = darts[dartIdx - 1].val;
-        v = Math.max(v, Math.min(20, prev + (dartIdx === 1 ? 5 : 3)));
+        v = (dartIdx === 2 && prev >= 20) ? 25 : Math.max(v, Math.min(20, prev + (dartIdx === 1 ? 5 : 3)));
       } else if (hint.seqDir === 'sandwich' && dartIdx === 2 && darts[0].val > 0 && darts[1].val > 0) {
         if (darts[1].val > darts[0].val) {
           v = darts[1].val >= 20 ? 25 : Math.min(20, darts[1].val + 3);
@@ -293,9 +326,11 @@ export function computeBotAction(game) {
           v = (maxV - 1 >= 20 - minV) ? 1 : 20;
         }
       }
-      const m = (hint.stepMults && hint.stepMults[dartIdx])
-        ? (lvl.aimRing === 'T' ? hint.stepMults[dartIdx] : 1)
-        : 1;
+      const m = v === 25
+        ? 1
+        : ((hint.stepMults && hint.stepMults[dartIdx])
+          ? (lvl.aimRing === 'T' ? hint.stepMults[dartIdx] : 1)
+          : 1);
       aim = { val: v, mult: m };
     } else if (hint.kind === 'distinct') {
       const used = new Set(darts.map((d) => d.val));

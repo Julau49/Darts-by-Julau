@@ -5,7 +5,7 @@ import { CRICKET_TARGETS } from '../constants.js';
 import { state } from '../state.js';
 import { getCheckoutRoute, renderCheckoutPills } from '../checkout.js';
 import { rankBadge } from '../games/entities.js';
-import { getCustomMatchTarget, getCustomCardInsight } from '../games/custom/engine.js';
+import { getCustomMatchTarget, getCustomCardInsight, getMalusNums } from '../games/custom/engine.js';
 import { getKoCardInsight } from '../games/ko.js';
 import { getDecathlonChallengeById, getDecathlonPlayerStatus } from '../games/decathlon.js';
 import { formatParDiff } from '../games/minigolf.js';
@@ -16,6 +16,10 @@ import { esc, openModal } from './feedback.js';
 
 let lastAnimatedKoEventId = null;
 let lastAnimatedDecathlonKey = null;
+
+export function markKoEventSeen(eventId) {
+  lastAnimatedKoEventId = eventId || null;
+}
 
 export function syncMultUI() {
   [1, 2, 3].forEach((n) => {
@@ -823,19 +827,20 @@ function renderBoostedSectorUI(g) {
       const s1 = bs.num * bs.mult;
       const s2 = bs.num * 2 * bs.mult;
       const s3 = bs.num * 3 * bs.mult;
-      const malusHtml = bs.malusNum
+      const malusNums = getMalusNums(bs);
+      const malusHtml = malusNums.length > 0
         ? `
           <div class="bm-malus-box">
             <div style="text-align:left;">
               <div class="boost-pill-lbl" style="color:#fca5a5;">💀 Malus</div>
               <div style="font-size:10px;font-weight:800;color:#fecaca;">= 0 pt</div>
             </div>
-            <div class="bm-malus-num">${bs.malusNum}</div>
+            <div class="bm-malus-num">${malusNums.join(' · ')}</div>
           </div>`
         : '';
       slot.classList.remove('hidden');
       slot.innerHTML = `
-        <div class="boost-card ${bs.malusNum ? 'has-malus' : ''}">
+        <div class="boost-card ${malusNums.length > 0 ? 'has-malus' : ''}">
           <div class="bonus-malus-split">
             <div class="bm-side">
               <div class="boost-info">
@@ -860,10 +865,11 @@ function renderBoostedSectorUI(g) {
     }
   }
 
+  const malusSet = new Set(bs ? getMalusNums(bs) : []);
   document.querySelectorAll('#num-grid .key-btn').forEach((btn) => {
     const val = Number(btn.dataset.val);
     const active = !!(bs && val === bs.num);
-    const isMalus = !!(bs && bs.malusNum && val === bs.malusNum);
+    const isMalus = malusSet.has(val);
     btn.classList.toggle('is-boosted', active);
     btn.classList.toggle('is-malus', isMalus);
     const oldTag = btn.querySelector('.key-boost-tag');

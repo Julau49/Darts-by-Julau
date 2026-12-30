@@ -11,8 +11,8 @@ import { makeEntity, nextActiveIdx, rankBadge, computeRanking } from './entities
 import { applyX01Dart } from './x01.js';
 import { applyCricketDart } from './cricket.js';
 import { applyHorlogeDart } from './horloge.js';
-import { DEFAULT_RULE, normalizeRule, isBullRuleAllowed } from './custom/schema.js';
-import { applyCustomDart, rollBoostedSector } from './custom/engine.js';
+import { normalizeRule, isBullRuleAllowed } from './custom/schema.js';
+import { applyCustomDart, rollBoostedSector, createBoostDeck } from './custom/engine.js';
 import { applyKoDart } from './ko.js';
 import { applyNavalDart, generateRandomShips } from './naval.js';
 import { applyDecathlonDart, drawDecathlonChallengeIds } from './decathlon.js';
@@ -30,8 +30,8 @@ import {
 import { openModal, showToast } from '../ui/feedback.js';
 import { showView, buildModeDescription, syncSetupFromGame } from '../ui/navigation.js';
 import { openSetup } from '../ui/setup.js';
-import { renderGame, syncMultUI } from '../ui/gameBoard.js';
-import { markBowlingEventSeen } from '../ui/bowlingBoard.js';
+import { renderGame, syncMultUI, markKoEventSeen } from '../ui/gameBoard.js';
+import { markBowlingEventSeen, clearBowlingAnimTimer } from '../ui/bowlingBoard.js';
 import { renderWinView } from '../ui/win.js';
 
 export function clearBotTimer() {
@@ -39,6 +39,7 @@ export function clearBotTimer() {
     clearTimeout(state.botTimer);
     state.botTimer = null;
   }
+  clearBowlingAnimTimer();
 }
 
 export function isBotTurn() {
@@ -67,11 +68,11 @@ export function pushHistory() {
     activeIdx: g.activeIdx,
     bullChallenge: g.bullChallenge,
     boostedSector: g.boostedSector || null,
+    boostDeck: g.boostDeck || null,
     lastCombatEvent: g.lastCombatEvent || null,
     navalPhase: g.navalPhase || null,
     navalEvent: g.navalEvent || null,
     decathlonChallengeId: g.decathlonChallengeId || null,
-    decathlonPool: g.decathlonPool || null,
     lastDecathlonEvent: g.lastDecathlonEvent || null,
     mgHoleIdx: g.mgHoleIdx ?? 0,
     mgPot: g.mgPot ?? 1,
@@ -94,10 +95,10 @@ export function setMultiplier(m) {
   playSound('dart');
 }
 
-export function finishMatch() {
+export function finishMatch(finishSound = 'win') {
   const g = state.game;
   clearBotTimer();
-  playSound('win');
+  playSound(finishSound || 'win');
   safeRemove(KEYS.activeMatch);
   const ranking = computeRanking(g);
   g.lastRanking = ranking;
@@ -174,7 +175,7 @@ const engineHooks = {
   playSound,
   showToast,
   onPlayerFinishedRank: (idx) => handlePlayerFinishedRank(idx),
-  onFinishMatch: () => finishMatch()
+  onFinishMatch: (sound) => finishMatch(sound)
 };
 
 function afterHumanOrBotMove(finished) {
@@ -434,6 +435,10 @@ export function startGame(customEntities, customRuleOverride) {
     });
   }
 
+  const hasBoostMalus = (m === 'custom' && customRule && customRule.boostedSector) || koBoosted;
+  const boostDeck = hasBoostMalus ? createBoostDeck() : null;
+  const boostedSector = hasBoostMalus ? rollBoostedSector(null, boostDeck) : null;
+
   state.game = {
     mode: m,
     isTeamMode: isTeam,
@@ -469,9 +474,8 @@ export function startGame(customEntities, customRuleOverride) {
     bwFrameIdx: 0,
     bwLastEvent: null,
     bullChallenge: null,
-    boostedSector: ((m === 'custom' && customRule && customRule.boostedSector) || koBoosted)
-      ? rollBoostedSector()
-      : null,
+    boostDeck,
+    boostedSector,
     legNumber: 1,
     legStarterIdx: 0,
     activeIdx: 0,
@@ -541,6 +545,8 @@ export function undoLast() {
   Object.assign(g, prev);
   if (state.game.mode === 'bowling') {
     markBowlingEventSeen(state.game.bwLastEvent ? state.game.bwLastEvent.id : null);
+  } else if (state.game.mode === 'ko') {
+    markKoEventSeen(state.game.lastCombatEvent ? state.game.lastCombatEvent.id : null);
   }
 
   state.multiplier = 1;
@@ -566,10 +572,12 @@ export function rematch(strategy) {
     botDifficulty: p.botDifficulty
   }));
   let next = [...orig];
-  if (strategy === 'loser' && g.lastRanking) {
-    const lName = g.lastRanking[g.lastRanking.length - 1].p.name;
-    const idx = orig.findIndex((e) => e.name === lName);
-    if (idx >= 0) next = [orig[idx], ...orig.filter((_, i) => i !== idx)];
+  if (strategy === 'loser' && g.lastRanking && g.lastRanking.length > 0) {
+    const lastEntry = g.lastRanking[g.lastRanking.length - 1];
+    const lIdx = typeof lastEntry.idx === 'number'
+      ? lastEntry.idx
+      : orig.findIndex((e) => e.name === lastEntry.p.name);
+    if (lIdx >= 0 && lIdx < orig.length) next = [orig[lIdx], ...orig.filter((_, i) => i !== lIdx)];
   } else if (strategy === 'rotate' && orig.length > 1) {
     next = [...orig.slice(1), orig[0]];
   }

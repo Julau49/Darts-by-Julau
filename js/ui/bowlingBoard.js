@@ -13,8 +13,17 @@ import { esc, openModal } from './feedback.js';
 import { playSound } from '../audio.js';
 
 let lastAnimatedBwEventId = null;
+let bowlingAnimTimer = null;
+
+export function clearBowlingAnimTimer() {
+  if (bowlingAnimTimer) {
+    clearTimeout(bowlingAnimTimer);
+    bowlingAnimTimer = null;
+  }
+}
 
 export function markBowlingEventSeen(eventId) {
+  clearBowlingAnimTimer();
   lastAnimatedBwEventId = eventId || null;
 }
 
@@ -166,6 +175,7 @@ function renderBowlingLaneSvg(g, ev, isFresh, targetNum) {
 }
 
 export function renderBowlingArena(g) {
+  clearBowlingAnimTimer();
   const slot = document.getElementById('bowling-arena-slot');
   if (!slot) return;
   if (!g || g.mode !== 'bowling') {
@@ -248,6 +258,23 @@ export function renderBowlingArena(g) {
       </div>
     </div>
   `;
+
+  if (ev && ev.rackCleared && isFresh) {
+    const evId = ev.id;
+    const targetNum = cfg.targetNum;
+    bowlingAnimTimer = setTimeout(() => {
+      bowlingAnimTimer = null;
+      const viewGame = document.getElementById('view-game');
+      const curG = state.game;
+      if (!viewGame || viewGame.classList.contains('hidden')) return;
+      if (!curG || curG.mode !== 'bowling') return;
+      if (!curG.bwLastEvent || curG.bwLastEvent.id !== evId) return;
+      const stage = document.querySelector('#bowling-arena-slot .bw-lane-stage');
+      if (stage) {
+        stage.innerHTML = renderBowlingLaneSvg(curG, null, false, targetNum);
+      }
+    }, 760);
+  }
 }
 
 export function renderBowlingKeypad(g) {

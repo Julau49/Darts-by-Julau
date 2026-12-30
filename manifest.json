@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Fléchettes V4",
   "short_name": "Fléchettes V4",
-  "description": "Compteur de fléchettes : 501, 301, Cricket, Tour de l'Horloge et règles personnalisées.",
+  "description": "Compteur de fléchettes : 501, 301, Cricket, Horloge, Duel, Boxe KO, Bataille navale, Party, Mini-Golf, Bowling et Entraînement.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

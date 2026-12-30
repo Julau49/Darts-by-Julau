@@ -188,17 +188,6 @@ export function getBowlingShotRawPins(shotType) {
   return 0;
 }
 
-export function evaluateBowlingShotLabel(shotType, targetNum, knocked, isStrike, isSpare, isGutter) {
-  if (isStrike) return 'X';
-  if (isSpare) return '/';
-  if (isGutter || knocked === 0) return '—';
-  if (shotType === 'double') return `${knocked} (D${targetNum})`;
-  if (shotType === 'inner') return `${knocked} (PS${targetNum})`;
-  if (shotType === 'outer') return `${knocked} (GS${targetNum})`;
-  if (shotType && shotType.startsWith('neighbor')) return `${knocked} (Vois.)`;
-  return String(knocked);
-}
-
 function computeTrailingStrikeStreak(bwFrames, curFrameIdx) {
   let streak = 0;
   for (let i = curFrameIdx; i >= 0; i--) {
@@ -258,8 +247,12 @@ export function applyBowlingShot(game, shotType, hooks) {
     ? [...p.bwStandingPins]
     : Array(10).fill(true);
 
-  const rawPins = getBowlingShotRawPins(shotType);
-  const pinsHit = pickPinsToKnock(pinsBefore, rawPins, shotType);
+  const effectiveShotType = shotType === 'neighbor'
+    ? (Math.random() < 0.5 ? 'neighbor-left' : 'neighbor-right')
+    : shotType;
+
+  const rawPins = getBowlingShotRawPins(effectiveShotType);
+  const pinsHit = pickPinsToKnock(pinsBefore, rawPins, effectiveShotType);
   const knocked = pinsHit.length;
   const remainingBefore = pinsBefore.filter(Boolean).length;
   const pinsAfter = [...pinsBefore];
@@ -276,7 +269,7 @@ export function applyBowlingShot(game, shotType, hooks) {
   const isGutter = knocked === 0;
 
   frame.rolls.push(knocked);
-  frame.shotTypes.push(shotType);
+  frame.shotTypes.push(effectiveShotType);
   if (rollIndex === 0 && isStrike) frame.isStrike = true;
   if (!isLastFrame && rollIndex === 1 && isSpare) frame.isSpare = true;
   if (isLastFrame && rollIndex === 1 && frame.rolls[0] < 10 && frame.rolls[0] + knocked === 10) {
@@ -325,14 +318,14 @@ export function applyBowlingShot(game, shotType, hooks) {
     frameNumber: fIdx + 1,
     rollNumber: rollIndex + 1,
     targetNum: cfg.targetNum,
-    shotType,
+    shotType: effectiveShotType,
     knocked,
     remainingAfter,
     kind,
     strikeStreak,
     pinsBefore,
     pinsHit,
-    pinsAfter: frameFinished || (isLastFrame && (isStrike || isSpare)) ? pinsAfter : pinsAfter,
+    pinsAfter,
     rackCleared: isStrike || isSpare,
     frameFinished
   };

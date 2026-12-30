@@ -99,41 +99,111 @@ const HIGH_SCORERS = [
   { p: 51, l: 'T17' }, { p: 54, l: 'T18' }, { p: 57, l: 'T19' }, { p: 60, l: 'T20' }
 ];
 
-export function getBeatScoreCheckout(needed, dartsLeft, excludedNum) {
-  const maxSingleDart = excludedNum === 20 ? 57 : 60;
-  const maxSingleVal = excludedNum === 20 ? 19 : 20;
-  if (needed <= 0 || dartsLeft <= 0 || needed > dartsLeft * maxSingleDart) return null;
-  const isSafe = (tok) => !excludedNum || parseTokenTarget(tok).val !== excludedNum;
-  if (dartsLeft === 1) {
-    if (needed <= 20 && needed !== excludedNum) return [String(needed)];
-    const hit = ONE_DART_MIN_TARGETS.find((t) => t.p >= needed && isSafe(t.l));
-    return hit ? [hit.l] : [excludedNum === 20 ? 'T19' : 'T20'];
+function toExcludedSet(excludedNums) {
+  const s = new Set();
+  if (excludedNums instanceof Set) {
+    excludedNums.forEach((n) => {
+      if (typeof n === 'number' && !Number.isNaN(n)) s.add(n);
+    });
+  } else if (Array.isArray(excludedNums)) {
+    excludedNums.forEach((n) => {
+      if (typeof n === 'number' && !Number.isNaN(n)) s.add(n);
+    });
+  } else if (typeof excludedNums === 'number' && !Number.isNaN(excludedNums)) {
+    s.add(excludedNums);
   }
-  if (needed <= dartsLeft * maxSingleVal) {
+  return s;
+}
+
+export function getBeatScoreCheckout(needed, dartsLeft, excludedNums) {
+  const excluded = toExcludedSet(excludedNums);
+  const isSafe = (tok) => !excluded.has(parseTokenTarget(tok).val);
+
+  let maxSingleVal = 0;
+  for (let n = 20; n >= 1; n--) {
+    if (!excluded.has(n)) {
+      maxSingleVal = n;
+      break;
+    }
+  }
+  let maxSingleDart = 0;
+  for (let i = 0; i < CO_ALL.length; i++) {
+    if (isSafe(CO_ALL[i].l) && CO_ALL[i].p > maxSingleDart) {
+      maxSingleDart = CO_ALL[i].p;
+    }
+  }
+
+  if (needed <= 0 || dartsLeft <= 0 || maxSingleDart === 0 || needed > dartsLeft * maxSingleDart) {
+    return null;
+  }
+  if (dartsLeft === 1) {
+    if (needed <= 20 && !excluded.has(needed)) return [String(needed)];
+    if (needed <= 20) {
+      for (let v = needed + 1; v <= 20; v++) {
+        if (!excluded.has(v)) return [String(v)];
+      }
+    }
+    const hit = ONE_DART_MIN_TARGETS.find((t) => t.p >= needed && isSafe(t.l));
+    if (hit) return [hit.l];
+    const fb = CO_ALL.find((c) => isSafe(c.l) && c.p === maxSingleDart);
+    return fb ? [fb.l] : null;
+  }
+  if (maxSingleVal > 0 && needed <= dartsLeft * maxSingleVal) {
+    const pickSafeSimple = (target, exactOrHigher = false) => {
+      const top = Math.min(maxSingleVal, Math.max(1, target));
+      for (let v = top; v >= 1; v--) {
+        if (!excluded.has(v)) return v;
+      }
+      if (exactOrHigher) {
+        for (let v = top + 1; v <= 20; v++) {
+          if (!excluded.has(v)) return v;
+        }
+      }
+      return maxSingleVal;
+    };
     const res = [];
     let rem = needed;
     let left = dartsLeft;
-    while (rem > maxSingleVal && left > 1) {
+    while (left > 1 && rem > maxSingleVal) {
       res.push(String(maxSingleVal));
       rem -= maxSingleVal;
       left -= 1;
     }
-    if (rem > 0) {
-      if (rem === excludedNum && rem > 1 && left > 1) {
-        res.push('1', String(rem - 1));
-      } else {
-        res.push(rem === excludedNum ? String(rem + 1) : String(rem));
+    while (left > 1 && rem > 0) {
+      if (!excluded.has(rem)) {
+        res.push(String(rem));
+        rem = 0;
+        break;
       }
+      const chunk = pickSafeSimple(Math.min(maxSingleVal, rem - 1), false);
+      res.push(String(chunk));
+      rem -= chunk;
+      left -= 1;
+    }
+    if (rem > 0) {
+      let last = null;
+      for (let v = rem; v <= 20; v++) {
+        if (!excluded.has(v)) {
+          last = String(v);
+          break;
+        }
+      }
+      if (!last) {
+        const hit = ONE_DART_MIN_TARGETS.find((t) => t.p >= rem && isSafe(t.l));
+        last = hit ? hit.l : String(maxSingleVal);
+      }
+      res.push(last);
     }
     return res.slice(0, dartsLeft);
   }
   const maxRemWithSingles = (dartsLeft - 1) * maxSingleVal;
   const safeHigh = HIGH_SCORERS.filter((h) => isSafe(h.l));
-  const fallbackHigh = safeHigh[safeHigh.length - 1] || { p: 60, l: 'T20' };
+  const fallbackHigh = safeHigh[safeHigh.length - 1] || CO_ALL.find((c) => isSafe(c.l) && c.p === maxSingleDart);
   const chosen = safeHigh.find((h) => needed - h.p <= maxRemWithSingles) || fallbackHigh;
+  if (!chosen) return null;
   const restNeeded = needed - chosen.p;
   if (restNeeded <= 0) return [chosen.l];
-  const tail = getBeatScoreCheckout(restNeeded, dartsLeft - 1, excludedNum);
+  const tail = getBeatScoreCheckout(restNeeded, dartsLeft - 1, excluded);
   return tail ? [chosen.l, ...tail] : [chosen.l];
 }
 

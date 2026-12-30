@@ -118,7 +118,7 @@ export function renderMinigolfArena(g) {
 
   let prevHoleBanner = '';
   const ev = g.mgLastHoleEvent;
-  if (ev && g.activeIdx === 0 && darts.length === 0) {
+  if (ev && g.activeIdx === (g.legStarterIdx || 0) && darts.length === 0) {
     const resList = Array.isArray(ev.results) ? ev.results : [];
     let bannerTitle = '';
     let bannerSub = '';

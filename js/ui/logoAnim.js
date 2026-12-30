@@ -22,7 +22,7 @@ function preloadLogoLayers() {
 function buildLogoMarkup() {
   return `
     <div class="logo-cinema-shell">
-      <img class="logo-layer-img logo-base-layer" src="${BASE_SRC}" alt="Logo BEX V4" draggable="false" />
+      <img class="logo-layer-img logo-base-layer" src="${BASE_SRC}" alt="Logo Fléchettes V4" draggable="false" />
       <svg class="logo-impact-fx" viewBox="0 0 1000 1000" aria-hidden="true">
         <circle class="logo-impact-ring" cx="718.3" cy="481.9" r="22" fill="none" stroke="#fef08a" stroke-width="5"/>
         <circle class="logo-impact-ring2" cx="718.3" cy="481.9" r="14" fill="none" stroke="#ffffff" stroke-width="3.5"/>
@@ -72,6 +72,7 @@ export function closeLogoZoom() {
     impactTimer = null;
   }
   const lm = document.getElementById('logo-modal');
-  if (lm) lm.classList.add('hidden');
+  if (!lm || lm.classList.contains('hidden')) return;
+  lm.classList.add('hidden');
   playSound('undo');
 }
