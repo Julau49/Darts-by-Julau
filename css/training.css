@@ -531,18 +531,7 @@
     font-size: 11px;
   }
 
-  #view-training .tr-darts-strip {
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
-  justify-content: flex-end;
-}
-
-.tr-metric-lbl {
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.tr-metrics-row {
+  .tr-metrics-row {
     grid-template-columns: repeat(2, 1fr);
   }
 

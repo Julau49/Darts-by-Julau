@@ -177,7 +177,7 @@ export function confirmDeletePlayerFromDb(name, onClearGame) {
   const st = state.playerStats[name];
   const totalG = st ? ((st.games || 0) + (st.botGames || 0)) : 0;
   const msg = totalG > 0
-    ? `Supprimer <strong>${esc(name)}</strong> de la base de joueurs ainsi que <strong>toutes ses statistiques et son historique</strong> (${totalG} partie${totalG > 1 ? 's' : ''}) ?`
+    ? `Supprimer <strong>${esc(name)}</strong> de la base de joueurs ainsi que <strong>toutes ses statistiques et sa présence dans les classements</strong> (${totalG} partie${totalG > 1 ? 's' : ''}) ?`
     : `Supprimer <strong>${esc(name)}</strong> de la base de joueurs ?`;
 
   openModal('Supprimer ce joueur ?', msg, [

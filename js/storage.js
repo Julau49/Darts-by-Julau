@@ -153,7 +153,7 @@ const MODE_LABELS_LOG = {
   cricket: 'Cricket',
   horloge: 'Horloge',
   custom: 'Duel 3 fléchettes',
-  ko: 'Boxe (KO)',
+  ko: 'Boxe',
   naval: 'Bataille navale',
   decathlon: 'Party',
   minigolf: 'Mini-Golf',
@@ -364,6 +364,24 @@ export function mergeBackupData(current, incoming, mode = 'merge') {
         });
       }
     });
+    let games = 0;
+    let wins = 0;
+    Object.entries(target.byMode).forEach(([mk, mv]) => {
+      if (!mv || mk.includes('__')) return;
+      games += mv.games || 0;
+      wins += mv.wins || 0;
+    });
+    let botGames = 0;
+    let botWins = 0;
+    Object.entries(target.botByMode).forEach(([mk, mv]) => {
+      if (!mv || mk.includes('__')) return;
+      botGames += mv.games || 0;
+      botWins += mv.wins || 0;
+    });
+    target.games = games;
+    target.wins = wins;
+    target.botGames = botGames;
+    target.botWins = botWins;
   });
 
   const logById = new Map();

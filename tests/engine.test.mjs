@@ -488,6 +488,10 @@ describe('Sauvegarde JSON, Profil Joueur, MatchLog & engineHooks (v55)', () => {
           byMode: {
             '501': { games: 5, wins: 4, darts: 120, points: 2500 }, // déjà présent -> ne doit PAS écraser/doubler
             bowling: { games: 1, wins: 1, bwMultiGames: 1, bwMultiWins: 1 } // absent -> doit être ajouté
+          },
+          botByMode: {
+            '501': { games: 2, wins: 1 },
+            '501__straight': { games: 2, wins: 1 } // sous-clé ignorée pour le total racine
           }
         },
         Chloé: { games: 1, wins: 1, byMode: { '301': { games: 1, wins: 1 } } }
@@ -510,6 +514,10 @@ describe('Sauvegarde JSON, Profil Joueur, MatchLog & engineHooks (v55)', () => {
     assert.deepEqual(merged.players, ['Alice', 'Bob', 'Chloé']);
     assert.equal(merged.stats.Alice.byMode['501'].games, 2, 'Mode existant conservé sans doublon');
     assert.equal(merged.stats.Alice.byMode.bowling.games, 1, 'Nouveau mode ajouté');
+    assert.equal(merged.stats.Alice.games, 3, 'Total racine games recalculé après fusion');
+    assert.equal(merged.stats.Alice.wins, 2, 'Total racine wins recalculé après fusion');
+    assert.equal(merged.stats.Alice.botGames, 2, 'Total racine botGames recalculé après fusion');
+    assert.equal(merged.stats.Alice.botWins, 1, 'Total racine botWins recalculé après fusion');
     assert.equal(merged.stats.Chloé.byMode['301'].games, 1, 'Nouveau joueur ajouté');
     assert.equal(merged.matchLog.length, 2, 'matchLog fusionné par id unique');
     assert.equal(merged.matchLog[0].id, 'm2', 'ordre antéchronologique');
@@ -540,6 +548,17 @@ describe('Sauvegarde JSON, Profil Joueur, MatchLog & engineHooks (v55)', () => {
     assert.equal(prof.bestMode.mode, 'minigolf');
     assert.equal(prof.favoriteOpp.name, 'Chloé');
     assert.equal(prof.nemesisOpp.name, 'Bob');
+
+    const onlyLossProf = computePlayerProfile('Alice', {
+      Alice: {
+        games: 3, wins: 0, botGames: 0, botWins: 0,
+        byMode: {
+          '501': { games: 3, wins: 0, h2h: { Bob: { games: 3, wins: 0 } } }
+        }
+      }
+    });
+    assert.equal(onlyLossProf.favoriteOpp, null);
+    assert.equal(onlyLossProf.nemesisOpp.name, 'Bob');
   });
 
   test('appendMatchLog / buildMatchLogEntry respecte le plafond de 20 entrées et l’ordre antéchronologique', () => {

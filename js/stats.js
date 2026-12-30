@@ -1915,7 +1915,7 @@ export function computePlayerProfile(name, statsMap) {
     } else if (modeKey === 'horloge' && m.bestDarts > 0) {
       records.push({ label: 'Horloge', value: `Record ${m.bestDarts} flèches` });
     } else if (modeKey === 'ko' && m.bestHit > 0) {
-      records.push({ label: 'Boxe (KO)', value: `Plus gros coup : -${m.bestHit} PV` });
+      records.push({ label: 'Boxe', value: `Plus gros coup : -${m.bestHit} PV` });
     } else if (modeKey === 'minigolf' && m.games > 0) {
       const diffTxt = typeof m.mgBestParDiff === 'number'
         ? formatMgParDiff(m.mgBestParDiff)
@@ -1954,10 +1954,12 @@ export function computePlayerProfile(name, statsMap) {
   if (h2hList.length > 0) {
     const byBest = [...h2hList].sort((a, b) => (b.rate - a.rate) || ((b.wins - b.losses) - (a.wins - a.losses)) || (b.games - a.games));
     const byWorst = [...h2hList].sort((a, b) => (a.rate - b.rate) || ((a.wins - a.losses) - (b.wins - b.losses)) || (b.games - a.games));
-    favoriteOpp = byBest[0];
-    if (h2hList.length > 1 || byWorst[0].losses > byWorst[0].wins) {
-      if (!favoriteOpp || byWorst[0].name !== favoriteOpp.name) nemesisOpp = byWorst[0];
-      else if (h2hList.length > 1) nemesisOpp = byWorst[1];
+    if (byBest[0].wins > 0 && byBest[0].rate >= 50) {
+      favoriteOpp = byBest[0];
+    }
+    const worstCandidate = byWorst.find((x) => !favoriteOpp || x.name !== favoriteOpp.name);
+    if (worstCandidate && worstCandidate.rate < 50) {
+      nemesisOpp = worstCandidate;
     }
   }
 
