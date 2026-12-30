@@ -707,6 +707,12 @@ export function setStatsMgFilter(key, val) {
   playSound('dart');
 }
 
+export function toggleMgFilters() {
+  state.statsMgFiltersOpen = !state.statsMgFiltersOpen;
+  renderStatsView();
+  playSound('dart');
+}
+
 export function setStatsScope(scope) {
   state.statsScope = scope === 'bot' ? 'bot' : 'human';
   renderStatsView();
@@ -740,38 +746,48 @@ function buildVariantBar(mode) {
       mgRow.innerHTML = '';
     } else {
       const f = state.statsMgFilter || { holes: 'all', scoring: 'all', obstacles: 'all' };
+      const activeSummary = getMgFilterLabel(f) || 'Tous';
+      const isFiltered = !isMgFilterAll(f);
+      const isOpen = !!state.statsMgFiltersOpen;
       mgRow.classList.remove('hidden');
       mgRow.innerHTML = `
-        <div class="mg-filter-group">
-          <span class="mg-filter-lbl">Format</span>
-          <div class="seg-group">
-            ${[
-              { k: 'all', l: 'Tous' },
-              { k: '9', l: '9 trous' },
-              { k: '18', l: '18 trous' }
-            ].map((o) => `<button type="button" class="seg-btn ${f.holes === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="holes" data-v="${o.k}">${o.l}</button>`).join('')}
+        <button type="button" class="mg-filter-toggle ${isFiltered ? 'is-filtered' : ''} ${isOpen ? 'is-open' : ''}" data-action="toggle-mg-filters" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <span>🎛️ Filtres : <strong>${esc(activeSummary)}</strong></span>
+          <span class="mg-filter-caret">${isOpen ? '▴' : '▾'}</span>
+        </button>
+        ${isOpen ? `
+        <div class="mg-filter-drawer">
+          <div class="mg-filter-group">
+            <span class="mg-filter-lbl">Format</span>
+            <div class="seg-group">
+              ${[
+                { k: 'all', l: 'Tous' },
+                { k: '9', l: '9 trous' },
+                { k: '18', l: '18 trous' }
+              ].map((o) => `<button type="button" class="seg-btn ${f.holes === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="holes" data-v="${o.k}">${o.l}</button>`).join('')}
+            </div>
           </div>
-        </div>
-        <div class="mg-filter-group">
-          <span class="mg-filter-lbl">Scoring</span>
-          <div class="seg-group">
-            ${[
-              { k: 'all', l: 'Tous' },
-              { k: 'stroke', l: 'Total coups' },
-              { k: 'skins', l: 'Trou par trou' }
-            ].map((o) => `<button type="button" class="seg-btn ${f.scoring === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="scoring" data-v="${o.k}">${o.l}</button>`).join('')}
+          <div class="mg-filter-group">
+            <span class="mg-filter-lbl">Scoring</span>
+            <div class="seg-group">
+              ${[
+                { k: 'all', l: 'Tous' },
+                { k: 'stroke', l: 'Total coups' },
+                { k: 'skins', l: 'Trou par trou' }
+              ].map((o) => `<button type="button" class="seg-btn ${f.scoring === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="scoring" data-v="${o.k}">${o.l}</button>`).join('')}
+            </div>
           </div>
-        </div>
-        <div class="mg-filter-group">
-          <span class="mg-filter-lbl">Obstacles</span>
-          <div class="seg-group">
-            ${[
-              { k: 'all', l: 'Tous' },
-              { k: 'obs', l: 'Activés' },
-              { k: 'noobs', l: 'Classique' }
-            ].map((o) => `<button type="button" class="seg-btn ${f.obstacles === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="obstacles" data-v="${o.k}">${o.l}</button>`).join('')}
+          <div class="mg-filter-group">
+            <span class="mg-filter-lbl">Obstacles</span>
+            <div class="seg-group">
+              ${[
+                { k: 'all', l: 'Tous' },
+                { k: 'obs', l: 'Activés' },
+                { k: 'noobs', l: 'Classique' }
+              ].map((o) => `<button type="button" class="seg-btn ${f.obstacles === o.k ? 'active' : ''}" data-action="stats-mg-filter" data-k="obstacles" data-v="${o.k}">${o.l}</button>`).join('')}
+            </div>
           </div>
-        </div>
+        </div>` : ''}
       `;
     }
   }

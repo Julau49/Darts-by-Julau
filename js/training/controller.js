@@ -344,36 +344,36 @@ function renderTrLive() {
   if (tr.drillId === 'free') {
     statsRowHtml = `
       <div class="tr-metrics-row">
-        <div><div style="font-size:13px;font-weight:900;color:var(--green);">${m.totalPts}</div><div style="font-size:9.5px;color:var(--muted);">Score total</div></div>
-        <div><div style="font-size:13px;font-weight:900;color:var(--cyan);">${m.avg3}</div><div style="font-size:9.5px;color:var(--muted);">Moy. 3 fl.</div></div>
-        <div><div style="font-size:13px;font-weight:900;color:var(--amber);">${m.bestVisit}</div><div style="font-size:9.5px;color:var(--muted);">Record volée</div></div>
-        <div><div style="font-size:13px;font-weight:900;">${m.triples}T / ${m.doubles}D</div><div style="font-size:9.5px;color:var(--muted);">Bonus</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--green);">${m.totalPts}</div><div class="tr-metric-lbl">Score total</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--cyan);">${m.avg3}</div><div class="tr-metric-lbl">Moy. 3 fl.</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--amber);">${m.bestVisit}</div><div class="tr-metric-lbl">Record volée</div></div>
+        <div><div style="font-size:13px;font-weight:900;">${m.triples}T / ${m.doubles}D</div><div class="tr-metric-lbl">Bonus</div></div>
       </div>
     `;
   } else if (tr.drillId === 'doubles') {
     statsRowHtml = `
       <div class="tr-metrics-row">
-        <div><div style="font-size:13px;font-weight:900;color:var(--green);">${m.validatedDoubles}/${m.doubleSteps.length}</div><div style="font-size:9.5px;color:var(--muted);">Validés</div></div>
-        <div><div style="font-size:13px;font-weight:900;color:var(--cyan);">${m.hitRate !== null ? m.hitRate + '%' : '—'}</div><div style="font-size:9.5px;color:var(--muted);">Réussite</div></div>
-        <div><div style="font-size:13px;font-weight:900;color:var(--amber);">${tr.doublesInStep + 1}/3</div><div style="font-size:9.5px;color:var(--muted);">Essai</div></div>
-        <div><div style="font-size:13px;font-weight:900;">${m.meanDist !== null ? m.meanDist + ' mm' : '—'}</div><div style="font-size:9.5px;color:var(--muted);">Écart moy.</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--green);">${m.validatedDoubles}/${m.doubleSteps.length}</div><div class="tr-metric-lbl">Validés</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--cyan);">${m.hitRate !== null ? m.hitRate + '%' : '—'}</div><div class="tr-metric-lbl">Réussite</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--amber);">${tr.doublesInStep + 1}/3</div><div class="tr-metric-lbl">Essai</div></div>
+        <div><div style="font-size:13px;font-weight:900;">${m.meanDist !== null ? m.meanDist + ' mm' : '—'}</div><div class="tr-metric-lbl">Écart moy.</div></div>
       </div>
     `;
   } else if (tr.drillId === 'random') {
     statsRowHtml = `
       <div class="tr-metrics-row cols-3">
-        <div><div style="font-size:13px;font-weight:900;color:var(--green);">${m.hitRate !== null ? m.hitRate + '%' : '—'}</div><div style="font-size:9.5px;color:var(--muted);">Réussite</div></div>
-        <div><div style="font-size:13px;font-weight:900;color:var(--amber);">${m.hits}/${m.n}</div><div style="font-size:9.5px;color:var(--muted);">Touchées</div></div>
-        <div><div style="font-size:13px;font-weight:900;color:var(--cyan);">${m.meanDist !== null ? m.meanDist + ' mm' : '—'}</div><div style="font-size:9.5px;color:var(--muted);">Écart moy.</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--green);">${m.hitRate !== null ? m.hitRate + '%' : '—'}</div><div class="tr-metric-lbl">Réussite</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--amber);">${m.hits}/${m.n}</div><div class="tr-metric-lbl">Touchées</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--cyan);">${m.meanDist !== null ? m.meanDist + ' mm' : '—'}</div><div class="tr-metric-lbl">Écart moy.</div></div>
       </div>
     `;
   } else {
     statsRowHtml = `
       <div class="tr-metrics-row">
-        <div><div style="font-size:13px;font-weight:900;color:var(--green);">${m.hitRate !== null ? m.hitRate + '%' : '—'}</div><div style="font-size:9.5px;color:var(--muted);">Réussite</div></div>
-        <div><div style="font-size:13px;font-weight:900;color:var(--amber);">${m.hits}/${m.n}</div><div style="font-size:9.5px;color:var(--muted);">Touchées</div></div>
-        <div><div style="font-size:13px;font-weight:900;color:var(--cyan);">${m.meanDist !== null ? m.meanDist + ' mm' : '—'}</div><div style="font-size:9.5px;color:var(--muted);">Écart moy.</div></div>
-        <div><div style="font-size:13px;font-weight:900;">${m.diam !== null ? 'Ø ' + m.diam : '—'}</div><div style="font-size:9.5px;color:var(--muted);">Enveloppe</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--green);">${m.hitRate !== null ? m.hitRate + '%' : '—'}</div><div class="tr-metric-lbl">Réussite</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--amber);">${m.hits}/${m.n}</div><div class="tr-metric-lbl">Touchées</div></div>
+        <div><div style="font-size:13px;font-weight:900;color:var(--cyan);">${m.meanDist !== null ? m.meanDist + ' mm' : '—'}</div><div class="tr-metric-lbl">Écart moy.</div></div>
+        <div><div style="font-size:13px;font-weight:900;">${m.diam !== null ? 'Ø ' + m.diam : '—'}</div><div class="tr-metric-lbl">Enveloppe</div></div>
       </div>
     `;
   }
@@ -381,7 +381,7 @@ function renderTrLive() {
   document.getElementById('tr-status-card').innerHTML = `
     <div class="p-card-top">
       <div class="p-card-id"><span class="p-name">${esc(targetTxt)}</span></div>
-      <div class="darts-strip" style="flex:0;justify-content:flex-end;">${pills}</div>
+      <div class="darts-strip tr-darts-strip">${pills}</div>
     </div>
     ${statsRowHtml}
   `;

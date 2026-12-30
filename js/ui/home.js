@@ -148,7 +148,7 @@ export function renderPlayersDb() {
           <div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(name)}</div>
           <div style="font-size:11px;color:var(--muted);">${info}</div>
         </div>
-        <button class="btn-danger" style="padding:7px 10px;font-size:11.5px;flex-shrink:0;" data-action="delete-player-db" data-name="${esc(name)}">🗑️ Supprimer</button>
+        <button class="btn-danger" style="min-height:36px;padding:7px 11px;font-size:11.5px;flex-shrink:0;" data-action="delete-player-db" data-name="${esc(name)}">🗑️ Supprimer</button>
       </div>
     `;
   }).join('');

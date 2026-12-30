@@ -390,6 +390,7 @@ export function openMinigolfScorecard() {
       <span>${g.mgCourse.length} trous • Par ${totalParCourse} • ${isSkins ? 'Trou par trou' : 'Total de coups'}</span>
       <span><strong style="color:var(--green);">Vert</strong> ≤2 • <strong>Neutre</strong> 3 • <strong style="color:#fca5a5;">Rouge</strong> 4+</span>
     </div>
+    ${g.mgCourse.length > 5 ? '<div class="sc-scroll-hint">↔ Glisser pour tout voir</div>' : ''}
     <div class="mg-scorecard-scroll">
       <table class="mg-scorecard-table">
         <thead>

@@ -247,7 +247,7 @@ export function renderBowlingArena(g) {
         <div class="bw-meta-top">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;">
             <span class="bw-frame-kicker">M${cfg.frameNumber}/${totalFrames}</span>
-            <span class="bw-target-pill">🎯 Cible <strong>${cfg.targetNum}</strong></span>
+            <span class="bw-target-pill">🎯 <span class="hide-xs-bw">Cible </span><strong>${cfg.targetNum}</strong></span>
           </div>
           <button type="button" class="mg-scorecard-btn" data-action="bw-open-scorecard">📋 Feuille</button>
         </div>
@@ -446,6 +446,7 @@ export function openBowlingScorecard() {
       <span>${totalFrames} manches • Score max ${maxScore} pts</span>
       <span><strong style="color:#fde047;">X</strong> Strike • <strong style="color:#38bdf8;">/</strong> Spare</span>
     </div>
+    ${totalFrames > 5 ? '<div class="sc-scroll-hint">↔ Glisser pour tout voir</div>' : ''}
     <div class="mg-scorecard-scroll">
       <table class="mg-scorecard-table bw-scorecard-table ${totalFrames <= 5 ? 'is-compact' : ''}">
         <thead>

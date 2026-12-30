@@ -78,6 +78,17 @@
   padding: 8px;
 }
 
+.tr-darts-strip {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.tr-metric-lbl {
+  font-size: 10px;
+  color: var(--muted);
+}
+
 .tr-metrics-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -107,9 +118,10 @@
 .stats-tab {
   flex: 1 1 calc(20% - 4px);
   min-width: 0;
+  min-height: 36px;
   padding: 8px 3px;
   border-radius: 10px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--muted);
   text-align: center;
@@ -119,8 +131,42 @@
 .stats-mg-filters {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 10px;
+}
+
+.mg-filter-toggle {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mg-filter-toggle.is-filtered {
+  border-color: var(--green-bd);
+  background: var(--green-bg);
+  color: #ecfdf5;
+}
+
+.mg-filter-caret {
+  color: var(--muted);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.mg-filter-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: 8px 10px;
   border-radius: 13px;
   background: var(--surface);
@@ -136,7 +182,7 @@
 .mg-filter-lbl {
   width: 68px;
   flex-shrink: 0;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.35px;
@@ -152,8 +198,9 @@
 .stats-mg-filters .seg-btn {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 6px 3px;
-  font-size: 10px;
+  min-height: 36px;
+  padding: 6px 4px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -484,7 +531,18 @@
     font-size: 11px;
   }
 
-  #view-training .tr-metrics-row {
+  #view-training .tr-darts-strip {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.tr-metric-lbl {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.tr-metrics-row {
     grid-template-columns: repeat(2, 1fr);
   }
 

@@ -5,7 +5,7 @@ import { state } from './state.js';
 import { initPlayers, updateHomePlayersCount } from './storage.js';
 import { initSound, toggleSound, playSound } from './audio.js';
 import { initSW, initWakeLock, toggleWakeLock, applyPendingSwUpdate } from './pwa.js';
-import { initStats, renderStatsView, setStatsMode, setStatsVariant, setStatsMgFilter, setStatsScope, setStatsBotDiff, setStatsSort, confirmResetStats, bindStatsEvents } from './stats.js';
+import { initStats, renderStatsView, setStatsMode, setStatsVariant, setStatsMgFilter, toggleMgFilters, setStatsScope, setStatsBotDiff, setStatsSort, confirmResetStats, bindStatsEvents } from './stats.js';
 import { ensureRulesSeeded } from './games/custom/schema.js';
 import {
   startGame,
@@ -44,7 +44,7 @@ import {
   closeBowlingSvgModal,
   openBowlingScorecard
 } from './ui/bowlingBoard.js';
-import { openLogoZoom, closeLogoZoom, replayLogoZoom } from './ui/logoAnim.js';
+import { openLogoZoom, closeLogoZoom, replayLogoZoom, preloadLogoLayers } from './ui/logoAnim.js';
 import { registerViewHandler, showView } from './ui/navigation.js';
 import {
   renderResumeBanner,
@@ -243,6 +243,9 @@ function bindGlobalActions() {
       case 'stats-mg-filter':
         setStatsMgFilter(el.dataset.k, el.dataset.v);
         break;
+      case 'toggle-mg-filters':
+        toggleMgFilters();
+        break;
       case 'stats-scope':
         setStatsScope(el.dataset.scope);
         break;
@@ -363,6 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
   bindTrainingSetupEvents();
 
   try { renderResumeBanner(); } catch (e) {}
+  try { preloadLogoLayers(); } catch (e) {}
   try { initSW(); } catch (e) {}
   try { initWakeLock(); } catch (e) {}
 

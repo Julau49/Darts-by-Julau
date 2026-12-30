@@ -174,11 +174,30 @@
   #view-training .header {
     padding-left: max(10px, env(safe-area-inset-left, 10px));
     padding-right: max(10px, env(safe-area-inset-right, 10px));
-    gap: 4px;
+    gap: 5px;
   }
 
   #view-game .header-actions {
     gap: 4px;
+  }
+}
+
+@media (max-width: 400px) {
+  .hide-xs {
+    display: none;
+  }
+
+  #view-game .back-btn.compact,
+  #view-naval-place .back-btn.compact,
+  #view-training .back-btn.compact {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  #view-game .pill-btn.undo-pill {
+    padding: 0 8px;
+    font-size: 11.5px;
   }
 }
 

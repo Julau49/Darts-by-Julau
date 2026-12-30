@@ -1,22 +1,48 @@
 /* =====================================================================
-   ANIMATION CINÉMA DU LOGO BEX V4 (CALQUES TRANSPARENTS AUTHENTIQUES)
+   ANIMATION CINÉMA DU LOGO FLÉCHETTES V4 (CALQUES TRANSPARENTS AUTHENTIQUES)
 ===================================================================== */
 import { playSound } from '../audio.js';
 
 const BASE_SRC = 'assets/logo-base.png';
 const DART_SRC = 'assets/logo-dart.png';
 const IMPACT_DELAY_MS = 1120;
+const DECODE_TIMEOUT_MS = 350;
 
 let impactTimer = null;
-let preloaded = false;
+let preloadedImages = null;
+let readyPromise = null;
+let animSeq = 0;
 
-function preloadLogoLayers() {
-  if (preloaded) return;
-  preloaded = true;
-  [BASE_SRC, DART_SRC].forEach((src) => {
-    const img = new Image();
-    img.src = src;
+function waitForImage(img) {
+  if (img.complete && img.naturalWidth > 0) {
+    return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    const done = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(resolve);
+      } else {
+        resolve();
+      }
+    };
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', () => resolve(), { once: true });
   });
+}
+
+export function preloadLogoLayers() {
+  if (preloadedImages && readyPromise) return readyPromise;
+  preloadedImages = [BASE_SRC, DART_SRC].map((src) => {
+    const img = new Image();
+    img.decoding = 'sync';
+    img.src = src;
+    return img;
+  });
+  readyPromise = Promise.race([
+    Promise.all(preloadedImages.map(waitForImage)),
+    new Promise((resolve) => setTimeout(resolve, DECODE_TIMEOUT_MS))
+  ]);
+  return readyPromise;
 }
 
 function buildLogoMarkup() {
@@ -36,13 +62,14 @@ function buildLogoMarkup() {
   `;
 }
 
-function scheduleImpactSound() {
+function scheduleImpactSound(seq) {
   if (impactTimer) {
     clearTimeout(impactTimer);
     impactTimer = null;
   }
   impactTimer = setTimeout(() => {
     impactTimer = null;
+    if (seq !== animSeq) return;
     const modal = document.getElementById('logo-modal');
     if (modal && !modal.classList.contains('hidden')) {
       playSound('dartImpact');
@@ -50,12 +77,38 @@ function scheduleImpactSound() {
   }, IMPACT_DELAY_MS);
 }
 
-export function replayLogoZoom() {
+export async function replayLogoZoom() {
   const stage = document.getElementById('logo-anim-stage');
   if (!stage) return;
-  preloadLogoLayers();
-  stage.innerHTML = buildLogoMarkup();
-  scheduleImpactSound();
+  const seq = ++animSeq;
+  if (impactTimer) {
+    clearTimeout(impactTimer);
+    impactTimer = null;
+  }
+  await preloadLogoLayers();
+  if (seq !== animSeq) return;
+  const lm = document.getElementById('logo-modal');
+  if (!lm || lm.classList.contains('hidden')) return;
+  stage.innerHTML = '';
+  let injected = false;
+  let fallbackTimer = null;
+  const injectNow = () => {
+    if (injected || seq !== animSeq) return;
+    injected = true;
+    if (fallbackTimer) {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = null;
+    }
+    const modalNow = document.getElementById('logo-modal');
+    if (!modalNow || modalNow.classList.contains('hidden')) return;
+    stage.innerHTML = buildLogoMarkup();
+    scheduleImpactSound(seq);
+  };
+  fallbackTimer = setTimeout(injectNow, 60);
+  requestAnimationFrame(() => {
+    if (seq !== animSeq || injected) return;
+    requestAnimationFrame(injectNow);
+  });
 }
 
 export function openLogoZoom() {
@@ -67,6 +120,7 @@ export function openLogoZoom() {
 }
 
 export function closeLogoZoom() {
+  animSeq += 1;
   if (impactTimer) {
     clearTimeout(impactTimer);
     impactTimer = null;

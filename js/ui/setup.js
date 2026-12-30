@@ -113,7 +113,7 @@ export function renderSetupRulesDesc() {
     customRule,
     participantCount: isTeam ? s.teams.length : (s.selectedPlayers.length + (s.vsBot ? 1 : 0))
   });
-  el.innerHTML = `<div class="rules-desc-title">📖 Règles de cette partie</div><div>${html}</div>`;
+  el.innerHTML = `<details class="rules-details"><summary class="rules-desc-title">📖 Règles de cette partie</summary><div class="rules-details-body">${html}</div></details>`;
 }
 
 export function renderSetupOptions() {
@@ -306,7 +306,6 @@ export function renderSetupOptions() {
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
         <div style="font-size:16px;font-weight:900;">⚔️ Duel 3 fléchettes</div>
-        <span class="badge badge-amber" style="font-size:10px;">⚔️ 2 joueurs max</span>
       </div>
       <div class="field-group">
         <div class="field-label">Ordre de lancer</div>
@@ -423,7 +422,7 @@ export function renderSetupParticipants() {
       <div class="player-row">
         <span class="player-num">${i + 1}</span>
         <span class="player-row-name">${esc(name)}</span>
-        <button class="chip-x" style="width:26px;height:26px;background:var(--red-bg);color:#fca5a5;" data-action="remove-solo-player" data-idx="${i}">✕</button>
+        <button class="chip-x" style="width:36px;height:36px;background:var(--red-bg);color:#fca5a5;" data-action="remove-solo-player" data-idx="${i}">✕</button>
       </div>
     `).join('');
 
@@ -447,7 +446,7 @@ export function renderSetupParticipants() {
       ? '<span style="font-size:12px;color:var(--muted);">Aucun joueur enregistré</span>'
       : state.savedPlayers.map((n) => {
           const sel = s.selectedPlayers.includes(n);
-          return `<span class="chip ${sel ? 'selected' : ''}"><button type="button" data-action="toggle-solo-saved" data-name="${esc(n)}">${esc(n)}</button></span>`;
+          return `<button type="button" class="chip ${sel ? 'selected' : ''}" data-action="toggle-solo-saved" data-name="${esc(n)}">${esc(n)}</button>`;
         }).join('');
   } else {
     document.getElementById('teams-count').textContent = s.teams.length;

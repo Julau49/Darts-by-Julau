@@ -15,8 +15,8 @@
 }
 
 .icon-btn.compact {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   font-size: 14px;
 }
 
@@ -37,7 +37,7 @@
 }
 
 .pill-btn.compact {
-  height: 34px;
+  height: 36px;
   padding: 0 9px;
 }
 
@@ -48,7 +48,8 @@
 }
 
 .back-btn {
-  padding: 8px 12px;
+  min-height: 36px;
+  padding: 7px 12px;
   border-radius: 11px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -62,7 +63,9 @@
 }
 
 .back-btn.compact {
-  padding: 6px 10px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
   font-size: 12px;
 }
 
@@ -121,6 +124,7 @@
 }
 
 .btn-sm {
+  min-height: 36px;
   padding: 6px 10px;
   font-size: 11px;
 }
@@ -341,13 +345,47 @@
 
 .rules-desc-box {
   margin-bottom: 14px;
-  padding: 12px 14px;
+  padding: 0;
   border-radius: 15px;
   background: linear-gradient(180deg, rgba(59, 130, 246, 0.11) 0%, var(--surface) 100%);
   border: 1px solid var(--blue-bd);
   font-size: 12.5px;
   line-height: 1.5;
   color: #dbeafe;
+  overflow: hidden;
+}
+
+.rules-details summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 40px;
+  padding: 10px 14px;
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rules-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.rules-details summary::after {
+  content: '▾';
+  font-size: 12px;
+  color: #93c5fd;
+  flex-shrink: 0;
+}
+
+.rules-details[open] summary::after {
+  content: '▴';
+}
+
+.rules-details-body {
+  padding: 0 14px 12px;
+  border-top: 1px solid rgba(59, 130, 246, 0.22);
+  padding-top: 9px;
 }
 
 .rules-desc-title {
@@ -355,7 +393,6 @@
   font-weight: 900;
   color: #93c5fd;
   letter-spacing: 0.3px;
-  margin-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -366,6 +403,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 36px;
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--surface);
@@ -436,7 +474,8 @@
 .seg-btn {
   flex: 1;
   min-width: 38px;
-  padding: 9px 8px;
+  min-height: 36px;
+  padding: 8px 8px;
   border-radius: 10px;
   font-size: 12px;
   font-weight: 800;
@@ -453,7 +492,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 12px;
+  min-height: 44px;
+  padding: 10px 12px;
   border-radius: 13px;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -524,6 +564,12 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--text);
+}
+
+button.chip {
+  min-height: 36px;
+  padding: 7px 12px;
+  justify-content: center;
 }
 
 .chip.selected { background: var(--green-bg); border-color: var(--green-bd); color: #ecfdf5; }

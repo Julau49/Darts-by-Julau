@@ -91,6 +91,7 @@ export function renderCardsBoard(scroll) {
   const g = state.game;
   const m = g.mode;
   const board = document.getElementById('game-board');
+  board.classList.toggle('is-duel', g.players.length === 2);
   const koEv = m === 'ko' ? g.lastCombatEvent : null;
   const isFreshKoEv = !!(koEv && koEv.id && koEv.id !== lastAnimatedKoEventId);
 
@@ -828,40 +829,47 @@ function renderBoostedSectorUI(g) {
       const s2 = bs.num * 2 * bs.mult;
       const s3 = bs.num * 3 * bs.mult;
       const malusNums = getMalusNums(bs);
-      const malusHtml = malusNums.length > 0
-        ? `
-          <div class="bm-malus-box">
-            <div style="text-align:left;">
-              <div class="boost-pill-lbl" style="color:#fca5a5;">💀 Malus</div>
-              <div style="font-size:10px;font-weight:800;color:#fecaca;">= 0 pt</div>
-            </div>
-            <div class="bm-malus-num">${malusNums.join(' · ')}</div>
-          </div>`
-        : '';
       slot.classList.remove('hidden');
-      slot.innerHTML = `
-        <div class="boost-card ${malusNums.length > 0 ? 'has-malus' : ''}">
-          <div class="bonus-malus-split">
-            <div class="bm-side">
-              <div class="boost-info">
-                <div class="boost-kicker">⚡ Bonus</div>
-                <div class="boost-values">S:${s1} • D:${s2} • T:${s3}</div>
+      if (malusNums.length > 0) {
+        slot.innerHTML = `
+          <div class="boost-card has-malus">
+            <div class="bm-row-top">
+              <div class="bm-bonus-head">
+                <span class="boost-kicker">⚡ Bonus</span>
+                <span class="bm-mini-pill">${bs.num}</span>
+                <span class="bm-mini-pill is-mult">×${bs.mult}</span>
               </div>
-              <div class="boost-pills">
-                <div class="boost-pill">
-                  <div class="boost-pill-lbl">Secteur</div>
-                  <div class="boost-pill-val">${bs.num}</div>
-                </div>
-                <div class="boost-pill is-mult">
-                  <div class="boost-pill-lbl">Boost</div>
-                  <div class="boost-pill-val">×${bs.mult}</div>
-                </div>
+              <div class="bm-malus-head">
+                <span class="bm-malus-kicker">💀 Malus</span>
+                <span class="bm-malus-num">${malusNums.join(' · ')}</span>
               </div>
             </div>
-            ${malusHtml}
+            <div class="bm-row-bot">
+              <span class="boost-values">S:${s1} • D:${s2} • T:${s3}</span>
+              <span class="bm-malus-zero">= 0 pt</span>
+            </div>
           </div>
-        </div>
-      `;
+        `;
+      } else {
+        slot.innerHTML = `
+          <div class="boost-card">
+            <div class="boost-info">
+              <div class="boost-kicker">⚡ Bonus</div>
+              <div class="boost-values">S:${s1} • D:${s2} • T:${s3}</div>
+            </div>
+            <div class="boost-pills">
+              <div class="boost-pill">
+                <div class="boost-pill-lbl">Secteur</div>
+                <div class="boost-pill-val">${bs.num}</div>
+              </div>
+              <div class="boost-pill is-mult">
+                <div class="boost-pill-lbl">Boost</div>
+                <div class="boost-pill-val">×${bs.mult}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
     }
   }
 

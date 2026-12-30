@@ -10,6 +10,7 @@ export const state = {
   statsMode: '501',
   statsVariant: 'all',
   statsMgFilter: { holes: 'all', scoring: 'all', obstacles: 'all' },
+  statsMgFiltersOpen: false,
   statsScope: 'human',
   statsBotDiff: 'all',
   statsSort: 'wins',

@@ -53,14 +53,14 @@
         <div class="section-label">MODES CLASSIQUES</div>
         <div class="grid-2">
           <button class="mode-card" data-action="open-setup" data-mode="501">
-            <div class="mode-card-top">
-              <span class="mode-title">501</span>
+            <div class="mode-card-col">
+              <span class="mode-title md">501</span>
               <span class="badge badge-green">Solo / Équipes</span>
             </div>
           </button>
           <button class="mode-card" data-action="open-setup" data-mode="301">
-            <div class="mode-card-top">
-              <span class="mode-title">301</span>
+            <div class="mode-card-col">
+              <span class="mode-title md">301</span>
               <span class="badge badge-amber">Solo / Équipes</span>
             </div>
           </button>
@@ -265,7 +265,7 @@
     <!-- ==================== 2B. PLACEMENT SECRET BATAILLE NAVALE ==================== -->
     <section id="view-naval-place" class="view hidden">
       <header class="header">
-        <button class="back-btn compact" data-action="confirm-exit-game">✕ Quitter</button>
+        <button class="back-btn compact" data-action="confirm-exit-game" aria-label="Quitter la partie">✕<span class="hide-xs"> Quitter</span></button>
         <div class="header-center">
           <div class="game-title">⚓ Bataille navale</div>
           <div id="naval-place-sub" class="game-sub">Placement secret</div>
@@ -281,7 +281,7 @@
     <!-- ==================== 3. JEU EN COURS ==================== -->
     <section id="view-game" class="view hidden">
       <header class="header">
-        <button class="back-btn compact" data-action="confirm-exit-game">✕ Quitter</button>
+        <button class="back-btn compact" data-action="confirm-exit-game" aria-label="Quitter la partie">✕<span class="hide-xs"> Quitter</span></button>
         <div class="header-center">
           <div id="game-title" class="game-title">501</div>
           <div id="game-sub" class="game-sub">Manche 1</div>
@@ -552,7 +552,7 @@
     <!-- ==================== 7. ENTRAÎNEMENT SOLO LIVE ==================== -->
     <section id="view-training" class="view hidden">
       <header class="header">
-        <button class="back-btn compact" data-action="show-view" data-view="home">✕ Quitter</button>
+        <button class="back-btn compact" data-action="show-view" data-view="home" aria-label="Quitter la partie">✕<span class="hide-xs"> Quitter</span></button>
         <div class="header-center">
           <div id="tr-title" class="game-title">Entraînement</div>
           <div id="tr-sub" class="game-sub">Hors stats</div>
