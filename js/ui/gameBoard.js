@@ -841,22 +841,24 @@ function renderBoostedSectorUI(g) {
       const malusNums = getMalusNums(bs);
       slot.classList.remove('hidden');
       if (malusNums.length > 0) {
+        const malusPills = malusNums.map((n) => `<span class="bm-sym-pill is-malus">${n}</span>`).join('');
         slot.innerHTML = `
           <div class="boost-card has-malus">
-            <div class="bm-row-top">
-              <div class="bm-bonus-head">
-                <span class="boost-kicker">⚡ Bonus</span>
-                <span class="bm-mini-pill">${bs.num}</span>
-                <span class="bm-mini-pill is-mult">×${bs.mult}</span>
+            <div class="bm-sym-top">
+              <div class="bm-sym-col">
+                <div class="bm-sym-kicker is-bonus">⚡ BONUS</div>
+                <div class="bm-sym-pills">
+                  <span class="bm-sym-pill">${bs.num}</span>
+                  <span class="bm-sym-pill is-mult">×${bs.mult}</span>
+                </div>
               </div>
-              <div class="bm-malus-head">
-                <span class="bm-malus-kicker">💀 Malus</span>
-                <span class="bm-malus-num">${malusNums.join(' · ')}</span>
+              <div class="bm-sym-divider" aria-hidden="true"></div>
+              <div class="bm-sym-col">
+                <div class="bm-sym-kicker is-malus">💀 MALUS</div>
+                <div class="bm-sym-pills">${malusPills}</div>
               </div>
             </div>
-            <div class="bm-row-bot">
-              <span class="boost-values">S:${s1} • D:${s2} • T:${s3}</span>
-            </div>
+            <div class="bm-sym-bot">S:${s1}&nbsp;&nbsp;•&nbsp;&nbsp;D:${s2}&nbsp;&nbsp;•&nbsp;&nbsp;T:${s3}</div>
           </div>
         `;
       } else {
