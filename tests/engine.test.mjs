@@ -19,7 +19,16 @@ import {
   applyCustomDart
 } from '../js/games/custom/engine.js';
 import { getBeatScoreCheckout } from '../js/checkout.js';
-import { DECATHLON_CHALLENGES } from '../js/games/decathlon.js';
+import {
+  DECATHLON_CHALLENGES,
+  drawDecathlonChallengeIds,
+  applyDecathlonDart
+} from '../js/games/decathlon.js';
+import { applyKoDart, getKoCardInsight } from '../js/games/ko.js';
+import { applyCricketDart } from '../js/games/cricket.js';
+import { applyHorlogeDart } from '../js/games/horloge.js';
+import { computeBotAction } from '../js/bot.js';
+import { formatBowlingFrameCompact } from '../js/ui/bowlingBoard.js';
 import {
   generateMinigolfCourse,
   applyMinigolfShot,
@@ -590,5 +599,356 @@ describe('Sauvegarde JSON, Profil Joueur, MatchLog & engineHooks (v55)', () => {
     });
     assert.equal(p.score, 321);
     assert.equal(p.bestVisit, 180);
+  });
+});
+
+describe('Fuzzing intégral des 150 épreuves Party (decathlon + bot)', () => {
+  const mkDart = (val, mult) => ({
+    val,
+    mult,
+    pts: val * mult,
+    isBull: val === 25,
+    label: val === 0 ? '0' : (val === 25 ? (mult === 2 ? '50' : '25') : `${mult === 3 ? 'T' : (mult === 2 ? 'D' : '')}${val}`)
+  });
+
+  test('150 défis uniques, évaluation robuste sur matrice 1/2/3 flèches', () => {
+    assert.equal(DECATHLON_CHALLENGES.length, 150);
+    const ids = new Set(DECATHLON_CHALLENGES.map((c) => c.id));
+    assert.equal(ids.size, 150, 'Tous les IDs doivent être uniques');
+
+    const visits = [
+      [mkDart(0, 1)],
+      [mkDart(20, 1)],
+      [mkDart(25, 2)],
+      [mkDart(1, 1), mkDart(2, 1)],
+      [mkDart(20, 3), mkDart(19, 2)],
+      [mkDart(0, 1), mkDart(0, 1), mkDart(0, 1)],
+      [mkDart(1, 1), mkDart(2, 1), mkDart(3, 1)],
+      [mkDart(3, 1), mkDart(2, 1), mkDart(1, 1)],
+      [mkDart(5, 1), mkDart(10, 1), mkDart(15, 1)],
+      [mkDart(20, 1), mkDart(19, 1), mkDart(18, 1)],
+      [mkDart(20, 3), mkDart(20, 3), mkDart(20, 3)],
+      [mkDart(20, 2), mkDart(16, 2), mkDart(12, 2)],
+      [mkDart(25, 1), mkDart(25, 2), mkDart(20, 3)],
+      [mkDart(7, 1), mkDart(7, 2), mkDart(7, 3)],
+      [mkDart(1, 1), mkDart(19, 1), mkDart(20, 1)],
+      [mkDart(20, 1), mkDart(3, 1), mkDart(11, 1)]
+    ];
+
+    for (const ch of DECATHLON_CHALLENGES) {
+      for (const darts of visits) {
+        const ev = ch.evaluate(darts);
+        assert.equal(typeof ev.valid, 'boolean', `${ch.id}: valid doit être booléen`);
+        assert.equal(typeof ev.bust, 'boolean', `${ch.id}: bust doit être booléen`);
+        assert.equal(typeof ev.badgeTxt, 'string', `${ch.id}: badgeTxt doit être string`);
+        assert.ok(ev.badgeTxt.length > 0, `${ch.id}: badgeTxt ne doit pas être vide`);
+        assert.ok(Number.isFinite(ev.rankValue), `${ch.id}: rankValue doit être fini`);
+        if (darts.length === 3) {
+          assert.equal(ev.valid, !ev.bust, `${ch.id}: sur 3 flèches valid === !bust`);
+        }
+      }
+    }
+  });
+
+  test('computeBotAction couvre les 150 défis × 3 niveaux × dartIdx 0/1/2', () => {
+    const levels = ['novice', 'intermediaire', 'expert'];
+    const validVals = new Set([...Array.from({ length: 21 }, (_, i) => i), 25]);
+    for (const ch of DECATHLON_CHALLENGES) {
+      for (const diff of levels) {
+        for (let dartIdx = 0; dartIdx < 3; dartIdx++) {
+          const bot = makeEntity('Bot', [], 0, true, diff);
+          bot.roundDarts = Array.from({ length: dartIdx }, () => mkDart(5, 1));
+          bot.totalDarts = dartIdx;
+          const game = {
+            mode: 'decathlon',
+            legNumber: 1,
+            legsToWin: 6,
+            decathlonChallengeId: ch.id,
+            activeIdx: 0,
+            players: [bot, makeEntity('J1', [], 0, false, null)],
+            botShotCache: {}
+          };
+          const act = computeBotAction(game);
+          assert.ok(act && act.mode === 'decathlon', `${ch.id} (${diff} d${dartIdx}): action valide`);
+          assert.ok(validVals.has(act.val), `${ch.id} (${diff}): val invalide ${act.val}`);
+          assert.ok([1, 2, 3].includes(act.mult), `${ch.id} (${diff}): mult invalide ${act.mult}`);
+          if (act.val === 25) assert.ok(act.mult <= 2, `${ch.id}: B25 mult <= 2`);
+          if (act.val === 0) assert.equal(act.mult, 1, `${ch.id}: raté mult === 1`);
+        }
+      }
+    }
+  });
+
+  test('drawDecathlonChallengeIds(5..10) & round complet applyDecathlonDart (égalité + bust)', () => {
+    const allIds = new Set(DECATHLON_CHALLENGES.map((c) => c.id));
+    for (let n = 5; n <= 10; n++) {
+      const drawn = drawDecathlonChallengeIds(n);
+      assert.equal(drawn.length, n);
+      assert.equal(new Set(drawn).size, n);
+      drawn.forEach((id) => assert.ok(allIds.has(id)));
+    }
+
+    // Défi "max_score" ou premier défi simple : test avec un défi de score total classique (max-pts / somme)
+    const sumCh = DECATHLON_CHALLENGES.find((c) => {
+      const a = c.evaluate([mkDart(20, 1), mkDart(20, 1), mkDart(20, 1)]);
+      const b = c.evaluate([mkDart(0, 1), mkDart(0, 1), mkDart(0, 1)]);
+      return a.valid && a.rankValue > 0 && !b.valid;
+    });
+    assert.ok(sumCh, 'Défi de test trouvé');
+
+    const p0 = makeEntity('Alice', [], 0, false, null);
+    const p1 = makeEntity('Bob', [], 0, false, null);
+    const p2 = makeEntity('Chloé', [], 0, false, null);
+    const game = {
+      mode: 'decathlon',
+      legNumber: 1,
+      legStarterIdx: 0,
+      legsToWin: 5,
+      decathlonPool: [sumCh.id, sumCh.id, sumCh.id, sumCh.id, sumCh.id],
+      decathlonChallengeId: sumCh.id,
+      activeIdx: 0,
+      players: [p0, p1, p2]
+    };
+    // Alice & Bob font exactement [20, 20, 20] -> égalité 1ers (3 pts chacun)
+    applyDecathlonDart(game, 20, 1, noopHooks);
+    applyDecathlonDart(game, 20, 1, noopHooks);
+    applyDecathlonDart(game, 20, 1, noopHooks);
+    applyDecathlonDart(game, 20, 1, noopHooks);
+    applyDecathlonDart(game, 20, 1, noopHooks);
+    applyDecathlonDart(game, 20, 1, noopHooks);
+    // Chloé fait [0, 0, 0] -> bust / 0 pt
+    applyDecathlonDart(game, 0, 1, noopHooks);
+    applyDecathlonDart(game, 0, 1, noopHooks);
+    applyDecathlonDart(game, 0, 1, noopHooks);
+
+    assert.equal(p0.score, 3);
+    assert.equal(p1.score, 3);
+    assert.equal(p2.score, 0);
+    assert.equal(p0.legs, 1);
+    assert.equal(p1.legs, 1);
+    assert.equal(p2.legs, 0);
+    assert.equal(game.legNumber, 2);
+  });
+});
+
+describe('Moteur Boxe (ko.js)', () => {
+  test('double K.O. simultané à 3 joueurs classe selon rawAfter et finit sur ko', () => {
+    let finishSound = null;
+    const hooks = { ...noopHooks, onFinishMatch: (s) => { finishSound = s; } };
+    const p0 = makeEntity('Alice', [], 0, false, null);
+    const p1 = makeEntity('Bob', [], 0, false, null);
+    const p2 = makeEntity('Chloé', [], 0, false, null);
+    p0.hp = p0.maxHp = 100;
+    p1.hp = p1.maxHp = 20;
+    p2.hp = p2.maxHp = 35;
+
+    const game = {
+      mode: 'ko', koMaxHp: 100, koTurnOrder: 'burst', koBoostedSector: false,
+      legNumber: 1, legStarterIdx: 0, activeIdx: 0, finishedOrder: [],
+      players: [p0, p1, p2]
+    };
+
+    // Alice: 60 pts, Bob: 10 pts (dmg 50 -> rawAfter -30), Chloé: 0 pt (dmg 60 -> rawAfter -25)
+    applyKoDart(game, 20, 1, hooks);
+    applyKoDart(game, 20, 1, hooks);
+    applyKoDart(game, 20, 1, hooks);
+    applyKoDart(game, 10, 1, hooks);
+    applyKoDart(game, 0, 1, hooks);
+    applyKoDart(game, 0, 1, hooks);
+    applyKoDart(game, 0, 1, hooks);
+    applyKoDart(game, 0, 1, hooks);
+    applyKoDart(game, 0, 1, hooks);
+
+    assert.equal(p0.rank, 1);
+    assert.equal(p1.rank, 3, 'rawAfter -30 classé dernier');
+    assert.equal(p2.rank, 2, 'rawAfter -25 classé 2e');
+    assert.equal(finishSound, 'ko');
+    assert.deepEqual(game.finishedOrder, [0, 2, 1]);
+  });
+
+  test('égalité de round (tie), coup critique (>30) et rotation koBoostedSector', () => {
+    const p0 = makeEntity('Alice', [], 0, false, null);
+    const p1 = makeEntity('Bob', [], 0, false, null);
+    p0.hp = p0.maxHp = 100;
+    p1.hp = p1.maxHp = 100;
+    const deck = createBoostDeck();
+    const startBoost = rollBoostedSector(null, deck);
+    const game = {
+      mode: 'ko', koMaxHp: 100, koTurnOrder: 'burst', koBoostedSector: true,
+      boostDeck: deck, boostedSector: startBoost,
+      legNumber: 1, legStarterIdx: 0, activeIdx: 0, finishedOrder: [],
+      players: [p0, p1]
+    };
+
+    // Tie: 20 vs 20
+    applyKoDart(game, 20, 1, noopHooks); applyKoDart(game, 0, 1, noopHooks); applyKoDart(game, 0, 1, noopHooks);
+    applyKoDart(game, 20, 1, noopHooks); applyKoDart(game, 0, 1, noopHooks); applyKoDart(game, 0, 1, noopHooks);
+    assert.equal(game.lastCombatEvent.type, 'tie');
+    assert.equal(game.lastCombatEvent.dmg, 0);
+    assert.equal(p0.hp, 100);
+    assert.equal(p1.hp, 100);
+    assert.notDeepEqual(game.boostedSector, startBoost, 'boostedSector doit tourner au round suivant');
+
+    // Critique: sans boost pour maîtriser les scores exactement
+    game.koBoostedSector = false;
+    game.boostedSector = null;
+    applyKoDart(game, 20, 3, noopHooks); applyKoDart(game, 0, 1, noopHooks); applyKoDart(game, 0, 1, noopHooks);
+    applyKoDart(game, 10, 1, noopHooks); applyKoDart(game, 0, 1, noopHooks); applyKoDart(game, 0, 1, noopHooks);
+    assert.equal(game.lastCombatEvent.type, 'crit');
+    assert.equal(game.lastCombatEvent.dmg, 50);
+    assert.equal(p1.crits, 1);
+    assert.equal(p1.bestHit, 50);
+  });
+
+  test('getKoCardInsight couvre ko-ahead, ko-tie, ko-block et ko-danger', () => {
+    const p0 = makeEntity('Alice', [], 0, false, null);
+    const p1 = makeEntity('Bob', [], 0, false, null);
+    p0.roundDarts = [{ pts: 60 }, { pts: 0 }, { pts: 0 }];
+    p0.roundScore = 60;
+    const g = { mode: 'ko', koBoostedSector: false, boostedSector: null, players: [p0, p1] };
+
+    p1.roundDarts = [{ pts: 60 }, { pts: 20 }]; p1.roundScore = 80;
+    assert.equal(getKoCardInsight(g, p1, 1, true).kind, 'ko-ahead');
+
+    p1.roundDarts = [{ pts: 60 }]; p1.roundScore = 60;
+    assert.equal(getKoCardInsight(g, p1, 1, true).kind, 'ko-tie');
+
+    p1.roundDarts = [{ pts: 20 }]; p1.roundScore = 20;
+    assert.equal(getKoCardInsight(g, p1, 1, true).kind, 'ko-block');
+
+    p0.roundScore = 150;
+    p1.roundDarts = [{ pts: 10 }, { pts: 10 }]; p1.roundScore = 20;
+    const danger = getKoCardInsight(g, p1, 1, true);
+    assert.equal(danger.kind, 'ko-danger');
+    assert.equal(danger.minLoss, 70);
+  });
+});
+
+describe('Moteur Cricket (cricket.js)', () => {
+  test('mode classic : fermeture, points sur excédent puis 0 une fois tous fermés et victoire', () => {
+    let finished = false;
+    const hooks = { ...noopHooks, onFinishMatch: () => { finished = true; } };
+    const p0 = makeEntity('Alice', [], 0, false, null);
+    const p1 = makeEntity('Bob', [], 0, false, null);
+    const game = { mode: 'cricket', cricketVariant: 'classic', activeIdx: 0, finishedOrder: [], players: [p0, p1] };
+
+    applyCricketDart(game, 20, 3, hooks); // ferme 20
+    assert.equal(p0.marks[20], 3);
+    assert.equal(p0.score, 0);
+    applyCricketDart(game, 20, 2, hooks); // 40 pts sur excédent (Bob ouvert)
+    assert.equal(p0.score, 40);
+    applyCricketDart(game, 19, 3, hooks); // ferme 19 -> fin tour Alice
+
+    applyCricketDart(game, 20, 3, hooks); // Bob ferme 20
+    applyCricketDart(game, 20, 3, hooks); // 0 pt car Alice a fermé 20
+    assert.equal(p1.score, 0);
+    applyCricketDart(game, 0, 1, hooks);
+
+    // Alice ferme tout le reste (18, 17, 16 puis Bob rate 3x puis 15, 25) -> gagne avec 40 >= 0
+    [18, 17, 16].forEach((t) => applyCricketDart(game, t, 3, hooks));
+    [0, 0, 0].forEach((t) => applyCricketDart(game, t, 1, hooks));
+    [15, 25].forEach((t) => applyCricketDart(game, t, 3, hooks));
+    assert.equal(finished, true);
+    assert.equal(p0.rank, 1);
+  });
+
+  test('mode cutthroat : pénalité aux seuls adversaires ouverts et victoire passive', () => {
+    let finished = false;
+    const hooks = { ...noopHooks, onFinishMatch: () => { finished = true; } };
+    const p0 = makeEntity('Alice', [], 0, false, null);
+    const p1 = makeEntity('Bob', [], 0, false, null);
+    const p2 = makeEntity('Chloé', [], 0, false, null);
+    [20, 19, 18, 17, 16, 15, 25].forEach((t) => { p0.marks[t] = 3; });
+    p0.score = 20;
+    p1.marks[20] = 3;
+    p1.score = 0;
+    p2.marks[20] = 0;
+    p2.score = 100;
+
+    const game = { mode: 'cricket', cricketVariant: 'cutthroat', activeIdx: 1, finishedOrder: [], players: [p0, p1, p2] };
+    // Bob marque un excédent sur 20 : Alice a fermé 20 (pas de pénalité), Chloé est ouverte (+20 pts)
+    applyCricketDart(game, 20, 1, hooks);
+    assert.equal(p0.score, 20);
+    assert.equal(p2.score, 120);
+
+    // Maintenant Bob dépasse le score d'Alice via pénalité (scénario victoire passive)
+    p1.score = 20;
+    p0.score = 0;
+    p2.score = 50;
+    [19, 18, 17, 16, 15, 25].forEach((t) => { p1.marks[t] = 3; });
+    game.activeIdx = 2;
+    p2.marks[20] = 3;
+    applyCricketDart(game, 20, 1, hooks); // n'inflige rien car tous fermés -> Alice et Bob ne bougent pas
+    assert.equal(finished, true);
+    assert.equal(p0.rank, 1, 'Alice gagne passivement avec le plus petit score');
+  });
+});
+
+describe('Moteur Tour de l’Horloge (horloge.js)', () => {
+  test('classique (+1 sur D/T), rapide (plafond Bulle 21) et fin avec/sans Bulle', () => {
+    let rankedIdx = -1;
+    const hooks = { ...noopHooks, onPlayerFinishedRank: (i) => { rankedIdx = i; } };
+
+    // Classique + Bulle
+    const p0 = makeEntity('Alice', [], 0, false, null);
+    const g1 = { mode: 'horloge', horlogeFast: false, horlogeBull: true, activeIdx: 0, players: [p0, makeEntity('Bob', [], 0, false, null)] };
+    applyHorlogeDart(g1, 3, hooks); // Triple sur 1 -> avance seulement à 2
+    assert.equal(p0.clockTarget, 2);
+
+    // Rapide + Bulle : Triple sur 19 plafonne à 21 (Bulle), sans sauter la Bulle
+    p0.clockTarget = 19;
+    g1.horlogeFast = true;
+    applyHorlogeDart(g1, 3, hooks);
+    assert.equal(p0.clockTarget, 21);
+    assert.equal(rankedIdx, -1);
+    applyHorlogeDart(g1, 1, hooks); // Bulle 25 termine
+    assert.equal(rankedIdx, 0);
+
+    // Sans Bulle : toucher 20 termine immédiatement
+    rankedIdx = -1;
+    const p2 = makeEntity('Chloé', [], 0, false, null);
+    p2.clockTarget = 20;
+    const g2 = { mode: 'horloge', horlogeFast: false, horlogeBull: false, activeIdx: 0, players: [p2, makeEntity('Dave', [], 0, false, null)] };
+    applyHorlogeDart(g2, 1, hooks);
+    assert.equal(rankedIdx, 0);
+  });
+});
+
+describe('Régressions ciblées v66 (Mini-Golf Bot & Bowling compact)', () => {
+  test('Mini-Golf Bot Stop ou Encore tient compte de waterPen', () => {
+    const hole = { index: 0, holeNumber: 1, targetNum: 20, obstacle: { type: 'water', waterSectors: [5, 1] } };
+    const mkGame = (waterPen) => {
+      const bot = makeEntity('Bot', [], 0, true, 'intermediaire');
+      bot.totalDarts = 1;
+      bot.mgCurrentDarts = [{ baseScore: 2, label: 'T20', isWater: false }];
+      bot.mgWaterPenalties = waterPen;
+      return {
+        mode: 'minigolf',
+        minigolfScoring: 'stroke',
+        legNumber: 1,
+        mgHoleIdx: 0,
+        activeIdx: 0,
+        mgCourse: [hole],
+        players: [bot],
+        botShotCache: {
+          '1_0_1': [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.99]
+        }
+      };
+    };
+
+    const actNoWater = computeBotAction(mkGame(0));
+    assert.equal(actNoWater.validate, true, 'lastBase=2, waterPen=0 -> valide immédiatement');
+
+    const actWithWater = computeBotAction(mkGame(1));
+    assert.ok(!actWithWater.validate, 'lastBase=2, waterPen=1 (curTotal=3) + rolls[6]=0.99 -> ne valide pas aveuglément');
+  });
+
+  test('formatBowlingFrameCompact formate correctement manches normales et 10e manche', () => {
+    assert.equal(formatBowlingFrameCompact({ rolls: [10] }, false), 'X');
+    assert.equal(formatBowlingFrameCompact({ rolls: [10, 6, 4] }, true), 'X 6 /');
+    assert.equal(formatBowlingFrameCompact({ rolls: [10, 10, 10] }, true), 'X X X');
+    assert.equal(formatBowlingFrameCompact({ rolls: [6, 4, 10] }, true), '6 / X');
+    assert.equal(formatBowlingFrameCompact({ rolls: [6, 3] }, false), '6+3');
+    assert.equal(formatBowlingFrameCompact({ rolls: [] }, false), '·');
   });
 });

@@ -2032,7 +2032,7 @@ export function openPlayerProfile(name) {
     ${oppHtml}
   `;
 
-  openModal(`👤 Profil — ${name}`, html, [{ label: 'Fermer', cls: 'btn-primary' }]);
+  openModal(`👤 Profil — ${name}`, html, [{ label: 'Fermer', cls: 'btn-primary' }], false, { dismissible: true });
   playSound('dart');
 }
 
@@ -2077,7 +2077,7 @@ export function openMatchLogModal() {
     ]
     : [{ label: 'Fermer', cls: 'btn-primary' }];
 
-  openModal('🕒 20 derniers matchs', body, btns, list.length > 0);
+  openModal('🕒 20 derniers matchs', body, btns, list.length > 0, { dismissible: true });
   playSound('dart');
 }
 
@@ -2149,7 +2149,7 @@ export function openBackupModal() {
     </div>
   `;
 
-  openModal('💾 Sauvegarde & Restauration', html, [{ label: 'Fermer', cls: 'btn-secondary' }]);
+  openModal('💾 Sauvegarde & Restauration', html, [{ label: 'Fermer', cls: 'btn-secondary' }], false, { dismissible: true });
 
   const expBtn = document.getElementById('bk-export-btn');
   if (expBtn) {

@@ -9,6 +9,7 @@ import { showToast } from './ui/feedback.js';
 let swReady = false;
 let pendingSwReload = false;
 let swReloading = false;
+let swReloadChecking = false;
 
 function isActiveMatchVisible() {
   return ['view-game', 'view-naval-place', 'view-training'].some((id) => {
@@ -17,17 +18,51 @@ function isActiveMatchVisible() {
   });
 }
 
-function triggerSafeSwReload() {
-  if (swReloading) return;
+async function getLatestCacheKey() {
+  if (typeof caches === 'undefined' || typeof caches.keys !== 'function') return '';
   try {
-    if (sessionStorage.getItem('flechettesV4_sw_reloaded') === '1') {
+    const keys = await caches.keys();
+    const matches = keys.filter((k) => k.startsWith('flechettes-v4-cache-'));
+    if (matches.length === 0) return '';
+    matches.sort((a, b) => {
+      const va = parseInt((a.match(/-v(\d+)$/) || [])[1] || '0', 10);
+      const vb = parseInt((b.match(/-v(\d+)$/) || [])[1] || '0', 10);
+      return vb - va || b.localeCompare(a);
+    });
+    return matches[0];
+  } catch (e) {
+    return '';
+  }
+}
+
+async function triggerSafeSwReload() {
+  if (swReloading || swReloadChecking) return;
+  swReloadChecking = true;
+  try {
+    try {
       sessionStorage.removeItem('flechettesV4_sw_reloaded');
-      return;
-    }
-    sessionStorage.setItem('flechettesV4_sw_reloaded', '1');
-  } catch (e) {}
-  swReloading = true;
-  window.location.reload();
+    } catch (e) {}
+
+    const latestCache = await getLatestCacheKey();
+    const now = Date.now();
+    try {
+      const prevCache = sessionStorage.getItem('flechettesV4_sw_reloaded_cache') || '';
+      const prevTs = Number(sessionStorage.getItem('flechettesV4_sw_reloaded_ts') || '0');
+      if (latestCache) {
+        if (prevCache === latestCache) return;
+        sessionStorage.setItem('flechettesV4_sw_reloaded_cache', latestCache);
+        sessionStorage.setItem('flechettesV4_sw_reloaded_ts', String(now));
+      } else {
+        if (prevTs > 0 && now - prevTs < 10000) return;
+        sessionStorage.setItem('flechettesV4_sw_reloaded_ts', String(now));
+      }
+    } catch (e) {}
+
+    swReloading = true;
+    window.location.reload();
+  } finally {
+    swReloadChecking = false;
+  }
 }
 
 export function applyPendingSwUpdate() {

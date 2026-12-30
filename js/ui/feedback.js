@@ -29,13 +29,29 @@ export function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
 }
 
-export function openModal(title, bodyHtml, buttons, stack = false) {
+let modalDismissible = false;
+
+export function isModalDismissible() {
+  const el = document.getElementById('modal');
+  return !!(el && !el.classList.contains('hidden') && modalDismissible);
+}
+
+export function dismissModalIfAllowed() {
+  if (!isModalDismissible()) return false;
+  closeModal();
+  return true;
+}
+
+export function openModal(title, bodyHtml, buttons, stack = false, opts = {}) {
   document.getElementById('modal-title').textContent = title;
   document.getElementById('modal-body').innerHTML = bodyHtml;
   const act = document.getElementById('modal-actions');
   act.className = 'modal-actions' + (stack ? ' stack' : '');
   act.innerHTML = '';
-  buttons.forEach((b) => {
+  const safeButtons = Array.isArray(buttons) ? buttons : [];
+  modalDismissible = opts.dismissible === true
+    || (opts.dismissible === undefined && safeButtons.length === 1 && !safeButtons[0].onClick);
+  safeButtons.forEach((b) => {
     const btn = document.createElement('button');
     btn.textContent = b.label;
     btn.className = b.cls || 'btn-secondary';
@@ -49,6 +65,7 @@ export function openModal(title, bodyHtml, buttons, stack = false) {
 }
 
 export function closeModal() {
+  modalDismissible = false;
   document.getElementById('modal').classList.add('hidden');
 }
 

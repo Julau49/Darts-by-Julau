@@ -431,6 +431,22 @@ function formatBoxRollCell(frame, rIdx, isLast) {
   return '';
 }
 
+export function formatBowlingFrameCompact(frame, isLast) {
+  const r = frame && Array.isArray(frame.rolls) ? frame.rolls : [];
+  if (r.length === 0) return '·';
+  if (!isLast) {
+    if (r[0] === 10) return 'X';
+    if (r.length >= 2 && r[0] + r[1] === 10) return '/';
+    return r.join('+');
+  }
+  const parts = [];
+  for (let i = 0; i < r.length; i++) {
+    const cell = formatBoxRollCell(frame, i, true);
+    if (cell) parts.push(cell.replace(/<[^>]+>/g, ''));
+  }
+  return parts.join(' ') || '·';
+}
+
 export function openBowlingScorecard() {
   const g = state.game;
   if (!g || g.mode !== 'bowling' || !Array.isArray(g.bwCourse)) return;
@@ -499,5 +515,5 @@ export function openBowlingScorecard() {
     </div>
   `;
 
-  openModal('🎳 Feuille de score Bowling', html, [{ label: 'Fermer', cls: 'btn-primary' }]);
+  openModal('🎳 Feuille de score Bowling', html, [{ label: 'Fermer', cls: 'btn-primary' }], false, { dismissible: true });
 }

@@ -11,7 +11,7 @@ import { getDecathlonChallengeById, getDecathlonPlayerStatus } from '../games/de
 import { formatParDiff } from '../games/minigolf.js';
 import { computeBowlingScorecard } from '../games/bowling.js';
 import { renderMinigolfArena, renderMinigolfKeypad } from './minigolfBoard.js';
-import { renderBowlingArena, renderBowlingKeypad } from './bowlingBoard.js';
+import { renderBowlingArena, renderBowlingKeypad, formatBowlingFrameCompact } from './bowlingBoard.js';
 import { esc, openModal } from './feedback.js';
 
 let lastAnimatedKoEventId = null;
@@ -302,7 +302,7 @@ export function renderCardsBoard(scroll) {
         const d = card.details[fi];
         const f = p.bwFrames && p.bwFrames[fi] ? p.bwFrames[fi] : { rolls: [] };
         const isCur = fi === (g.bwFrameIdx || 0);
-        const tag = d.isStrike ? 'X' : (d.isSpare ? '/' : (f.rolls.length ? f.rolls.join('+') : '·'));
+        const tag = formatBowlingFrameCompact(f, fi === totalF - 1);
         const bCls = d.isStrike ? 'is-x' : (d.isSpare ? 'is-sp' : '');
         miniBoxes.push(`<span class="bw-mini-frame ${isCur ? 'is-cur' : ''} ${bCls}"><b>M${fi + 1}</b> ${tag}${d.cumScore !== null ? ` · ${d.cumScore}` : ''}</span>`);
       }
@@ -623,7 +623,9 @@ export function openNavalMissHistory(idx) {
   openModal(
     `💧 Tirs dans l'eau — ${p.name}`,
     `<div style="font-size:12.5px;color:#cbd5e1;">Secteurs vides déjà explorés par <strong>${esc(p.name)}</strong> (${misses.length}/20) :</div><div class="naval-miss-grid">${gridHtml}</div>${orderHtml}`,
-    [{ label: 'Fermer', cls: 'btn-primary' }]
+    [{ label: 'Fermer', cls: 'btn-primary' }],
+    false,
+    { dismissible: true }
   );
 }
 

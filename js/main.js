@@ -60,6 +60,7 @@ import {
   openBowlingScorecard
 } from './ui/bowlingBoard.js';
 import { openLogoZoom, closeLogoZoom, replayLogoZoom, preloadLogoLayers } from './ui/logoAnim.js';
+import { dismissModalIfAllowed } from './ui/feedback.js';
 import { registerViewHandler, showView } from './ui/navigation.js';
 import {
   renderResumeBanner,
@@ -360,7 +361,15 @@ function bindGlobalActions() {
     closeBowlingSvgModal();
     closeMinigolfSvgModal();
     closeLogoZoom();
+    dismissModalIfAllowed();
   });
+
+  const modalEl = document.getElementById('modal');
+  if (modalEl) {
+    modalEl.addEventListener('click', (e) => {
+      if (e.target === modalEl) dismissModalIfAllowed();
+    });
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

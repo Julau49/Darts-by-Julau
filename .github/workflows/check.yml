@@ -49,8 +49,10 @@ jobs:
           const path = require('node:path');
           const assert = require('node:assert/strict');
 
-          assert.equal(fs.existsSync('_audit'), false, '_audit/ must not be committed');
-          assert.equal(fs.existsSync('_audit_ux'), false, '_audit_ux/ must not be committed');
+          const auditDirs = fs.readdirSync('.', { withFileTypes: true })
+            .filter((ent) => ent.isDirectory() && ent.name.startsWith('_audit'))
+            .map((ent) => ent.name);
+          assert.deepEqual(auditDirs, [], 'Audit folders must not be committed: ' + auditDirs.join(', '));
 
           const sw = fs.readFileSync('sw.js', 'utf8');
           const m = sw.match(/const\s+ASSETS\s*=\s*\[([\s\S]*?)\];/);

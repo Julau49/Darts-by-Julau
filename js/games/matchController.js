@@ -216,7 +216,8 @@ export function handlePlayerFinishedRank(idx) {
         },
         { label: 'Terminer la partie maintenant', cls: 'btn-secondary', onClick: () => finishMatch() }
       ],
-      true
+      true,
+      { dismissible: false }
     );
   } else {
     if (rem.length === 1) {
@@ -693,7 +694,8 @@ export function confirmExitGame() {
         onClick: () => scheduleBotIfNeeded()
       }
     ],
-    true
+    true,
+    { dismissible: false }
   );
 }
 
@@ -719,5 +721,5 @@ export function showGameRulesModal() {
     customRule: g.customRule,
     participantCount: g.players.length
   });
-  openModal('📖 Règles de la partie en cours', html, [{ label: 'Compris', cls: 'btn-primary' }]);
+  openModal('📖 Règles de la partie en cours', html, [{ label: 'Compris', cls: 'btn-primary' }], false, { dismissible: true });
 }

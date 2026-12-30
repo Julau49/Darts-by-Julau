@@ -417,5 +417,5 @@ export function openMinigolfScorecard() {
     </div>
   `;
 
-  openModal('📋 Scorecard Mini-Golf', html, [{ label: 'Fermer', cls: 'btn-primary' }]);
+  openModal('📋 Scorecard Mini-Golf', html, [{ label: 'Fermer', cls: 'btn-primary' }], false, { dismissible: true });
 }

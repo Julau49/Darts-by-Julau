@@ -411,12 +411,12 @@ export function computeBotAction(game) {
         .filter((_, i) => i !== game.activeIdx && _.mgHoles && _.mgHoles[game.mgHoleIdx])
         .reduce((mn, pl) => Math.min(mn, pl.mgHoles[game.mgHoleIdx].total), 99);
       const curTotal = lastBase + waterPen;
-      const mustBeatOne = game.minigolfScoring === 'skins' && oppBest === 1;
+      const mustBeatOne = game.minigolfScoring === 'skins' && oppBest === 1 && waterPen === 0;
 
-      if (lastBase === 2 && !mustBeatOne) {
+      if (curTotal <= 2 && !mustBeatOne) {
         return { mode: 'minigolf', validate: true };
       }
-      if (lastBase === 3 && !mustBeatOne) {
+      if (curTotal === 3 && !mustBeatOne) {
         const stopChance = lvl.checkoutMax <= 40
           ? 0.85
           : (lvl.checkoutMax <= 60 ? (isWater || darts.length === 2 ? 0.8 : 0.55) : (isWater && darts.length === 2 ? 0.72 : 0.28));
