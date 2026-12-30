@@ -47,7 +47,7 @@
 .tr-action-bar {
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding: 8px max(14px, env(safe-area-inset-right, 14px)) calc(env(safe-area-inset-bottom, 0px) + 14px) max(14px, env(safe-area-inset-left, 14px));
+  padding: 8px max(14px, env(safe-area-inset-right, 14px)) max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px)) max(14px, env(safe-area-inset-left, 14px));
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
@@ -477,7 +477,7 @@
     grid-column: 1;
     grid-row: 3;
     border-top: 1px solid var(--border);
-    padding: 8px 6px calc(env(safe-area-inset-bottom, 0px) + 10px) max(14px, env(safe-area-inset-left, 14px));
+    padding: 8px 6px max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px)) max(14px, env(safe-area-inset-left, 14px));
   }
 
   #view-training .tr-stage {
