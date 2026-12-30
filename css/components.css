@@ -153,7 +153,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 20px 0 10px;
+  margin: 16px 0 10px;
   gap: 8px;
 }
 
@@ -245,19 +245,24 @@
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, var(--surface) 62%, rgba(239, 68, 68, 0.10) 100%);
 }
 
-/* CARTES MODES CLASSIQUES (GRILLE 2×2 ENRICHIE) */
+/* CARTES MODES CLASSIQUES (GRILLE 2×2 COMPACTE & ÉQUILIBRÉE) */
+#view-home .grid-2 {
+  gap: 8px;
+}
+
 .mode-card.classic-card {
-  position: relative;
-  overflow: hidden;
-  min-height: 82px;
-  justify-content: center;
-  padding: 13px 14px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 0;
+  padding: 10px 12px;
 }
 
 .mode-card.classic-card .mode-card-col {
-  position: relative;
-  z-index: 1;
-  gap: 7px;
+  min-width: 0;
+  gap: 5px;
 }
 
 .mode-title-ico {
@@ -269,70 +274,59 @@
 
 .mode-ico {
   width: 20px;
-  text-align: center;
-  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15.5px;
   line-height: 1;
   flex-shrink: 0;
 }
 
 .mode-card.classic-cricket .mode-ico {
   color: #60a5fa;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 900;
 }
 
-.mode-watermark {
-  position: absolute;
-  right: 10px;
-  bottom: -5px;
-  font-size: 38px;
-  font-weight: 900;
+.mode-card.classic-horloge .mode-ico {
+  font-size: 15px;
+}
+
+.mode-chevron {
+  font-size: 18px;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: -1px;
-  opacity: 0.085;
-  pointer-events: none;
-  user-select: none;
-  font-variant-numeric: tabular-nums;
-  z-index: 0;
+  flex-shrink: 0;
+  opacity: 0.52;
 }
 
 .mode-card.classic-501 {
   border-color: rgba(16, 185, 129, 0.36);
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, var(--surface) 65%);
 }
-.mode-card.classic-501 .mode-watermark { color: var(--green); }
+.classic-501 .mode-chevron { color: var(--green); }
 
 .mode-card.classic-301 {
   border-color: rgba(245, 158, 11, 0.36);
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, var(--surface) 65%);
 }
-.mode-card.classic-301 .mode-watermark { color: var(--amber); }
+.classic-301 .mode-chevron { color: var(--amber); }
 
 .mode-card.classic-cricket {
   border-color: rgba(59, 130, 246, 0.38);
   background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, var(--surface) 65%);
 }
-.mode-card.classic-cricket .mode-watermark { color: #60a5fa; }
+.classic-cricket .mode-chevron { color: #60a5fa; }
 
 .mode-card.classic-horloge {
   border-color: rgba(168, 85, 247, 0.40);
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, var(--surface) 65%);
 }
-.mode-card.classic-horloge .mode-watermark { color: #c084fc; }
+.classic-horloge .mode-chevron { color: #c084fc; }
 
 @media (max-width: 374px) {
-  .mode-card.classic-card .mode-watermark {
-    font-size: 31px;
-    right: 7px;
-    bottom: -3px;
-  }
-}
-
-@media (min-width: 820px) {
-  .mode-card.classic-card .mode-watermark {
-    font-size: 28px;
-    right: 8px;
-    bottom: -2px;
+  .mode-card.classic-card {
+    padding: 9px 10px;
   }
 }
 
