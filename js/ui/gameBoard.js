@@ -28,6 +28,12 @@ export function syncMultUI() {
     if (a) a.className = 'mult-btn' + (state.multiplier === n ? ' active-' + n : '');
     if (b) b.className = 'mult-btn' + (state.multiplier === n ? ' active-' + n : '');
   });
+  ['keypad-standard', 'keypad-cricket'].forEach((id) => {
+    const kp = document.getElementById(id);
+    if (!kp) return;
+    kp.classList.toggle('is-mult-2', state.multiplier === 2);
+    kp.classList.toggle('is-mult-3', state.multiplier === 3);
+  });
 }
 
 function isBotTurnNow(g) {
@@ -173,6 +179,10 @@ export function renderCardsBoard(scroll) {
         pills += d
           ? `<span class="dart-pill ${d.isBull ? 'bull' : (live ? 'live' : 'filled')}">${esc(d.label)}</span>`
           : '<span class="dart-pill">•</span>';
+      }
+      if ((m === '501' || m === '301') && live) {
+        const turnPts = p.turnDarts.reduce((sum, d) => sum + (d.pts || 0), 0);
+        pills += `<span class="turn-sum-pill">+${turnPts}</span>`;
       }
     }
 
@@ -846,7 +856,6 @@ function renderBoostedSectorUI(g) {
             </div>
             <div class="bm-row-bot">
               <span class="boost-values">S:${s1} • D:${s2} • T:${s3}</span>
-              <span class="bm-malus-zero">= 0 pt</span>
             </div>
           </div>
         `;

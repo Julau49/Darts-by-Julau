@@ -973,24 +973,238 @@ button.chip {
 
 @media (max-width: 430px) {
   .icon-btn.compact {
-    width: 30px;
-    height: 30px;
-    font-size: 13px;
-    border-radius: 9px;
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    border-radius: 10px;
   }
 
   .pill-btn.compact {
-    height: 30px;
-    padding: 0 7px;
-    font-size: 11px;
-    border-radius: 9px;
+    height: 36px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    border-radius: 10px;
   }
 
   .back-btn.compact {
-    padding: 5px 8px;
+    height: 36px;
+    padding: 0 9px;
     font-size: 11.5px;
-    border-radius: 9px;
+    border-radius: 10px;
   }
+}
+
+/* SIGNATURE VISUELLE COUPS D'ÉCLAT (180, HOLE-IN-ONE, TURKEY, K.O.) */
+.hl-fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hl-fx-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 18px;
+  border: 3px solid rgba(250, 204, 21, 0.78);
+  box-shadow: inset 0 0 36px rgba(250, 204, 21, 0.25);
+  animation: hlRingFade 1.15s ease-out forwards;
+}
+
+.hl-fx-layer.is-ko .hl-fx-ring {
+  border-color: rgba(239, 68, 68, 0.85);
+  box-shadow: inset 0 0 42px rgba(239, 68, 68, 0.30);
+}
+
+.hl-fx-layer.is-hio .hl-fx-ring {
+  border-color: rgba(16, 185, 129, 0.85);
+  box-shadow: inset 0 0 40px rgba(16, 185, 129, 0.28);
+}
+
+.hl-fx-badge {
+  position: relative;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: rgba(8, 10, 15, 0.92);
+  border: 2px solid #facc15;
+  color: #fef08a;
+  font-size: clamp(20px, 5.5vw, 28px);
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
+  animation: hlBadgePop 1.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hl-fx-layer.is-ko .hl-fx-badge {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.hl-fx-layer.is-hio .hl-fx-badge {
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+
+.hl-sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.hl-spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: hlSparkBurst 0.95s ease-out forwards;
+}
+
+@keyframes hlRingFade {
+  0% { opacity: 0; transform: scale(0.97); }
+  15% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.01); }
+}
+
+@keyframes hlBadgePop {
+  0% { opacity: 0; transform: scale(0.62) translateY(8px); }
+  18% { opacity: 1; transform: scale(1.06) translateY(0); }
+  78% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(0.94) translateY(-10px); }
+}
+
+@keyframes hlSparkBurst {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-fx-layer { display: none !important; }
+}
+
+/* PROFIL JOUEUR, HISTORIQUE MATCHS & SAUVEGARDE JSON */
+.player-row-trigger {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  text-align: center;
+}
+
+.profile-highlight {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: var(--green-bg);
+  border: 1px solid var(--green-bd);
+  color: #ecfdf5;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stats-tools-row {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.match-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+
+.match-log-row {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 8px 10px;
+}
+
+.match-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.match-log-mode {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.match-log-date {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.match-log-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.match-log-p {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px 7px;
+}
+
+.match-log-p.is-win {
+  color: #ecfdf5;
+  background: var(--green-bg);
+  border-color: var(--green-bd);
+}
+
+.match-log-p small {
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 3px;
+}
+
+.backup-textarea {
+  width: 100%;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 11.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 8px 10px;
+  resize: vertical;
+  outline: none;
+}
+
+.backup-textarea:focus {
+  border-color: var(--green);
 }
 
 @media (orientation: landscape) and (max-height: 480px) {

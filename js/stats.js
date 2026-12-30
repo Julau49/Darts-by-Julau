@@ -3,9 +3,18 @@
 ===================================================================== */
 import { KEYS, BOT_LEVELS } from './constants.js';
 import { state } from './state.js';
-import { safeLoad, safeSave } from './storage.js';
+import {
+  safeLoad,
+  safeSave,
+  loadMatchLog,
+  clearMatchLog,
+  buildBackupPayload,
+  validateBackupPayload,
+  mergeBackupData,
+  updateHomePlayersCount
+} from './storage.js';
 import { playSound } from './audio.js';
-import { esc, openModal, showToast } from './ui/feedback.js';
+import { esc, openModal, closeModal, showToast } from './ui/feedback.js';
 
 const BOT_DIFF_KEYS = ['novice', 'intermediaire', 'expert'];
 
@@ -1225,25 +1234,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
       </div>
     `;
 
-    const h2hEntries = Object.entries(ms.h2h || {}).sort((a, b) => b[1].games - a[1].games);
-    if (h2hEntries.length > 0) {
-      const h2hRows = h2hEntries.map(([opp, rec]) => {
-        const oppLosses = Math.max(0, rec.games - rec.wins);
-        const pct = rec.games > 0 ? Math.round((rec.wins / rec.games) * 100) : 0;
-        return `
-          <div class="stat-mode-row">
-            <span>vs <strong>${esc(opp)}</strong></span>
-            <div><strong>${rec.wins}V • ${oppLosses}D</strong><span class="stat-mode-sub">(${pct}%)</span></div>
-          </div>
-        `;
-      }).join('');
-      extraHtml = `
-        <div style="margin-top:6px;">
-          <div class="section-label" style="margin-bottom:4px;">🥊 Face-à-face</div>
-          ${h2hRows}
-        </div>
-      `;
-    }
+    extraHtml = renderH2hBlock(ms.h2h, '🥊');
   } else if (mode === 'naval') {
     kpis = `
       <div class="stats-kpi-grid">
@@ -1256,25 +1247,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
       </div>
     `;
 
-    const h2hEntries = Object.entries(ms.h2h || {}).sort((a, b) => b[1].games - a[1].games);
-    if (h2hEntries.length > 0) {
-      const h2hRows = h2hEntries.map(([opp, rec]) => {
-        const oppLosses = Math.max(0, rec.games - rec.wins);
-        const pct = rec.games > 0 ? Math.round((rec.wins / rec.games) * 100) : 0;
-        return `
-          <div class="stat-mode-row">
-            <span>vs <strong>${esc(opp)}</strong></span>
-            <div><strong>${rec.wins}V • ${oppLosses}D</strong><span class="stat-mode-sub">(${pct}%)</span></div>
-          </div>
-        `;
-      }).join('');
-      extraHtml = `
-        <div style="margin-top:6px;">
-          <div class="section-label" style="margin-bottom:4px;">⚓ Face-à-face</div>
-          ${h2hRows}
-        </div>
-      `;
-    }
+    extraHtml = renderH2hBlock(ms.h2h, '⚓');
   } else if (mode === 'decathlon') {
     kpis = `
       <div class="stats-kpi-grid">
@@ -1287,25 +1260,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
       </div>
     `;
 
-    const h2hEntries = Object.entries(ms.h2h || {}).sort((a, b) => b[1].games - a[1].games);
-    if (h2hEntries.length > 0) {
-      const h2hRows = h2hEntries.map(([opp, rec]) => {
-        const oppLosses = Math.max(0, rec.games - rec.wins);
-        const pct = rec.games > 0 ? Math.round((rec.wins / rec.games) * 100) : 0;
-        return `
-          <div class="stat-mode-row">
-            <span>vs <strong>${esc(opp)}</strong></span>
-            <div><strong>${rec.wins}V • ${oppLosses}D</strong><span class="stat-mode-sub">(${pct}%)</span></div>
-          </div>
-        `;
-      }).join('');
-      extraHtml = `
-        <div style="margin-top:6px;">
-          <div class="section-label" style="margin-bottom:4px;">🎪 Face-à-face</div>
-          ${h2hRows}
-        </div>
-      `;
-    }
+    extraHtml = renderH2hBlock(ms.h2h, '🎪');
   } else if (mode === 'minigolf') {
     const { mgAvgHole, mgAvgStrokes, mgAvgDiff, mgMultiRate, mgHioPct, mgUnderParPct, mgMissPct } = row;
     const avgDiffSign = mgAvgDiff > 0 ? `+${mgAvgDiff.toFixed(1)}` : (Math.abs(mgAvgDiff) < 0.05 ? 'E' : mgAvgDiff.toFixed(1));
@@ -1329,25 +1284,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
       </div>
     `;
 
-    const h2hEntries = Object.entries(ms.h2h || {}).sort((a, b) => b[1].games - a[1].games);
-    if (h2hEntries.length > 0) {
-      const h2hRows = h2hEntries.map(([opp, rec]) => {
-        const oppLosses = Math.max(0, rec.games - rec.wins);
-        const pct = rec.games > 0 ? Math.round((rec.wins / rec.games) * 100) : 0;
-        return `
-          <div class="stat-mode-row">
-            <span>vs <strong>${esc(opp)}</strong></span>
-            <div><strong>${rec.wins}V • ${oppLosses}D</strong><span class="stat-mode-sub">(${pct}%)</span></div>
-          </div>
-        `;
-      }).join('');
-      extraHtml = `
-        <div style="margin-top:6px;">
-          <div class="section-label" style="margin-bottom:4px;">⛳ Face-à-face</div>
-          ${h2hRows}
-        </div>
-      `;
-    }
+    extraHtml = renderH2hBlock(ms.h2h, '⛳');
   } else if (mode === 'bowling') {
     const { bwAvgScore, bwAvgFrame, bwMultiRate, bwSparePct, bwGutterPct } = row;
     kpis = `
@@ -1365,25 +1302,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
       </div>
     `;
 
-    const h2hEntries = Object.entries(ms.h2h || {}).sort((a, b) => b[1].games - a[1].games);
-    if (h2hEntries.length > 0) {
-      const h2hRows = h2hEntries.map(([opp, rec]) => {
-        const oppLosses = Math.max(0, rec.games - rec.wins);
-        const pct = rec.games > 0 ? Math.round((rec.wins / rec.games) * 100) : 0;
-        return `
-          <div class="stat-mode-row">
-            <span>vs <strong>${esc(opp)}</strong></span>
-            <div><strong>${rec.wins}V • ${oppLosses}D</strong><span class="stat-mode-sub">(${pct}%)</span></div>
-          </div>
-        `;
-      }).join('');
-      extraHtml = `
-        <div style="margin-top:6px;">
-          <div class="section-label" style="margin-bottom:4px;">🎳 Face-à-face</div>
-          ${h2hRows}
-        </div>
-      `;
-    }
+    extraHtml = renderH2hBlock(ms.h2h, '🎳');
   } else {
     // Duel 3 Flèches
     kpis = `
@@ -1394,25 +1313,7 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
       </div>
     `;
 
-    const h2hEntries = Object.entries(ms.h2h || {}).sort((a, b) => b[1].games - a[1].games);
-    if (h2hEntries.length > 0) {
-      const h2hRows = h2hEntries.map(([opp, rec]) => {
-        const oppLosses = Math.max(0, rec.games - rec.wins);
-        const pct = rec.games > 0 ? Math.round((rec.wins / rec.games) * 100) : 0;
-        return `
-          <div class="stat-mode-row">
-            <span>vs <strong>${esc(opp)}</strong></span>
-            <div><strong>${rec.wins}V • ${oppLosses}D</strong><span class="stat-mode-sub">(${pct}%)</span></div>
-          </div>
-        `;
-      }).join('');
-      extraHtml = `
-        <div style="margin-top:6px;">
-          <div class="section-label" style="margin-bottom:4px;">⚔️ Face-à-face</div>
-          ${h2hRows}
-        </div>
-      `;
-    }
+    extraHtml = renderH2hBlock(ms.h2h, '⚔️');
   }
 
   const variantHtml = mode === 'minigolf'
@@ -1923,4 +1824,401 @@ export function bindStatsEvents() {
       renderStatsView();
     }
   });
+}
+
+/* =====================================================================
+   HELPER H2H FACTORISÉ, PROFIL JOUEUR, HISTORIQUE & SAUVEGARDE JSON
+===================================================================== */
+function renderH2hBlock(h2h, icon, title = 'Face-à-face') {
+  const h2hEntries = Object.entries(h2h || {}).sort((a, b) => (b[1].games || 0) - (a[1].games || 0));
+  if (h2hEntries.length === 0) return '';
+  const h2hRows = h2hEntries.map(([opp, rec]) => {
+    const gCount = rec.games || 0;
+    const wins = rec.wins || 0;
+    const oppLosses = Math.max(0, gCount - wins);
+    const pct = gCount > 0 ? Math.round((wins / gCount) * 100) : 0;
+    return `
+      <div class="stat-mode-row">
+        <span>vs <strong>${esc(opp)}</strong></span>
+        <div><strong>${wins}V • ${oppLosses}D</strong><span class="stat-mode-sub">(${pct}%)</span></div>
+      </div>
+    `;
+  }).join('');
+  return `
+    <div style="margin-top:6px;">
+      <div class="section-label" style="margin-bottom:4px;">${icon} ${esc(title)}</div>
+      ${h2hRows}
+    </div>
+  `;
+}
+
+export function computePlayerProfile(name, statsMap) {
+  const st = (statsMap && statsMap[name]) || null;
+  const empty = {
+    name,
+    hasData: false,
+    multiGames: 0, multiWins: 0, multiLosses: 0, multiRate: 0,
+    soloGames: 0,
+    botGames: 0, botWins: 0, botLosses: 0, botRate: 0,
+    bestMode: null,
+    records: [],
+    favoriteOpp: null,
+    nemesisOpp: null
+  };
+  if (!st || typeof st !== 'object') return empty;
+
+  let multiGames = 0;
+  let multiWins = 0;
+  let soloGames = 0;
+  const modeCandidates = [];
+  const h2hAgg = {};
+  const records = [];
+
+  Object.entries(st.byMode || {}).forEach(([modeKey, m]) => {
+    if (!m || modeKey.includes('__')) return;
+    const gCount = m.games || 0;
+    let mGames = gCount;
+    let mWins = m.wins || 0;
+    if (modeKey === 'minigolf') {
+      mGames = m.mgMultiGames || 0;
+      mWins = m.mgMultiWins || 0;
+      soloGames += Math.max(0, gCount - mGames);
+    } else if (modeKey === 'bowling') {
+      mGames = m.bwMultiGames || 0;
+      mWins = m.bwMultiWins || 0;
+      soloGames += Math.max(0, gCount - mGames);
+    }
+    multiGames += mGames;
+    multiWins += mWins;
+    if (mGames > 0) {
+      const cfg = MODE_CONFIG[modeKey];
+      modeCandidates.push({
+        mode: modeKey,
+        label: cfg ? cfg.label : modeKey,
+        games: mGames,
+        wins: mWins,
+        rate: Math.round((mWins / mGames) * 100)
+      });
+    }
+
+    Object.entries(m.h2h || {}).forEach(([opp, rec]) => {
+      if (!rec || !rec.games) return;
+      if (!h2hAgg[opp]) h2hAgg[opp] = { name: opp, games: 0, wins: 0 };
+      h2hAgg[opp].games += rec.games || 0;
+      h2hAgg[opp].wins += rec.wins || 0;
+    });
+
+    if ((modeKey === '501' || modeKey === '301') && m.games > 0) {
+      const avg = m.darts > 0 ? ((m.points / m.darts) * 3).toFixed(1) : '—';
+      const co = m.bestCheckout > 0 ? ` • Finish ${m.bestCheckout}` : '';
+      records.push({ label: modeKey, value: `Moy. ${avg} • Rec. ${m.bestVisit || 0}${co}` });
+    } else if (modeKey === 'horloge' && m.bestDarts > 0) {
+      records.push({ label: 'Horloge', value: `Record ${m.bestDarts} flèches` });
+    } else if (modeKey === 'ko' && m.bestHit > 0) {
+      records.push({ label: 'Boxe (KO)', value: `Plus gros coup : -${m.bestHit} PV` });
+    } else if (modeKey === 'minigolf' && m.games > 0) {
+      const diffTxt = typeof m.mgBestParDiff === 'number'
+        ? formatMgParDiff(m.mgBestParDiff)
+        : (m.mgBestScore > 0 && m.mgBestPar > 0 ? formatMgParDiff(m.mgBestScore - m.mgBestPar) : '—');
+      records.push({ label: 'Mini-Golf', value: `Rec. ${m.mgBestScore || '—'} (${diffTxt}) • ${m.mgHios || 0} HIO` });
+    } else if (modeKey === 'bowling' && m.games > 0) {
+      records.push({ label: 'Bowling', value: `Rec. ${m.bwBestScore || 0} pts • ${m.bwStrikes || 0} Strikes` });
+    } else if (modeKey === 'naval' && m.games > 0) {
+      records.push({ label: 'Bataille navale', value: `${m.shipsSunk || 0} coulés • ${m.oneShots || 0} en 1 coup` });
+    } else if (modeKey === 'decathlon' && m.games > 0) {
+      records.push({ label: 'Party', value: `${m.roundsWon || 0} manches • ${m.perfectRounds || 0} parfaits` });
+    } else if (modeKey === 'custom' && m.games > 0) {
+      records.push({ label: 'Duel', value: `${m.legsWon || 0}M gagnées • Rec. ${m.bestVisit || 0}` });
+    } else if (modeKey === 'cricket' && m.games > 0) {
+      records.push({ label: 'Cricket', value: `${m.wins || 0}V / ${m.games} parties` });
+    }
+  });
+
+  const multiLosses = Math.max(0, multiGames - multiWins);
+  const botGames = st.botGames || 0;
+  const botWins = st.botWins || 0;
+  const botLosses = Math.max(0, botGames - botWins);
+
+  const eligible = modeCandidates.filter((c) => c.games >= 2);
+  const pool = eligible.length > 0 ? eligible : modeCandidates;
+  pool.sort((a, b) => (b.rate - a.rate) || (b.wins - a.wins) || (b.games - a.games));
+  const bestMode = pool[0] || null;
+
+  const h2hList = Object.values(h2hAgg).map((x) => ({
+    ...x,
+    losses: Math.max(0, x.games - x.wins),
+    rate: x.games > 0 ? Math.round((x.wins / x.games) * 100) : 0
+  }));
+  let favoriteOpp = null;
+  let nemesisOpp = null;
+  if (h2hList.length > 0) {
+    const byBest = [...h2hList].sort((a, b) => (b.rate - a.rate) || ((b.wins - b.losses) - (a.wins - a.losses)) || (b.games - a.games));
+    const byWorst = [...h2hList].sort((a, b) => (a.rate - b.rate) || ((a.wins - a.losses) - (b.wins - b.losses)) || (b.games - a.games));
+    favoriteOpp = byBest[0];
+    if (h2hList.length > 1 || byWorst[0].losses > byWorst[0].wins) {
+      if (!favoriteOpp || byWorst[0].name !== favoriteOpp.name) nemesisOpp = byWorst[0];
+      else if (h2hList.length > 1) nemesisOpp = byWorst[1];
+    }
+  }
+
+  return {
+    name,
+    hasData: multiGames > 0 || soloGames > 0 || botGames > 0,
+    multiGames,
+    multiWins,
+    multiLosses,
+    multiRate: multiGames > 0 ? Math.round((multiWins / multiGames) * 100) : 0,
+    soloGames,
+    botGames,
+    botWins,
+    botLosses,
+    botRate: botGames > 0 ? Math.round((botWins / botGames) * 100) : 0,
+    bestMode,
+    records,
+    favoriteOpp,
+    nemesisOpp
+  };
+}
+
+export function openPlayerProfile(name) {
+  const prof = computePlayerProfile(name, state.playerStats);
+  if (!prof.hasData) {
+    openModal(
+      `👤 ${name}`,
+      '<div style="font-size:13px;color:var(--muted);text-align:center;padding:10px 0;">Aucune partie enregistrée pour ce joueur pour le moment.</div>',
+      [{ label: 'Fermer', cls: 'btn-primary' }]
+    );
+    return;
+  }
+
+  const bestHtml = prof.bestMode
+    ? `<div class="profile-highlight">🏅 Meilleur mode : <strong>${esc(prof.bestMode.label)}</strong> (${prof.bestMode.wins}V/${prof.bestMode.games} • ${prof.bestMode.rate}%)</div>`
+    : '';
+  const recHtml = prof.records.length > 0
+    ? `
+      <div style="margin-top:10px;">
+        <div class="section-label" style="margin-bottom:5px;">🏆 Records par mode</div>
+        ${prof.records.map((r) => `<div class="stat-mode-row"><strong>${esc(r.label)}</strong><span style="font-size:11.5px;color:#cbd5e1;text-align:right;">${esc(r.value)}</span></div>`).join('')}
+      </div>`
+    : '';
+  const oppHtml = (prof.favoriteOpp || prof.nemesisOpp)
+    ? `
+      <div style="margin-top:10px;">
+        <div class="section-label" style="margin-bottom:5px;">⚔️ Face-à-face agrégé</div>
+        ${prof.favoriteOpp ? `<div class="stat-mode-row"><span>🟢 Adversaire favori : <strong>${esc(prof.favoriteOpp.name)}</strong></span><span><strong>${prof.favoriteOpp.wins}V • ${prof.favoriteOpp.losses}D</strong> <span class="stat-mode-sub">(${prof.favoriteOpp.rate}%)</span></span></div>` : ''}
+        ${prof.nemesisOpp ? `<div class="stat-mode-row"><span>🔴 Bête noire : <strong>${esc(prof.nemesisOpp.name)}</strong></span><span><strong>${prof.nemesisOpp.wins}V • ${prof.nemesisOpp.losses}D</strong> <span class="stat-mode-sub">(${prof.nemesisOpp.rate}%)</span></span></div>` : ''}
+      </div>`
+    : '';
+
+  const html = `
+    <div class="profile-kpi-grid">
+      <div class="stats-kpi-box">
+        <div class="stats-kpi-val" style="color:var(--green);">${prof.multiGames > 0 ? `${prof.multiWins}V • ${prof.multiLosses}D` : '—'}</div>
+        <div class="stats-kpi-lbl">Multi ${prof.multiGames > 0 ? `(${prof.multiRate}%)` : ''}</div>
+      </div>
+      <div class="stats-kpi-box">
+        <div class="stats-kpi-val" style="color:var(--cyan);">${prof.soloGames}</div>
+        <div class="stats-kpi-lbl">Parties solo</div>
+      </div>
+      <div class="stats-kpi-box">
+        <div class="stats-kpi-val" style="color:#d8b4fe;">${prof.botGames > 0 ? `${prof.botWins}V • ${prof.botLosses}D` : '—'}</div>
+        <div class="stats-kpi-lbl">VS Bot ${prof.botGames > 0 ? `(${prof.botRate}%)` : ''}</div>
+      </div>
+    </div>
+    ${bestHtml}
+    ${recHtml}
+    ${oppHtml}
+  `;
+
+  openModal(`👤 Profil — ${name}`, html, [{ label: 'Fermer', cls: 'btn-primary' }]);
+  playSound('dart');
+}
+
+export function openMatchLogModal() {
+  const list = loadMatchLog();
+  let body;
+  if (list.length === 0) {
+    body = '<div style="font-size:13px;color:var(--muted);text-align:center;padding:12px 0;">Aucun match récent enregistré.<br><span style="font-size:11.5px;">Les 20 dernières parties terminées apparaîtront ici.</span></div>';
+  } else {
+    body = `<div class="match-log-list">${list.map((entry) => {
+      const dt = new Date(entry.playedAt || Date.now());
+      const dateStr = dt.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ' + dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const top = Array.isArray(entry.players) ? entry.players.slice(0, 4) : [];
+      const podium = top.map((pl) => {
+        const med = pl.rank === 1 ? '🥇' : (pl.rank === 2 ? '🥈' : (pl.rank === 3 ? '🥉' : `#${pl.rank}`));
+        return `<span class="match-log-p ${pl.rank === 1 ? 'is-win' : ''}">${med} ${esc(pl.name)}${pl.detail ? ` <small>${esc(pl.detail)}</small>` : ''}</span>`;
+      }).join('');
+      return `
+        <div class="match-log-row">
+          <div class="match-log-head">
+            <span class="match-log-mode">${esc(entry.label || entry.mode)}${entry.isBot ? ' <span class="badge badge-purple" style="font-size:9.5px;padding:1px 6px;">🤖 Bot</span>' : ''}</span>
+            <span class="match-log-date">${esc(dateStr)}</span>
+          </div>
+          <div class="match-log-players">${podium}</div>
+        </div>
+      `;
+    }).join('')}</div>`;
+  }
+
+  const btns = list.length > 0
+    ? [
+      { label: 'Fermer', cls: 'btn-primary' },
+      {
+        label: '🗑️ Vider l’historique',
+        cls: 'btn-danger',
+        onClick: () => {
+          clearMatchLog();
+          playSound('undo');
+          showToast('Historique des matchs vidé');
+        }
+      }
+    ]
+    : [{ label: 'Fermer', cls: 'btn-primary' }];
+
+  openModal('🕒 20 derniers matchs', body, btns, list.length > 0);
+  playSound('dart');
+}
+
+function applyImportedBackup(data, mode) {
+  const merged = mergeBackupData(
+    { players: state.savedPlayers, stats: state.playerStats, matchLog: loadMatchLog() },
+    data,
+    mode
+  );
+  state.savedPlayers = merged.players;
+  state.playerStats = merged.stats;
+  safeSave(KEYS.players, state.savedPlayers);
+  safeSave(KEYS.stats, state.playerStats);
+  safeSave(KEYS.matchLog, merged.matchLog);
+  updateHomePlayersCount();
+  renderStatsView();
+  playSound('multi');
+  showToast(mode === 'replace' ? 'Sauvegarde restaurée' : 'Sauvegarde fusionnée');
+}
+
+function showBackupImportConfirm(parsed) {
+  const { playersCount, statsCount, matchLogCount } = parsed.summary;
+  const html = `
+    <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
+      Sauvegarde valide détectée :
+    </div>
+    <div class="profile-kpi-grid" style="margin-bottom:10px;">
+      <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--green);">${playersCount}</div><div class="stats-kpi-lbl">Joueurs</div></div>
+      <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--cyan);">${statsCount}</div><div class="stats-kpi-lbl">Fiches stats</div></div>
+      <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${matchLogCount}</div><div class="stats-kpi-lbl">Matchs</div></div>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+      <strong>Compléter</strong> ajoute uniquement les joueurs et modes absents localement (aucun doublon). <strong>Remplacer</strong> écrase intégralement vos données actuelles.
+    </div>
+  `;
+  openModal('📥 Importer cette sauvegarde', html, [
+    {
+      label: '➕ Compléter (fusion douce)',
+      cls: 'btn-primary',
+      onClick: () => applyImportedBackup(parsed.data, 'merge')
+    },
+    {
+      label: '⚠️ Remplacer toutes mes données',
+      cls: 'btn-danger',
+      onClick: () => applyImportedBackup(parsed.data, 'replace')
+    },
+    { label: 'Annuler', cls: 'btn-secondary' }
+  ], true);
+}
+
+export function openBackupModal() {
+  const payload = buildBackupPayload(state.savedPlayers, state.playerStats, loadMatchLog());
+  const jsonText = JSON.stringify(payload, null, 2);
+  const dateTag = new Date().toISOString().slice(0, 10);
+
+  const html = `
+    <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;line-height:1.45;">
+      Contenu actuel : <strong>${payload.players.length}</strong> joueurs • <strong>${Object.keys(payload.stats).length}</strong> fiches stats • <strong>${payload.matchLog.length}</strong> matchs.
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" id="bk-export-btn" class="btn-primary" style="flex:1;padding:10px 12px;font-size:12.5px;">⬇️ Exporter .json</button>
+      <button type="button" id="bk-copy-btn" class="btn-secondary" style="flex:1;min-height:40px;font-size:12.5px;">📋 Copier JSON</button>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:6px;">
+      <div class="field-label">Importer une sauvegarde (fichier ou collage)</div>
+      <input id="bk-file-input" type="file" accept=".json,application/json" style="width:100%;font-size:12px;color:var(--muted);margin-bottom:8px;" />
+      <textarea id="bk-paste-input" class="backup-textarea" rows="4" placeholder="Ou collez ici le contenu JSON de votre sauvegarde..."></textarea>
+      <button type="button" id="bk-import-btn" class="btn-secondary" style="width:100%;min-height:40px;margin-top:8px;font-size:12.5px;">📥 Vérifier et importer</button>
+    </div>
+  `;
+
+  openModal('💾 Sauvegarde & Restauration', html, [{ label: 'Fermer', cls: 'btn-secondary' }]);
+
+  const expBtn = document.getElementById('bk-export-btn');
+  if (expBtn) {
+    expBtn.onclick = () => {
+      try {
+        const blob = new Blob([jsonText], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `flechettes-v4-backup-${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Fichier de sauvegarde téléchargé');
+      } catch (e) {
+        showToast('Téléchargement indisponible — utilisez Copier JSON');
+      }
+    };
+  }
+
+  const copyBtn = document.getElementById('bk-copy-btn');
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(jsonText);
+          showToast('JSON copié dans le presse-papiers');
+          return;
+        }
+      } catch (e) {}
+      const ta = document.getElementById('bk-paste-input');
+      if (ta) {
+        ta.value = jsonText;
+        ta.select();
+        showToast('JSON affiché — sélectionnez et copiez');
+      }
+    };
+  }
+
+  const fileInp = document.getElementById('bk-file-input');
+  if (fileInp) {
+    fileInp.onchange = () => {
+      const file = fileInp.files && fileInp.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = validateBackupPayload(String(reader.result || ''));
+        if (!parsed.ok) {
+          showToast(parsed.error);
+          return;
+        }
+        closeModal();
+        showBackupImportConfirm(parsed);
+      };
+      reader.readAsText(file);
+    };
+  }
+
+  const impBtn = document.getElementById('bk-import-btn');
+  if (impBtn) {
+    impBtn.onclick = () => {
+      const ta = document.getElementById('bk-paste-input');
+      const parsed = validateBackupPayload(ta ? ta.value : '');
+      if (!parsed.ok) {
+        showToast(parsed.error);
+        return;
+      }
+      closeModal();
+      showBackupImportConfirm(parsed);
+    };
+  }
+  playSound('dart');
 }

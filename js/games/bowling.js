@@ -330,8 +330,12 @@ export function applyBowlingShot(game, shotType, hooks) {
     frameFinished
   };
 
-  if (isStrike) hooks.playSound('bwStrike');
-  else if (isSpare) hooks.playSound('bwSpare');
+  if (isStrike) {
+    hooks.playSound('bwStrike');
+    if (strikeStreak >= 3) {
+      hooks.triggerHighlightFx?.('turkey', strikeStreak > 3 ? `🦃 ${strikeStreak} Strikes !` : '🦃 Turkey !');
+    }
+  } else if (isSpare) hooks.playSound('bwSpare');
   else if (isGutter) hooks.playSound('bwGutter');
   else hooks.playSound('bwPins');
 

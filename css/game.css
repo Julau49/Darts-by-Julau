@@ -138,6 +138,22 @@
   background: var(--red-bg);
 }
 
+.turn-sum-pill {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+  font-size: 11px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
 .avg-badge {
   padding: 3px 8px;
   border-radius: 8px;
@@ -302,6 +318,21 @@
   background: linear-gradient(180deg, rgba(239, 68, 68, 0.24) 0%, rgba(17, 22, 34, 0.96) 100%);
   color: #fca5a5;
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.18);
+}
+
+/* TEINTE DU CLAVIER QUAND DOUBLE (×2) OU TRIPLE (×3) EST ARMÉ */
+#keypad-standard.is-mult-2 .key-btn:not(.is-boosted):not(.is-malus),
+#keypad-cricket.is-mult-2 .key-cricket:not(.k-bull25):not(.k-bull50) {
+  border-color: var(--blue-bd);
+  background: linear-gradient(180deg, var(--blue-bg) 0%, rgba(8, 10, 15, 0.96) 100%);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.14);
+}
+
+#keypad-standard.is-mult-3 .key-btn:not(.is-boosted):not(.is-malus),
+#keypad-cricket.is-mult-3 .key-cricket:not(.k-bull25):not(.k-bull50) {
+  border-color: var(--purple-bd);
+  background: linear-gradient(180deg, var(--purple-bg) 0%, rgba(8, 10, 15, 0.96) 100%);
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.16);
 }
 
 .key-malus-tag {

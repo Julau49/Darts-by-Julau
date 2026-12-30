@@ -8,6 +8,7 @@ export const KEYS = {
   playersSeeded: 'flechettesV4_playersSeeded',
   lastPlayers: 'flechettesV4_lastPlayers',
   activeMatch: 'flechettesV4_activeMatch',
+  matchLog: 'flechettesV4_matchLog',
   wakeLock: 'flechettesV4_wakeLock',
   sound: 'flechettesV4_sound'
 };

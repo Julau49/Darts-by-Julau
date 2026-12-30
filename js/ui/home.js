@@ -143,11 +143,13 @@ export function renderPlayersDb() {
     const info = parts.length > 0 ? parts.join(' | ') : 'Aucune partie enregistrée';
     return `
       <div class="player-row">
-        <span class="player-num">${idx + 1}</span>
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(name)}</div>
-          <div style="font-size:11px;color:var(--muted);">${info}</div>
-        </div>
+        <button type="button" class="player-row-trigger" data-action="open-player-profile" data-name="${esc(name)}" title="Voir le profil de ${esc(name)}">
+          <span class="player-num">${idx + 1}</span>
+          <span style="flex:1;min-width:0;text-align:left;">
+            <span style="display:block;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(name)}</span>
+            <span style="display:block;font-size:11px;color:var(--muted);">${info}</span>
+          </span>
+        </button>
         <button class="btn-danger" style="min-height:36px;padding:7px 11px;font-size:11.5px;flex-shrink:0;" data-action="delete-player-db" data-name="${esc(name)}">🗑️ Supprimer</button>
       </div>
     `;

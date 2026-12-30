@@ -143,12 +143,14 @@ export function applyKoDart(game, val, mult, hooks) {
           .map((pl, idx) => ({ rank: pl.rank || 99, idx }))
           .sort((a, b) => a.rank - b.rank)
           .map((x) => x.idx);
+        hooks.triggerHighlightFx?.('ko', '💀 K.O. !');
         hooks.onFinishMatch('ko');
         return;
       }
 
       if (koedThisRound.length > 0) {
         hooks.playSound('ko');
+        hooks.triggerHighlightFx?.('ko', '💀 K.O. !');
       } else {
         hooks.playSound(isCrit ? 'crit' : 'hit');
       }

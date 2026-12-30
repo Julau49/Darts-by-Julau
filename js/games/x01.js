@@ -103,6 +103,7 @@ export function applyX01Dart(game, val, mult, hooks) {
     if (vPts === 180) {
       hooks.playSound('180');
       hooks.showToast('🔥 180 !!!');
+      hooks.triggerHighlightFx?.('180', '🔥 180 !');
     } else if (vPts >= 100) {
       hooks.playSound('ton');
       hooks.showToast(`💥 ${vPts} points !`);

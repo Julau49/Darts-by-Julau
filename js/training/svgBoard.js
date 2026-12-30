@@ -32,7 +32,7 @@ function buildTargetHighlightSvg(t, withCrosshair) {
   return s;
 }
 
-export function buildBoardSvg(target, dots, overlay, ret, numbered, freeMode) {
+function buildBaseBoardMarkup({ includeNumbers = false } = {}) {
   let s = '<circle cx="0" cy="0" r="215" fill="#0b0f18" stroke="#283347" stroke-width="3"/>';
   for (let i = 0; i < 20; i++) {
     const a0 = i * 18 - 9;
@@ -43,11 +43,18 @@ export function buildBoardSvg(target, dots, overlay, ret, numbered, freeMode) {
     s += `<path d="${sectorPath(99, 107, a0, a1)}" fill="${rf}" stroke="#334155" stroke-width="0.8"/>`;
     s += `<path d="${sectorPath(107, 162, a0, a1)}" fill="${sf}" stroke="#334155" stroke-width="0.8"/>`;
     s += `<path d="${sectorPath(162, 170, a0, a1)}" fill="${rf}" stroke="#334155" stroke-width="0.8"/>`;
-    const np = polar(192, i * 18);
-    s += `<text x="${np.x.toFixed(1)}" y="${np.y.toFixed(1)}" fill="#e2e8f0" font-size="17" font-weight="800" text-anchor="middle" dominant-baseline="central">${BOARD_ORDER[i]}</text>`;
+    if (includeNumbers) {
+      const np = polar(192, i * 18);
+      s += `<text x="${np.x.toFixed(1)}" y="${np.y.toFixed(1)}" fill="#e2e8f0" font-size="17" font-weight="800" text-anchor="middle" dominant-baseline="central">${BOARD_ORDER[i]}</text>`;
+    }
   }
   s += '<circle cx="0" cy="0" r="15.9" fill="#16a34a" stroke="#64748b" stroke-width="1"/>';
   s += '<circle cx="0" cy="0" r="6.35" fill="#dc2626" stroke="#94a3b8" stroke-width="1"/>';
+  return s;
+}
+
+export function buildBoardSvg(target, dots, overlay, ret, numbered, freeMode) {
+  let s = buildBaseBoardMarkup({ includeNumbers: true });
 
   if (Array.isArray(target)) {
     [...new Set(target)].forEach((t) => { s += buildTargetHighlightSvg(t, false); });
@@ -84,19 +91,7 @@ export function buildBoardSvg(target, dots, overlay, ret, numbered, freeMode) {
 }
 
 export function buildMinigolfTargetSvg(hole) {
-  let s = '<circle cx="0" cy="0" r="215" fill="#0b0f18" stroke="#283347" stroke-width="3"/>';
-  for (let i = 0; i < 20; i++) {
-    const a0 = i * 18 - 9;
-    const a1 = i * 18 + 9;
-    const sf = i % 2 === 0 ? '#141923' : '#e9dfc8';
-    const rf = i % 2 === 0 ? '#dc2626' : '#16a34a';
-    s += `<path d="${sectorPath(15.9, 99, a0, a1)}" fill="${sf}" stroke="#334155" stroke-width="0.8"/>`;
-    s += `<path d="${sectorPath(99, 107, a0, a1)}" fill="${rf}" stroke="#334155" stroke-width="0.8"/>`;
-    s += `<path d="${sectorPath(107, 162, a0, a1)}" fill="${sf}" stroke="#334155" stroke-width="0.8"/>`;
-    s += `<path d="${sectorPath(162, 170, a0, a1)}" fill="${rf}" stroke="#334155" stroke-width="0.8"/>`;
-  }
-  s += '<circle cx="0" cy="0" r="15.9" fill="#16a34a" stroke="#64748b" stroke-width="1"/>';
-  s += '<circle cx="0" cy="0" r="6.35" fill="#dc2626" stroke="#94a3b8" stroke-width="1"/>';
+  let s = buildBaseBoardMarkup({ includeNumbers: false });
 
   const obs = hole && hole.obstacle ? hole.obstacle : null;
   const obsType = obs ? obs.type : null;
@@ -167,19 +162,7 @@ export function buildMinigolfTargetSvg(hole) {
 }
 
 export function buildBowlingTargetSvg(frameCfg) {
-  let s = '<circle cx="0" cy="0" r="215" fill="#0b0f18" stroke="#283347" stroke-width="3"/>';
-  for (let i = 0; i < 20; i++) {
-    const a0 = i * 18 - 9;
-    const a1 = i * 18 + 9;
-    const sf = i % 2 === 0 ? '#141923' : '#e9dfc8';
-    const rf = i % 2 === 0 ? '#dc2626' : '#16a34a';
-    s += `<path d="${sectorPath(15.9, 99, a0, a1)}" fill="${sf}" stroke="#334155" stroke-width="0.8"/>`;
-    s += `<path d="${sectorPath(99, 107, a0, a1)}" fill="${rf}" stroke="#334155" stroke-width="0.8"/>`;
-    s += `<path d="${sectorPath(107, 162, a0, a1)}" fill="${sf}" stroke="#334155" stroke-width="0.8"/>`;
-    s += `<path d="${sectorPath(162, 170, a0, a1)}" fill="${rf}" stroke="#334155" stroke-width="0.8"/>`;
-  }
-  s += '<circle cx="0" cy="0" r="15.9" fill="#16a34a" stroke="#64748b" stroke-width="1"/>';
-  s += '<circle cx="0" cy="0" r="6.35" fill="#dc2626" stroke="#94a3b8" stroke-width="1"/>';
+  let s = buildBaseBoardMarkup({ includeNumbers: false });
 
   const targetNum = frameCfg ? frameCfg.targetNum : 20;
   const targetIdx = BOARD_ORDER.indexOf(targetNum);

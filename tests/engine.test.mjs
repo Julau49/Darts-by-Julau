@@ -38,7 +38,18 @@ import { makeEntity } from '../js/games/entities.js';
 import { recordMatchStats } from '../js/stats.js';
 import { state } from '../js/state.js';
 import { KEYS } from '../js/constants.js';
-import { saveActiveMatch, loadActiveMatch } from '../js/storage.js';
+import {
+  saveActiveMatch,
+  loadActiveMatch,
+  buildBackupPayload,
+  validateBackupPayload,
+  mergeBackupData,
+  buildMatchLogEntry,
+  appendMatchLog,
+  loadMatchLog
+} from '../js/storage.js';
+import { computePlayerProfile } from '../js/stats.js';
+import { applyX01Dart } from '../js/games/x01.js';
 import { renderPlayersDb } from '../js/ui/home.js';
 
 const noopHooks = {
@@ -452,5 +463,113 @@ describe('Persistance & Stats rétrocompatibles', () => {
       }
     }));
     assert.equal(loadActiveMatch(), null);
+  });
+});
+
+describe('Sauvegarde JSON, Profil Joueur, MatchLog & engineHooks (v55)', () => {
+  test('buildBackupPayload / validateBackupPayload / mergeBackupData (merge sans doublon & replace)', () => {
+    const cur = {
+      players: ['Alice', 'Bob'],
+      stats: {
+        Alice: {
+          games: 2, wins: 1, botGames: 0, botWins: 0,
+          byMode: { '501': { games: 2, wins: 1, darts: 60, points: 1002 } },
+          botByMode: {}, botByLevel: {}
+        }
+      },
+      matchLog: [{ id: 'm1', playedAt: 1000, mode: '501', label: '501 Simple', players: [] }]
+    };
+
+    const payload = buildBackupPayload(
+      ['Alice', 'Chloé'],
+      {
+        Alice: {
+          games: 5, wins: 4,
+          byMode: {
+            '501': { games: 5, wins: 4, darts: 120, points: 2500 }, // déjà présent -> ne doit PAS écraser/doubler
+            bowling: { games: 1, wins: 1, bwMultiGames: 1, bwMultiWins: 1 } // absent -> doit être ajouté
+          }
+        },
+        Chloé: { games: 1, wins: 1, byMode: { '301': { games: 1, wins: 1 } } }
+      },
+      [
+        { id: 'm1', playedAt: 1000, mode: '501', label: '501 Simple', players: [] },
+        { id: 'm2', playedAt: 2000, mode: 'bowling', label: 'Bowling 10M', players: [] }
+      ]
+    );
+
+    assert.equal(payload.app, 'flechettes-v4');
+    assert.equal(validateBackupPayload('{bad json').ok, false);
+    assert.equal(validateBackupPayload({ app: 'other', players: [], stats: {} }).ok, false);
+
+    const parsed = validateBackupPayload(JSON.stringify(payload));
+    assert.equal(parsed.ok, true);
+    assert.deepEqual(parsed.summary, { playersCount: 2, statsCount: 2, matchLogCount: 2 });
+
+    const merged = mergeBackupData(cur, parsed.data, 'merge');
+    assert.deepEqual(merged.players, ['Alice', 'Bob', 'Chloé']);
+    assert.equal(merged.stats.Alice.byMode['501'].games, 2, 'Mode existant conservé sans doublon');
+    assert.equal(merged.stats.Alice.byMode.bowling.games, 1, 'Nouveau mode ajouté');
+    assert.equal(merged.stats.Chloé.byMode['301'].games, 1, 'Nouveau joueur ajouté');
+    assert.equal(merged.matchLog.length, 2, 'matchLog fusionné par id unique');
+    assert.equal(merged.matchLog[0].id, 'm2', 'ordre antéchronologique');
+
+    const replaced = mergeBackupData(cur, parsed.data, 'replace');
+    assert.deepEqual(replaced.players, ['Alice', 'Chloé']);
+    assert.equal(replaced.stats.Alice.byMode['501'].games, 5, 'replace écrase bien les données');
+  });
+
+  test('computePlayerProfile calcule multi/solo/bot, meilleur mode, favori & bête noire H2H', () => {
+    const statsMap = {
+      Alice: {
+        games: 8, wins: 4, botGames: 3, botWins: 2,
+        byMode: {
+          '501': { games: 3, wins: 1, darts: 90, points: 1800, bestVisit: 140, bestCheckout: 80, h2h: { Bob: { games: 2, wins: 0 }, Chloé: { games: 1, wins: 1 } } },
+          minigolf: { games: 3, wins: 2, mgMultiGames: 2, mgMultiWins: 2, mgBestScore: 23, mgBestPar: 27, mgBestParDiff: -4, mgHios: 3, h2h: { Chloé: { games: 2, wins: 2 } } },
+          bowling: { games: 2, wins: 1, bwMultiGames: 1, bwMultiWins: 1, bwBestScore: 175, bwStrikes: 6, h2h: { Bob: { games: 1, wins: 0 } } }
+        }
+      }
+    };
+    const prof = computePlayerProfile('Alice', statsMap);
+    assert.equal(prof.multiGames, 6);
+    assert.equal(prof.multiWins, 4);
+    assert.equal(prof.multiLosses, 2);
+    assert.equal(prof.soloGames, 2);
+    assert.equal(prof.botGames, 3);
+    assert.equal(prof.botWins, 2);
+    assert.equal(prof.bestMode.mode, 'minigolf');
+    assert.equal(prof.favoriteOpp.name, 'Chloé');
+    assert.equal(prof.nemesisOpp.name, 'Bob');
+  });
+
+  test('appendMatchLog / buildMatchLogEntry respecte le plafond de 20 entrées et l’ordre antéchronologique', () => {
+    memStore.clear();
+    for (let i = 1; i <= 25; i++) {
+      appendMatchLog({ id: `match-${i}`, playedAt: i * 1000, mode: '501', label: '501 Simple', players: [] });
+    }
+    const log = loadMatchLog();
+    assert.equal(log.length, 20);
+    assert.equal(log[0].id, 'match-25');
+    assert.equal(log[19].id, 'match-6');
+
+    const entry = buildMatchLogEntry(
+      { mode: 'bowling', bwCourse: generateBowlingCourse(5), players: [makeEntity('Alice', [], 0, false, null)] },
+      [{ p: { name: 'Alice', rank: 1, bwConfirmedScore: 112 }, rank: 1 }]
+    );
+    assert.equal(entry.label, 'Bowling 5M');
+    assert.equal(entry.players[0].detail, '112 pts');
+  });
+
+  test('compatibilité engineHooks sans triggerHighlightFx sur un 180 en 501', () => {
+    const p = makeEntity('Alice', [], 501, false, null);
+    p.turnStartScore = 501;
+    const game = { mode: '501', outMode: 'straight', isTeamMode: false, legsToWin: 1, legNumber: 1, legStarterIdx: 0, activeIdx: 0, finishedOrder: [], players: [p, makeEntity('Bob', [], 501, false, null)] };
+    assert.doesNotThrow(() => {
+      applyX01Dart(game, 20, 3, noopHooks);
+      applyX01Dart(game, 20, 3, noopHooks);
+      applyX01Dart(game, 20, 3, noopHooks);
+    });
+    assert.equal(p.score, 321);
+    assert.equal(p.bestVisit, 180);
   });
 });

@@ -1,0 +1,88 @@
+name: Checks Fléchettes V4
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax check all JS files (including sw.js)
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const { execFileSync } = require('node:child_process');
+            function walk(dir) {
+              const out = [];
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (ent.name === '.git' || ent.name === 'node_modules' || ent.name === 'tests' || ent.name.startsWith('_audit')) continue;
+                const full = path.join(dir, ent.name);
+                if (ent.isDirectory()) out.push(...walk(full));
+                else if (ent.name.endsWith('.js')) out.push(full);
+              }
+              return out;
+            }
+            const files = walk('.');
+            for (const f of files) execFileSync('node', ['--check', f], { stdio: 'inherit' });
+            console.log('Syntax OK:', files.length, 'JS files');
+          "
+
+      - name: Run unit tests
+        run: node --test tests/engine.test.mjs
+
+      - name: Audit sw.js assets, audit folders, and manifest.json
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const assert = require('node:assert/strict');
+
+            assert.equal(fs.existsSync('_audit'), false, '_audit/ must not be committed');
+            assert.equal(fs.existsSync('_audit_ux'), false, '_audit_ux/ must not be committed');
+
+            const sw = fs.readFileSync('sw.js', 'utf8');
+            const m = sw.match(/const\s+ASSETS\s*=\s*\[([\s\S]*?)\];/);
+            assert.ok(m, 'ASSETS array not found in sw.js');
+            const assets = [...m[1].matchAll(/'(\.\/[^']*)'/g)].map((x) => x[1]);
+            for (const a of assets) {
+              assert.ok(!a.includes('tests') && !a.includes('_audit'), 'Forbidden asset in sw.js: ' + a);
+              if (a === './') continue;
+              assert.ok(fs.existsSync(a.slice(2)), 'Missing asset on disk: ' + a);
+            }
+
+            function walkCode(dir) {
+              const out = [];
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (ent.name === '.git' || ent.name === 'node_modules' || ent.name === 'tests' || ent.name.startsWith('_audit')) continue;
+                const full = path.join(dir, ent.name);
+                if (ent.isDirectory()) out.push(...walkCode(full));
+                else if ((ent.name.endsWith('.js') || ent.name.endsWith('.css')) && ent.name !== 'sw.js') {
+                  out.push('./' + full.replace(/\\/g, '/'));
+                }
+              }
+              return out;
+            }
+            const prodFiles = walkCode('.');
+            for (const pf of prodFiles) {
+              assert.ok(assets.includes(pf), 'Prod file missing from sw.js ASSETS: ' + pf);
+            }
+
+            const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+            assert.equal(manifest.id, './');
+            assert.equal(manifest.start_url, './');
+            assert.equal(manifest.scope, './');
+            assert.equal(manifest.display, 'standalone');
+            console.log('SW & manifest OK:', assets.length, 'assets verified');
+          "

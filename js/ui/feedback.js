@@ -51,3 +51,55 @@ export function openModal(title, bodyHtml, buttons, stack = false) {
 export function closeModal() {
   document.getElementById('modal').classList.add('hidden');
 }
+
+let fxTimer = null;
+
+export function triggerHighlightFx(kind, label) {
+  if (typeof document === 'undefined' || !document.body) return;
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+  } catch (e) {}
+
+  const prev = document.getElementById('highlight-fx-layer');
+  if (prev) prev.remove();
+  if (fxTimer) {
+    clearTimeout(fxTimer);
+    fxTimer = null;
+  }
+
+  const layer = document.createElement('div');
+  layer.id = 'highlight-fx-layer';
+  layer.className = `hl-fx-layer is-${esc(kind || '180')}`;
+  layer.setAttribute('aria-hidden', 'true');
+
+  const colors = kind === 'ko'
+    ? ['#ef4444', '#fca5a5', '#fbbf24', '#ffffff']
+    : (kind === 'hio'
+      ? ['#10b981', '#6ee7b7', '#fde047', '#38bdf8']
+      : ['#facc15', '#fbbf24', '#10b981', '#ffffff']);
+
+  let sparks = '';
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * 360;
+    const dist = 70 + (i % 3) * 28;
+    const rad = (angle * Math.PI) / 180;
+    const dx = Math.round(Math.cos(rad) * dist);
+    const dy = Math.round(Math.sin(rad) * dist);
+    const col = colors[i % colors.length];
+    sparks += `<span class="hl-spark" style="--dx:${dx}px;--dy:${dy}px;background:${col};animation-delay:${(i % 4) * 25}ms;"></span>`;
+  }
+
+  layer.innerHTML = `
+    <div class="hl-fx-ring"></div>
+    <div class="hl-fx-badge">${esc(label || '')}</div>
+    <div class="hl-sparks">${sparks}</div>
+  `;
+  document.body.appendChild(layer);
+
+  fxTimer = setTimeout(() => {
+    layer.remove();
+    fxTimer = null;
+  }, 1220);
+}

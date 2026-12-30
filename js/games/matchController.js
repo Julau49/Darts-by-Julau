@@ -3,7 +3,7 @@
 ===================================================================== */
 import { KEYS, BOT_LEVELS } from '../constants.js';
 import { state } from '../state.js';
-import { safeSave, safeRemove, saveActiveMatch, loadActiveMatch } from '../storage.js';
+import { safeSave, safeRemove, saveActiveMatch, loadActiveMatch, buildMatchLogEntry, appendMatchLog } from '../storage.js';
 import { playSound } from '../audio.js';
 import { computeBotAction } from '../bot.js';
 import { recordMatchStats } from '../stats.js';
@@ -27,7 +27,7 @@ import {
   createEmptyBowlingFrames,
   applyBowlingShot
 } from './bowling.js';
-import { openModal, showToast } from '../ui/feedback.js';
+import { openModal, showToast, triggerHighlightFx } from '../ui/feedback.js';
 import { showView, buildModeDescription, syncSetupFromGame } from '../ui/navigation.js';
 import { openSetup } from '../ui/setup.js';
 import { renderGame, syncMultUI, markKoEventSeen } from '../ui/gameBoard.js';
@@ -104,6 +104,9 @@ export function finishMatch(finishSound = 'win') {
   g.lastRanking = ranking;
   if (!g.statsRecorded) {
     recordMatchStats(g, ranking);
+    try {
+      appendMatchLog(buildMatchLogEntry(g, ranking));
+    } catch (e) {}
     g.statsRecorded = true;
   }
   renderWinView(ranking);
@@ -174,6 +177,7 @@ export function handlePlayerFinishedRank(idx) {
 const engineHooks = {
   playSound,
   showToast,
+  triggerHighlightFx,
   onPlayerFinishedRank: (idx) => handlePlayerFinishedRank(idx),
   onFinishMatch: (sound) => finishMatch(sound)
 };

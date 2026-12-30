@@ -318,7 +318,10 @@ export function finalizeMinigolfHole(game, hooks) {
 
   p.mgTotalStrokes += total;
   p.mgTotalPar += hole.par;
-  if (total === 1) p.mgHios += 1;
+  if (total === 1) {
+    p.mgHios += 1;
+    hooks.triggerHighlightFx?.('hio', '🕳️ Hole-in-One !');
+  }
   if (total <= 2) p.mgBirdies += 1;
   if (total >= 5) p.mgMisses += 1;
   p.mgWaterCount += waterPenalties;

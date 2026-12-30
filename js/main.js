@@ -5,7 +5,22 @@ import { state } from './state.js';
 import { initPlayers, updateHomePlayersCount } from './storage.js';
 import { initSound, toggleSound, playSound } from './audio.js';
 import { initSW, initWakeLock, toggleWakeLock, applyPendingSwUpdate } from './pwa.js';
-import { initStats, renderStatsView, setStatsMode, setStatsVariant, setStatsMgFilter, toggleMgFilters, setStatsScope, setStatsBotDiff, setStatsSort, confirmResetStats, bindStatsEvents } from './stats.js';
+import {
+  initStats,
+  renderStatsView,
+  setStatsMode,
+  setStatsVariant,
+  setStatsMgFilter,
+  toggleMgFilters,
+  setStatsScope,
+  setStatsBotDiff,
+  setStatsSort,
+  confirmResetStats,
+  bindStatsEvents,
+  openPlayerProfile,
+  openMatchLogModal,
+  openBackupModal
+} from './stats.js';
 import { ensureRulesSeeded } from './games/custom/schema.js';
 import {
   startGame,
@@ -245,6 +260,15 @@ function bindGlobalActions() {
         break;
       case 'toggle-mg-filters':
         toggleMgFilters();
+        break;
+      case 'open-player-profile':
+        openPlayerProfile(el.dataset.name);
+        break;
+      case 'open-match-log':
+        openMatchLogModal();
+        break;
+      case 'open-backup-modal':
+        openBackupModal();
         break;
       case 'stats-scope':
         setStatsScope(el.dataset.scope);

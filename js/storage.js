@@ -141,3 +141,244 @@ export function loadActiveMatch() {
   }
   return saved;
 }
+
+/* =====================================================================
+   HISTORIQUE DES 20 DERNIERS MATCHS & SAUVEGARDE JSON (EXPORT / IMPORT)
+===================================================================== */
+const MATCH_LOG_MAX = 20;
+
+const MODE_LABELS_LOG = {
+  '501': '501',
+  '301': '301',
+  cricket: 'Cricket',
+  horloge: 'Horloge',
+  custom: 'Duel 3 fléchettes',
+  ko: 'Boxe (KO)',
+  naval: 'Bataille navale',
+  decathlon: 'Party',
+  minigolf: 'Mini-Golf',
+  bowling: 'Bowling'
+};
+
+export function loadMatchLog() {
+  const list = safeLoad(KEYS.matchLog, []);
+  return Array.isArray(list) ? list.filter((e) => e && typeof e === 'object' && e.id) : [];
+}
+
+export function saveMatchLog(list) {
+  const clean = Array.isArray(list) ? list.slice(0, MATCH_LOG_MAX) : [];
+  safeSave(KEYS.matchLog, clean);
+  return clean;
+}
+
+export function clearMatchLog() {
+  safeRemove(KEYS.matchLog);
+}
+
+export function buildMatchLogEntry(game, ranking) {
+  const mode = game && game.mode ? game.mode : '501';
+  const baseLabel = MODE_LABELS_LOG[mode] || mode;
+  let label = baseLabel;
+  if (mode === '501' || mode === '301') {
+    label = `${mode} ${game.outMode === 'straight' ? 'Simple' : 'Double'}`;
+  } else if (mode === 'cricket') {
+    label = `Cricket ${game.cricketVariant === 'cutthroat' ? 'Cut-Throat' : 'Classique'}`;
+  } else if (mode === 'minigolf') {
+    const h = Array.isArray(game.mgCourse) ? game.mgCourse.length : 9;
+    label = `Mini-Golf ${h}T`;
+  } else if (mode === 'bowling') {
+    const f = Array.isArray(game.bwCourse) ? game.bwCourse.length : 10;
+    label = `Bowling ${f}M`;
+  }
+
+  const players = (Array.isArray(ranking) ? ranking : []).map((entry) => {
+    const p = entry.p || {};
+    let detail = '';
+    if (mode === '501' || mode === '301') {
+      const avg = p.totalDarts > 0 ? ((p.totalPoints / p.totalDarts) * 3).toFixed(1) : '0.0';
+      detail = `M.${p.legs || 0} • ${avg} moy.`;
+    } else if (mode === 'ko') {
+      detail = `${Math.max(0, p.hp || 0)} PV`;
+    } else if (mode === 'minigolf') {
+      const diff = (p.mgTotalStrokes || 0) - (p.mgTotalPar || 0);
+      const diffTxt = diff === 0 ? 'E' : (diff > 0 ? `+${diff}` : String(diff));
+      detail = game.minigolfScoring === 'skins'
+        ? `${p.mgSkins || 0} pts (${p.mgTotalStrokes || 0} c.)`
+        : `${p.mgTotalStrokes || 0} c. (${diffTxt})`;
+    } else if (mode === 'bowling') {
+      detail = `${p.bwConfirmedScore ?? p.score ?? 0} pts`;
+    } else if (mode === 'decathlon' || mode === 'cricket') {
+      detail = `${p.score || 0} pts`;
+    } else if (mode === 'custom') {
+      detail = `${p.legs || 0} manche${(p.legs || 0) > 1 ? 's' : ''}`;
+    } else if (mode === 'naval') {
+      detail = `${p.navalHits || 0}/${p.navalShots || 0} touches`;
+    } else if (mode === 'horloge') {
+      detail = `${p.totalDarts || 0} fl.`;
+    }
+    return {
+      name: String(p.name || 'Joueur'),
+      rank: Number(p.rank || entry.rank || 1),
+      detail
+    };
+  });
+
+  const playedAt = Date.now();
+  return {
+    id: `${playedAt}_${Math.random().toString(36).slice(2, 8)}`,
+    playedAt,
+    mode,
+    label,
+    isBot: !!(game && Array.isArray(game.players) && game.players.some((pl) => pl.isBot)),
+    isTeam: !!(game && game.isTeamMode),
+    players
+  };
+}
+
+export function appendMatchLog(entry) {
+  if (!entry || !entry.id) return loadMatchLog();
+  const cur = loadMatchLog().filter((e) => e.id !== entry.id);
+  const next = [entry, ...cur]
+    .sort((a, b) => (b.playedAt || 0) - (a.playedAt || 0))
+    .slice(0, MATCH_LOG_MAX);
+  return saveMatchLog(next);
+}
+
+export function buildBackupPayload(players, stats, matchLog) {
+  const cleanPlayers = Array.isArray(players)
+    ? players.map((n) => String(n || '').trim()).filter(Boolean)
+    : [];
+  const cleanStats = (stats && typeof stats === 'object' && !Array.isArray(stats))
+    ? JSON.parse(JSON.stringify(stats))
+    : {};
+  const cleanLog = Array.isArray(matchLog)
+    ? matchLog.filter((e) => e && typeof e === 'object' && e.id).slice(0, MATCH_LOG_MAX)
+    : [];
+  return {
+    app: 'flechettes-v4',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    players: cleanPlayers,
+    stats: cleanStats,
+    matchLog: cleanLog
+  };
+}
+
+export function validateBackupPayload(raw) {
+  let obj = raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return { ok: false, error: 'Contenu JSON vide.' };
+    try {
+      obj = JSON.parse(trimmed);
+    } catch (e) {
+      return { ok: false, error: 'JSON invalide (erreur de syntaxe).' };
+    }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ok: false, error: 'Format de sauvegarde invalide.' };
+  }
+  if (obj.app !== 'flechettes-v4') {
+    return { ok: false, error: "Ce fichier n'est pas une sauvegarde Fléchettes V4." };
+  }
+  if (!Array.isArray(obj.players) || !obj.players.every((n) => typeof n === 'string')) {
+    return { ok: false, error: 'Liste de joueurs invalide.' };
+  }
+  if (!obj.stats || typeof obj.stats !== 'object' || Array.isArray(obj.stats)) {
+    return { ok: false, error: 'Données statistiques invalides.' };
+  }
+  const matchLog = obj.matchLog === undefined ? [] : obj.matchLog;
+  if (!Array.isArray(matchLog)) {
+    return { ok: false, error: 'Historique de matchs invalide.' };
+  }
+  const players = obj.players.map((n) => n.trim()).filter(Boolean);
+  const cleanLog = matchLog.filter((e) => e && typeof e === 'object' && e.id).slice(0, MATCH_LOG_MAX);
+  return {
+    ok: true,
+    data: {
+      app: 'flechettes-v4',
+      version: Number(obj.version || 1),
+      exportedAt: obj.exportedAt || null,
+      players,
+      stats: obj.stats,
+      matchLog: cleanLog
+    },
+    summary: {
+      playersCount: players.length,
+      statsCount: Object.keys(obj.stats).length,
+      matchLogCount: cleanLog.length
+    }
+  };
+}
+
+export function mergeBackupData(current, incoming, mode = 'merge') {
+  const incPlayers = Array.isArray(incoming.players) ? incoming.players.map((n) => String(n || '').trim()).filter(Boolean) : [];
+  const incStats = (incoming.stats && typeof incoming.stats === 'object') ? incoming.stats : {};
+  const incLog = Array.isArray(incoming.matchLog) ? incoming.matchLog : [];
+
+  if (mode === 'replace') {
+    return {
+      players: [...new Set(incPlayers)],
+      stats: JSON.parse(JSON.stringify(incStats)),
+      matchLog: incLog
+        .filter((e) => e && typeof e === 'object' && e.id)
+        .sort((a, b) => (b.playedAt || 0) - (a.playedAt || 0))
+        .slice(0, MATCH_LOG_MAX)
+    };
+  }
+
+  // Fusion douce : ajoute les joueurs absents et uniquement les joueurs/modes non présents localement
+  const curPlayers = Array.isArray(current.players) ? [...current.players] : [];
+  const seenLower = new Set(curPlayers.map((n) => n.toLowerCase()));
+  incPlayers.forEach((n) => {
+    if (!seenLower.has(n.toLowerCase())) {
+      curPlayers.push(n);
+      seenLower.add(n.toLowerCase());
+    }
+  });
+
+  const mergedStats = JSON.parse(JSON.stringify(current.stats && typeof current.stats === 'object' ? current.stats : {}));
+  Object.entries(incStats).forEach(([pName, incPStat]) => {
+    if (!incPStat || typeof incPStat !== 'object') return;
+    if (!mergedStats[pName]) {
+      mergedStats[pName] = JSON.parse(JSON.stringify(incPStat));
+      return;
+    }
+    const target = mergedStats[pName];
+    if (!target.byMode || typeof target.byMode !== 'object') target.byMode = {};
+    Object.entries(incPStat.byMode || {}).forEach(([mk, mv]) => {
+      if (!target.byMode[mk]) target.byMode[mk] = JSON.parse(JSON.stringify(mv));
+    });
+    if (!target.botByMode || typeof target.botByMode !== 'object') target.botByMode = {};
+    Object.entries(incPStat.botByMode || {}).forEach(([mk, mv]) => {
+      if (!target.botByMode[mk]) target.botByMode[mk] = JSON.parse(JSON.stringify(mv));
+    });
+    if (!target.botByLevel || typeof target.botByLevel !== 'object') target.botByLevel = {};
+    Object.entries(incPStat.botByLevel || {}).forEach(([lvl, lvlObj]) => {
+      if (!lvlObj || typeof lvlObj !== 'object') return;
+      if (!target.botByLevel[lvl]) {
+        target.botByLevel[lvl] = JSON.parse(JSON.stringify(lvlObj));
+      } else {
+        Object.entries(lvlObj).forEach(([mk, mv]) => {
+          if (!target.botByLevel[lvl][mk]) target.botByLevel[lvl][mk] = JSON.parse(JSON.stringify(mv));
+        });
+      }
+    });
+  });
+
+  const logById = new Map();
+  [...(Array.isArray(current.matchLog) ? current.matchLog : []), ...incLog].forEach((e) => {
+    if (e && typeof e === 'object' && e.id && !logById.has(e.id)) {
+      logById.set(e.id, e);
+    }
+  });
+  const mergedLog = Array.from(logById.values())
+    .sort((a, b) => (b.playedAt || 0) - (a.playedAt || 0))
+    .slice(0, MATCH_LOG_MAX);
+
+  return {
+    players: curPlayers,
+    stats: mergedStats,
+    matchLog: mergedLog
+  };
+}
