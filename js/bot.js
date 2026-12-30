@@ -479,6 +479,90 @@ export function computeBotAction(game) {
     } else if (hint.kind === 'doubleOrBullReq') {
       const hasDB = darts.some((d) => d.mult === 2 || d.val === 25);
       aim = !hasDB ? { val: 20, mult: 2 } : { val: 20, mult: baseMult };
+    } else if (hint.kind === 'avoidRed') {
+      aim = { val: 20, mult: 1 };
+    } else if (hint.kind === 'avoidGreen') {
+      aim = { val: 19, mult: 1 };
+    } else if (hint.kind === 'avoid20Boost5_1') {
+      aim = { val: rolls[2] < 0.7 ? 5 : 1, mult: baseMult };
+    } else if (hint.kind === 'maxPerDart20') {
+      aim = { val: 20, mult: 1 };
+    } else if (hint.kind === 'avoid1') {
+      aim = { val: 20, mult: baseMult };
+    } else if (hint.kind === 'noDupSector') {
+      const used = new Set(darts.map((d) => d.val));
+      const pick = [20, 19, 18, 17].find((v) => !used.has(v)) || 16;
+      aim = { val: pick, mult: baseMult };
+    } else if (hint.kind === 'under50Double') {
+      if (dartIdx === 0) aim = { val: 20, mult: 1 };
+      else if (dartIdx === 1) aim = { val: 10, mult: 1 };
+      else {
+        const rem = Math.max(1, Math.min(20, 46 - curSum));
+        aim = { val: rem, mult: 1 };
+      }
+    } else if (hint.kind === 'risingF3') {
+      if (dartIdx === 0) aim = { val: 10, mult: 1 };
+      else if (dartIdx === 1) aim = { val: 18, mult: 1 };
+      else aim = { val: 20, mult: baseMult };
+    } else if (hint.kind === 'jackpot10') {
+      aim = rolls[2] < 0.5 ? { val: 10, mult: 1 } : { val: 5, mult: 2 };
+    } else if (hint.kind === 'inverted') {
+      aim = { val: 1, mult: lvl.aimRing === 'T' ? 3 : 1 };
+    } else if (hint.kind === 'sumNoMult') {
+      aim = { val: 20, mult: 1 };
+    } else if (hint.kind === 'basculeHBH') {
+      aim = { val: dartIdx === 1 ? 19 : 20, mult: 1 };
+    } else if (hint.kind === 'basculeGDG') {
+      aim = { val: dartIdx === 1 ? 18 : 19, mult: 1 };
+    } else if (hint.kind === 'orderedTrio') {
+      const sv = Array.isArray(hint.stepVals) ? hint.stepVals[dartIdx] : 20;
+      aim = { val: sv || 20, mult: baseMult };
+    } else if (hint.kind === 'onlyBlack') {
+      aim = { val: [20, 18, 14, 13, 12][dartIdx % 5], mult: 1 };
+    } else if (hint.kind === 'onlyWhite') {
+      aim = { val: [19, 17, 16, 15, 11][dartIdx % 5], mult: 1 };
+    } else if (hint.kind === 'altBlackWhite') {
+      aim = { val: dartIdx === 1 ? 19 : 20, mult: 1 };
+    } else if (hint.kind === 'allRedOrGreen') {
+      const isGreen = darts[0] && [1, 4, 5, 6, 9, 11, 15, 16, 17, 19].includes(darts[0].val);
+      aim = { val: isGreen ? 19 : 20, mult: lvl.aimRing === 'T' ? 3 : 2 };
+    } else if (hint.kind === 'samePieFamily') {
+      const isWhite = darts[0] && [1, 4, 5, 6, 9, 11, 15, 16, 17, 19].includes(darts[0].val);
+      aim = { val: isWhite ? 19 : 20, mult: baseMult };
+    } else if (hint.kind === 'oppQuarters') {
+      aim = { val: dartIdx === 1 ? 19 : 1, mult: 1 };
+    } else if (hint.kind === 'threeQuarters') {
+      aim = { val: [1, 15, 19][dartIdx] || 14, mult: 1 };
+    } else if (hint.kind === 'trioSDT') {
+      const mults = new Set(darts.map((d) => d.mult));
+      if (!mults.has(1)) aim = { val: 20, mult: 1 };
+      else if (!mults.has(2)) aim = { val: 20, mult: 2 };
+      else aim = { val: 20, mult: 3 };
+    } else if (hint.kind === 'mountain') {
+      aim = { val: dartIdx === 1 ? 20 : 5, mult: 1 };
+    } else if (hint.kind === 'valley') {
+      aim = { val: dartIdx === 1 ? 3 : 20, mult: 1 };
+    } else if (hint.kind === 'exactSet') {
+      const rem = 50 - curSum;
+      if (dartIdx === 2 && rem >= 1 && rem <= 20) aim = { val: rem, mult: 1 };
+      else if (dartIdx < 2) aim = { val: 20, mult: 1 };
+      else aim = { val: 10, mult: 1 };
+    } else if (hint.kind === 'endsWith5') {
+      if (dartIdx === 2) {
+        const rem = (5 - (curSum % 10) + 10) % 10;
+        aim = { val: rem === 0 ? 10 : (rem <= 5 ? rem + 10 : rem), mult: 1 };
+      } else {
+        aim = { val: 20, mult: baseMult };
+      }
+    } else if (hint.kind === 'endsWith1') {
+      if (dartIdx === 2) {
+        const rem = (1 - (curSum % 10) + 10) % 10;
+        aim = { val: rem === 0 ? 10 : (rem <= 9 ? rem + 10 : rem), mult: 1 };
+      } else {
+        aim = { val: 20, mult: baseMult };
+      }
+    } else if (hint.kind === 'maxMinusMin') {
+      aim = dartIdx === 0 ? { val: 20, mult: lvl.aimRing === 'T' ? 3 : 1 } : { val: 1, mult: 1 };
     } else if (hint.kind === 'target' || hint.kind === 'pool') {
       const pool = hint.vals || [20];
       const v = pool[Math.floor(rolls[2] * pool.length)] || pool[0];

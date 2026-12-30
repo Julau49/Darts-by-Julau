@@ -792,16 +792,9 @@ describe('Fuzzing intégral des 200 épreuves Party (decathlon + bot)', () => {
     assert.equal(echRes.valid, true);
     assert.equal(echRes.rankValue, 30);
 
-    // Flèche Fantôme ([20, 0, 15] = 35)
-    const fant = byTitle('Flèche Fantôme (F2 annulée)');
-    assert.equal(fant.evaluate([mkDart(20, 1), mkDart(0, 1), mkDart(15, 1)]).rankValue, 35);
-
-    // La Bombe (20 = bust) & Zone Interdite (19 = bust, 0 toléré)
+    // Flèche Fantôme et Zone Interdite ont été remplacés en v68 ; on teste La Bombe conservée
     const bombe = byTitle('La Bombe (20 Interdit)');
     assert.equal(bombe.evaluate([mkDart(20, 1), mkDart(19, 1), mkDart(18, 1)]).valid, false);
-    const zi = byTitle('Zone Interdite (19 & 20)');
-    assert.equal(zi.evaluate([mkDart(19, 1), mkDart(18, 1), mkDart(17, 1)]).valid, false);
-    assert.equal(zi.evaluate([mkDart(0, 1), mkDart(18, 1), mkDart(17, 1)]).rankValue, 35);
 
     // Finish sur la Bulle
     const finB = byTitle('Finish sur la Bulle');
@@ -814,6 +807,108 @@ describe('Fuzzing intégral des 200 épreuves Party (decathlon + bot)', () => {
     const ring = byTitle('Même Anneau (3S / 3D / 3T)');
     assert.equal(ring.evaluate([mkDart(25, 2), mkDart(20, 2), mkDart(10, 2)]).valid, true);
     assert.equal(ring.evaluate([mkDart(25, 2), mkDart(20, 2), mkDart(10, 1)]).valid, false);
+  });
+
+  test('refonte v68 : families, zéro chevauchement cap/closest, 12 suppressions, cooldown & nouveaux défis', () => {
+    const byId = new Map(DECATHLON_CHALLENGES.map((c) => [c.id, c]));
+    const byTitle = (t) => {
+      const ch = DECATHLON_CHALLENGES.find((c) => c.title === t);
+      assert.ok(ch, `Défi introuvable : ${t}`);
+      return ch;
+    };
+
+    // Family non vide sur les 200 défis
+    DECATHLON_CHALLENGES.forEach((c) => {
+      assert.ok(typeof c.family === 'string' && c.family.length > 0, `${c.id}: family manquant`);
+    });
+
+    // Zéro chevauchement cap (12) / closest (10)
+    const caps = DECATHLON_CHALLENGES.filter((c) => c.category === 'cap');
+    const closests = DECATHLON_CHALLENGES.filter((c) => c.category === 'closest');
+    assert.equal(caps.length, 12);
+    assert.equal(closests.length, 10);
+    const capNums = new Set(caps.map((c) => c.botHint.target));
+    closests.forEach((c) => assert.ok(!capNums.has(c.botHint.target), `Chevauchement cap/closest sur ${c.botHint.target}`));
+
+    // Aucun des 12 anciens titres supprimés ne réapparaît
+    const deleted = [
+      '2 Consécutives Identiques', 'Simples Uniquement', 'Numéros 1 à 10', 'Zone 1 à 10',
+      'Numéros 11 à 20', 'Zone 11 à 20', 'Decrescendo Points', 'Petits Impairs (1–11)',
+      'Zone Interdite (19 & 20)', 'Axe Royal (20→Bulle→3)', 'Sprint Cricket (15–20)',
+      'Chasse au Rouge (Nb)', 'Trio de Points Identiques', 'Flèche Fantôme (F2 annulée)'
+    ];
+    const allTitles = new Set(DECATHLON_CHALLENGES.map((c) => c.title));
+    deleted.forEach((t) => assert.ok(!allTitles.has(t), `Titre supprimé encore présent : ${t}`));
+
+    // 200 tirages de 6 et 10 manches : anti-collision family + zéro doublon d'ID
+    for (let i = 0; i < 200; i++) {
+      const p6 = drawDecathlonChallengeIds(6);
+      assert.equal(p6.length, 6);
+      assert.equal(new Set(p6).size, 6);
+      const f6 = p6.map((id) => byId.get(id).family);
+      assert.ok(f6.filter((f) => f === 'cap_closest').length <= 1, 'Max 1 cap_closest en 6 manches');
+      assert.ok(f6.filter((f) => f === 'hunt_single').length <= 1, 'Max 1 hunt_single en 6 manches');
+
+      const p10 = drawDecathlonChallengeIds(10);
+      assert.equal(p10.length, 10);
+      assert.equal(new Set(p10).size, 10);
+    }
+
+    // Cooldown recentIds (30 IDs exclus d'un tirage de 6 manches)
+    const recent30 = DECATHLON_CHALLENGES.slice(0, 30).map((c) => c.id);
+    const recentSet = new Set(recent30);
+    const drawnAfterCooldown = drawDecathlonChallengeIds(6, recent30);
+    assert.equal(drawnAfterCooldown.length, 6);
+    drawnAfterCooldown.forEach((id) => assert.ok(!recentSet.has(id), `ID en cooldown tiré : ${id}`));
+
+    // Mécaniques clés des 40 nouveaux défis
+    const dblUnder50 = byTitle('Total < 50 ? Doublé !');
+    assert.equal(dblUnder50.evaluate([mkDart(20, 1), mkDart(20, 1), mkDart(9, 1)]).rankValue, 98);
+    assert.equal(dblUnder50.evaluate([mkDart(20, 1), mkDart(20, 1), mkDart(10, 1)]).rankValue, 50);
+
+    const inv = byTitle('Cible Inversée (1=20…20=1)');
+    assert.equal(inv.evaluate([mkDart(1, 3), mkDart(0, 1), mkDart(0, 1)]).rankValue, 60);
+    assert.equal(inv.evaluate([mkDart(20, 1), mkDart(0, 1), mkDart(0, 1)]).rankValue, 1);
+
+    const nerfs = byTitle('Crise de Nerfs (Pas de doublon)');
+    assert.equal(nerfs.evaluate([mkDart(20, 1), mkDart(19, 1), mkDart(20, 1)]).valid, false);
+    assert.equal(nerfs.evaluate([mkDart(0, 1), mkDart(20, 1), mkDart(19, 1)]).valid, true);
+
+    const ecart = byTitle('Écart Gagnant (Max − Min)');
+    assert.equal(ecart.evaluate([mkDart(20, 3), mkDart(1, 1), mkDart(10, 1)]).rankValue, 59);
+
+    const mtn = byTitle('Montagne Russe (F1<F2>F3)');
+    assert.equal(mtn.evaluate([mkDart(5, 1), mkDart(18, 1), mkDart(3, 1)]).valid, true);
+    assert.equal(mtn.evaluate([mkDart(20, 1), mkDart(10, 1), mkDart(5, 1)]).valid, false);
+
+    const val = byTitle('La Vallée (F1>F2<F3)');
+    assert.equal(val.evaluate([mkDart(20, 1), mkDart(3, 1), mkDart(15, 1)]).valid, true);
+
+    const pile = byTitle('Score Pile (25, 50 ou 75)');
+    assert.equal(pile.evaluate([mkDart(20, 1), mkDart(20, 1), mkDart(10, 1)]).valid, true);
+    assert.equal(pile.evaluate([mkDart(20, 3), mkDart(20, 1), mkDart(1, 1)]).valid, false);
+
+    const qOpp = byTitle('Quarts Opposés');
+    assert.equal(qOpp.evaluate([mkDart(1, 1), mkDart(19, 1), mkDart(5, 1)]).valid, true);
+    assert.equal(qOpp.evaluate([mkDart(20, 1), mkDart(3, 1), mkDart(6, 1)]).valid, false);
+
+    const q3 = byTitle('Visite des 3 Quarts');
+    assert.equal(q3.evaluate([mkDart(1, 1), mkDart(10, 1), mkDart(19, 1)]).valid, true);
+    assert.equal(q3.evaluate([mkDart(20, 1), mkDart(1, 1), mkDart(10, 1)]).valid, false);
+
+    const noMult = byTitle('Somme des Numéros (S/D/T=×1)');
+    assert.equal(noMult.evaluate([mkDart(20, 3), mkDart(0, 1), mkDart(0, 1)]).rankValue, 20);
+
+    const sumXMult = byTitle('Somme × Multiplicateurs');
+    assert.equal(sumXMult.evaluate([mkDart(20, 3), mkDart(1, 1), mkDart(1, 1)]).rankValue, 124);
+
+    const jp10 = byTitle('Jackpot du 10 Pile');
+    assert.equal(jp10.evaluate([mkDart(10, 1), mkDart(0, 1), mkDart(0, 1)]).rankValue, 110);
+    assert.equal(jp10.evaluate([mkDart(5, 2), mkDart(0, 1), mkDart(0, 1)]).rankValue, 110);
+
+    const v20 = byTitle('Voisins du 20 (5 & 1 = ×3)');
+    assert.equal(v20.evaluate([mkDart(20, 1), mkDart(5, 1), mkDart(1, 1)]).valid, false);
+    assert.equal(v20.evaluate([mkDart(5, 3), mkDart(0, 1), mkDart(0, 1)]).rankValue, 45);
   });
 });
 

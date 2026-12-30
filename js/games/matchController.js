@@ -15,7 +15,12 @@ import { normalizeRule, isBullRuleAllowed } from './custom/schema.js';
 import { applyCustomDart, rollBoostedSector, createBoostDeck } from './custom/engine.js';
 import { applyKoDart } from './ko.js';
 import { applyNavalDart, generateRandomShips } from './naval.js';
-import { applyDecathlonDart, drawDecathlonChallengeIds } from './decathlon.js';
+import {
+  applyDecathlonDart,
+  drawDecathlonChallengeIds,
+  loadRecentDecathlonIds,
+  saveRecentDecathlonIds
+} from './decathlon.js';
 import {
   generateMinigolfCourse,
   applyMinigolfShot,
@@ -478,7 +483,12 @@ export function startGame(customEntities, customRuleOverride) {
   }
 
   const decathlonRounds = Math.max(5, Math.min(10, Number(s.decathlonRounds || 6)));
-  const decathlonPool = m === 'decathlon' ? drawDecathlonChallengeIds(decathlonRounds) : [];
+  let decathlonPool = [];
+  if (m === 'decathlon') {
+    const recentIds = loadRecentDecathlonIds();
+    decathlonPool = drawDecathlonChallengeIds(decathlonRounds, recentIds);
+    saveRecentDecathlonIds(decathlonPool);
+  }
   const minigolfHoles = Number(s.minigolfHoles) === 18 ? 18 : 9;
   const minigolfOrder = 'random';
   const minigolfObstacles = s.minigolfObstacles !== false;
