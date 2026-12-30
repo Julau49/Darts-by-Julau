@@ -80,7 +80,7 @@ export function buildModeDescription(mode, cfg) {
   if (mode === 'decathlon') {
     const rounds = c.decathlonRounds || 6;
     const pCount = Math.max(2, Number(c.participantCount || 2));
-    return `<strong>${rounds} manches</strong> tirées au sort parmi <strong>150 épreuves</strong> (3 flèches par manche en volée complète). À ${pCount} joueurs : le 1er marque <strong>${pCount} pts</strong>, le 2e <strong>${Math.max(1, pCount - 1)} pt${pCount - 1 > 1 ? 's' : ''}</strong>… (0 pt en cas de Bust ou d'échec total, ex-æquo partagés). Le plus gros total gagne !`;
+    return `<strong>${rounds} manches</strong> tirées au sort parmi <strong>200 épreuves</strong> (3 flèches par manche en volée complète). À ${pCount} joueurs : le 1er marque <strong>${pCount} pts</strong>, le 2e <strong>${Math.max(1, pCount - 1)} pt${pCount - 1 > 1 ? 's' : ''}</strong>… (0 pt en cas de Bust ou d'échec total, ex-æquo partagés). Le plus gros total gagne !`;
   }
   if (mode === 'naval') {
     return 'Placement secret de <strong>3 bateaux</strong> (3 PV chacun) sur les secteurs <strong>1 à 20</strong>. Tir en <strong>1 par 1 alterné</strong> : Simple <strong>-1 PV</strong>, Double <strong>-2 PV</strong>, Triple <strong>-3 PV (Coulé direct)</strong>. Toute <strong>Bulle (25 ou 50)</strong> révèle un <strong>indice radar</strong> sur l\'arc d\'un bateau adverse.';

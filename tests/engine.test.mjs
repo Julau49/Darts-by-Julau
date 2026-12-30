@@ -602,7 +602,7 @@ describe('Sauvegarde JSON, Profil Joueur, MatchLog & engineHooks (v55)', () => {
   });
 });
 
-describe('Fuzzing intégral des 150 épreuves Party (decathlon + bot)', () => {
+describe('Fuzzing intégral des 200 épreuves Party (decathlon + bot)', () => {
   const mkDart = (val, mult) => ({
     val,
     mult,
@@ -611,10 +611,13 @@ describe('Fuzzing intégral des 150 épreuves Party (decathlon + bot)', () => {
     label: val === 0 ? '0' : (val === 25 ? (mult === 2 ? '50' : '25') : `${mult === 3 ? 'T' : (mult === 2 ? 'D' : '')}${val}`)
   });
 
-  test('150 défis uniques, évaluation robuste sur matrice 1/2/3 flèches', () => {
-    assert.equal(DECATHLON_CHALLENGES.length, 150);
+  test('200 défis uniques (IDs et titres), évaluation robuste sur matrice 1/2/3 flèches', () => {
+    assert.equal(DECATHLON_CHALLENGES.length, 200);
     const ids = new Set(DECATHLON_CHALLENGES.map((c) => c.id));
-    assert.equal(ids.size, 150, 'Tous les IDs doivent être uniques');
+    assert.equal(ids.size, 200, 'Tous les IDs doivent être uniques');
+    const titles = new Set(DECATHLON_CHALLENGES.map((c) => c.title));
+    assert.equal(titles.size, 200, 'Tous les titres doivent être uniques');
+    assert.ok(ids.has('d1') && ids.has('d150') && ids.has('d151') && ids.has('d200'));
 
     const visits = [
       [mkDart(0, 1)],
@@ -646,11 +649,14 @@ describe('Fuzzing intégral des 150 épreuves Party (decathlon + bot)', () => {
         if (darts.length === 3) {
           assert.equal(ev.valid, !ev.bust, `${ch.id}: sur 3 flèches valid === !bust`);
         }
+        if (ev.valid) {
+          assert.ok(ev.rankValue >= 0, `${ch.id}: rankValue valide doit être >= 0 (got ${ev.rankValue})`);
+        }
       }
     }
   });
 
-  test('computeBotAction couvre les 150 défis × 3 niveaux × dartIdx 0/1/2', () => {
+  test('computeBotAction couvre les 200 défis × 3 niveaux × dartIdx 0/1/2', () => {
     const levels = ['novice', 'intermediaire', 'expert'];
     const validVals = new Set([...Array.from({ length: 21 }, (_, i) => i), 25]);
     for (const ch of DECATHLON_CHALLENGES) {
@@ -728,6 +734,86 @@ describe('Fuzzing intégral des 150 épreuves Party (decathlon + bot)', () => {
     assert.equal(p1.legs, 1);
     assert.equal(p2.legs, 0);
     assert.equal(game.legNumber, 2);
+  });
+
+  test('tests unitaires ciblés des nouveaux et anciens défis clarifiés (v67)', () => {
+    const byTitle = (t) => {
+      const ch = DECATHLON_CHALLENGES.find((c) => c.title === t);
+      assert.ok(ch, `Défi introuvable : ${t}`);
+      return ch;
+    };
+
+    // Chasse à la Bulle (B50 = 2, B25 = 1, B50 + B25 = 3)
+    const bullCh = byTitle('Chasse à la Bulle');
+    assert.equal(bullCh.evaluate([mkDart(25, 2), mkDart(0, 1), mkDart(0, 1)]).rankValue, 2050);
+    assert.equal(bullCh.evaluate([mkDart(25, 1), mkDart(0, 1), mkDart(0, 1)]).rankValue, 1025);
+    assert.equal(bullCh.evaluate([mkDart(25, 2), mkDart(25, 1), mkDart(0, 1)]).rankValue, 3075);
+
+    // Alarme Rouge / Full Vert / 3 Couleurs Différentes
+    const redCh = byTitle('Alarme Rouge');
+    assert.equal(redCh.evaluate([mkDart(20, 2), mkDart(25, 2), mkDart(20, 1)]).rankValue, 90);
+    const greenCh = byTitle('Full Vert');
+    assert.equal(greenCh.evaluate([mkDart(19, 3), mkDart(25, 1), mkDart(19, 1)]).rankValue, 82);
+    const threeCol = byTitle('3 Couleurs Différentes');
+    assert.equal(threeCol.evaluate([mkDart(20, 1), mkDart(19, 1), mkDart(20, 2)]).valid, true);
+    assert.equal(threeCol.evaluate([mkDart(20, 1), mkDart(18, 1), mkDart(19, 1)]).valid, false);
+
+    // Grand & Petit (résultat négatif 1+1-60 = -58 -> rankValue 942 > -1)
+    const gp = byTitle('Grand & Petit (F1+F2−F3)');
+    const gpRes = gp.evaluate([mkDart(1, 1), mkDart(1, 1), mkDart(20, 3)]);
+    assert.equal(gpRes.valid, true);
+    assert.equal(gpRes.rankValue, 942);
+    assert.equal(gpRes.badgeTxt, '-58 pts');
+
+    // Trio de Voisins (bouclage 5, 20, 1 valide)
+    const trioV = byTitle('Trio de Voisins (3 collés)');
+    assert.equal(trioV.evaluate([mkDart(5, 1), mkDart(20, 1), mkDart(1, 1)]).valid, true);
+    assert.equal(trioV.evaluate([mkDart(20, 1), mkDart(1, 1), mkDart(4, 1)]).valid, false);
+
+    // 3 Numéros Consécutifs (20, 1, 2 refusé ; 12, 11, 13 valide)
+    const c3 = byTitle('3 Numéros Consécutifs');
+    assert.equal(c3.evaluate([mkDart(20, 1), mkDart(1, 1), mkDart(2, 1)]).valid, false);
+    assert.equal(c3.evaluate([mkDart(12, 1), mkDart(11, 1), mkDart(13, 1)]).valid, true);
+
+    // Joker des Petits (S10=20, T10=60, S11=11) & Bonus 1 à 5 (T5=60, S6=6)
+    const joker = byTitle('Joker des Petits (1–10 ×2)');
+    assert.equal(joker.evaluate([mkDart(10, 1), mkDart(10, 3), mkDart(11, 1)]).rankValue, 91);
+    const b15 = byTitle('Bonus 1 à 5 (×4)');
+    assert.equal(b15.evaluate([mkDart(5, 3), mkDart(6, 1), mkDart(0, 1)]).rankValue, 66);
+
+    // Quitte ou Double (F3 x2)
+    const qd = byTitle('Quitte ou Double (F3 ×2)');
+    assert.equal(qd.evaluate([mkDart(20, 1), mkDart(20, 1), mkDart(0, 1)]).valid, false);
+    assert.equal(qd.evaluate([mkDart(0, 1), mkDart(20, 1), mkDart(20, 1)]).rankValue, 60);
+
+    // F1 d'Échauffement ([0, 20, 10] = 30, non éliminé)
+    const ech = byTitle("F1 d'Échauffement (F2+F3)");
+    const echRes = ech.evaluate([mkDart(0, 1), mkDart(20, 1), mkDart(10, 1)]);
+    assert.equal(echRes.valid, true);
+    assert.equal(echRes.rankValue, 30);
+
+    // Flèche Fantôme ([20, 0, 15] = 35)
+    const fant = byTitle('Flèche Fantôme (F2 annulée)');
+    assert.equal(fant.evaluate([mkDart(20, 1), mkDart(0, 1), mkDart(15, 1)]).rankValue, 35);
+
+    // La Bombe (20 = bust) & Zone Interdite (19 = bust, 0 toléré)
+    const bombe = byTitle('La Bombe (20 Interdit)');
+    assert.equal(bombe.evaluate([mkDart(20, 1), mkDart(19, 1), mkDart(18, 1)]).valid, false);
+    const zi = byTitle('Zone Interdite (19 & 20)');
+    assert.equal(zi.evaluate([mkDart(19, 1), mkDart(18, 1), mkDart(17, 1)]).valid, false);
+    assert.equal(zi.evaluate([mkDart(0, 1), mkDart(18, 1), mkDart(17, 1)]).rankValue, 35);
+
+    // Finish sur la Bulle
+    const finB = byTitle('Finish sur la Bulle');
+    assert.equal(finB.evaluate([mkDart(20, 1), mkDart(20, 1), mkDart(25, 1)]).rankValue, 65);
+    assert.equal(finB.evaluate([mkDart(20, 1), mkDart(20, 1), mkDart(20, 1)]).valid, false);
+
+    // Paire de Points (S20 & D10 valide) & Même Anneau (3xB50/D valide)
+    const pairP = byTitle('Paire de Points');
+    assert.equal(pairP.evaluate([mkDart(20, 1), mkDart(10, 2), mkDart(1, 1)]).valid, true);
+    const ring = byTitle('Même Anneau (3S / 3D / 3T)');
+    assert.equal(ring.evaluate([mkDart(25, 2), mkDart(20, 2), mkDart(10, 2)]).valid, true);
+    assert.equal(ring.evaluate([mkDart(25, 2), mkDart(20, 2), mkDart(10, 1)]).valid, false);
   });
 });
 

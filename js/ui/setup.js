@@ -225,7 +225,7 @@ export function renderSetupOptions() {
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
         <div style="font-size:16px;font-weight:900;">🎪 Party</div>
-        <span class="badge badge-purple" style="font-size:10px;">🎪 2 à 8 joueurs • 150 défis</span>
+        <span class="badge badge-purple" style="font-size:10px;">🎪 2 à 8 joueurs • 200 défis</span>
       </div>
       <div class="field-group">
         <div class="field-label">Nombre de manches (5 à 10)</div>
@@ -236,7 +236,7 @@ export function renderSetupOptions() {
         </div>
       </div>
       <div style="font-size:12px;color:#cbd5e1;line-height:1.45;">
-        🎲 À chaque manche, un défi unique parmi <strong>150 épreuves</strong> (sans dépasser, contrats, cibles, précision…). Le meilleur gagne le max de points selon le nombre de joueurs !
+        🎲 À chaque manche, un défi unique parmi <strong>200 épreuves</strong> (sans dépasser, contrats, cibles, précision…). Le meilleur gagne le max de points selon le nombre de joueurs !
       </div>
     `;
   } else if (m === 'minigolf') {

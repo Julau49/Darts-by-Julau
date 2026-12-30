@@ -771,7 +771,10 @@ function renderDecathlonArenaUI(g) {
       <div style="min-width:0;flex:1;">
         <div class="party-stage-top">
           <span class="party-stage-kicker">🎪 Épreuve ${g.legNumber}/${g.legsToWin}</span>
-          <span class="party-stage-badge">${esc(ch.badge)}</span>
+          <div class="party-stage-badges">
+            <span class="party-zero-pill ${ch.zeroEliminates ? 'is-elim' : 'is-safe'}">${ch.zeroEliminates ? '☠️ 0 élim.' : '0 toléré'}</span>
+            <span class="party-stage-badge">${esc(ch.badge)}</span>
+          </div>
         </div>
         <div class="party-stage-title">${esc(ch.title)}</div>
         <div class="party-stage-rule">${esc(ch.ruleShort)}</div>

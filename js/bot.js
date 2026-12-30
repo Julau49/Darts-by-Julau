@@ -380,6 +380,105 @@ export function computeBotAction(game) {
       } else {
         aim = { val: 20, mult: baseMult };
       }
+    } else if (hint.kind === 'grandPetit') {
+      aim = dartIdx < 2 ? { val: 20, mult: baseMult } : { val: 1, mult: 1 };
+    } else if (hint.kind === 'avare') {
+      const ref = darts[0] && darts[0].val > 0 ? darts[0].val : 20;
+      aim = dartIdx === 0 ? { val: 20, mult: baseMult } : { val: ref, mult: ref === 25 ? (lvl.aimRing === 'T' ? 2 : 1) : baseMult };
+    } else if (hint.kind === 'doubleur') {
+      if (dartIdx === 0) {
+        aim = { val: 10, mult: 1 };
+      } else if (dartIdx === 1 && darts[0] && darts[0].pts > 0) {
+        const need = darts[0].pts * 2;
+        if (need === 25) aim = { val: 25, mult: 1 };
+        else if (need === 50) aim = { val: 25, mult: 2 };
+        else if (need >= 1 && need <= 20) aim = { val: need, mult: 1 };
+        else if (need <= 40 && need % 2 === 0) aim = { val: need / 2, mult: 2 };
+        else if (need <= 60 && need % 3 === 0) aim = { val: need / 3, mult: 3 };
+        else aim = { val: 20, mult: 1 };
+      } else {
+        aim = { val: 20, mult: 1 };
+      }
+    } else if (hint.kind === 'multiple3') {
+      if (dartIdx === 2) {
+        const rem3 = (3 - (curSum % 3)) % 3;
+        aim = rem3 === 0 ? { val: 18, mult: baseMult } : { val: 15 + rem3, mult: 1 };
+      } else {
+        aim = { val: 18, mult: baseMult };
+      }
+    } else if (hint.kind === 'multiple7') {
+      if (dartIdx === 2) {
+        const rem7 = (7 - (curSum % 7)) % 7;
+        aim = rem7 === 0 ? { val: 14, mult: baseMult } : { val: 7 + rem7, mult: 1 };
+      } else {
+        aim = { val: 20, mult: baseMult };
+      }
+    } else if (hint.kind === 'sameRing') {
+      const wantM = (darts[0] && darts[0].val > 0) ? darts[0].mult : 1;
+      aim = { val: 20, mult: wantM };
+    } else if (hint.kind === 'sameParity') {
+      const wantOdd = (darts[0] && darts[0].val >= 1 && darts[0].val <= 20) ? (darts[0].val % 2 === 1) : false;
+      aim = { val: wantOdd ? 19 : 20, mult: 1 };
+    } else if (hint.kind === 'neighbors2') {
+      const fv = darts.find((d) => d.val >= 1 && d.val <= 20);
+      if (fv && dartIdx >= 1) {
+        const bi = BOARD_ORDER.indexOf(fv.val);
+        aim = { val: BOARD_ORDER[(bi + 1) % 20], mult: 1 };
+      } else {
+        aim = { val: 20, mult: 1 };
+      }
+    } else if (hint.kind === 'neighbors3') {
+      const trio = [5, 20, 1];
+      aim = { val: trio[dartIdx] || 20, mult: 1 };
+    } else if (hint.kind === 'triangle') {
+      const tri = [20, 10, 8];
+      aim = { val: tri[dartIdx] || 20, mult: 1 };
+    } else if (hint.kind === 'consec2') {
+      aim = { val: dartIdx === 0 ? 20 : 19, mult: 1 };
+    } else if (hint.kind === 'consec3') {
+      const seq = [18, 19, 20];
+      aim = { val: seq[dartIdx] || 20, mult: 1 };
+    } else if (hint.kind === 'exactDiff10') {
+      const fv = darts.find((d) => d.val >= 1 && d.val <= 20);
+      if (fv && dartIdx >= 1) {
+        aim = { val: fv.val > 10 ? fv.val - 10 : fv.val + 10, mult: 1 };
+      } else {
+        aim = { val: 20, mult: 1 };
+      }
+    } else if (hint.kind === 'samePtsPair' || hint.kind === 'samePtsTrio') {
+      const refPts = darts[0] && darts[0].pts > 0 ? darts[0].pts : 20;
+      if (refPts === 25) aim = { val: 25, mult: 1 };
+      else if (refPts === 50) aim = { val: 25, mult: 2 };
+      else if (refPts >= 1 && refPts <= 20) aim = { val: refPts, mult: 1 };
+      else if (refPts <= 40 && refPts % 2 === 0) aim = { val: refPts / 2, mult: 2 };
+      else if (refPts <= 60 && refPts % 3 === 0) aim = { val: refPts / 3, mult: 3 };
+      else aim = { val: 20, mult: 1 };
+    } else if (hint.kind === 'colorMix') {
+      const needWhite = dartIdx === 1 || (darts[0] && [20, 18, 13, 10, 2, 3, 7, 8, 14, 12].includes(darts[0].val));
+      aim = { val: needWhite ? 19 : 20, mult: 1 };
+    } else if (hint.kind === 'redGreen') {
+      aim = { val: dartIdx === 1 ? 19 : 20, mult: lvl.aimRing === 'T' ? 3 : 2 };
+    } else if (hint.kind === 'threeColors') {
+      const plan = [{ val: 20, mult: 1 }, { val: 19, mult: 1 }, { val: 20, mult: 2 }];
+      aim = plan[dartIdx] || { val: 20, mult: 1 };
+    } else if (hint.kind === 'finishBull') {
+      aim = dartIdx === 2 ? { val: 25, mult: lvl.aimRing === 'T' ? 2 : 1 } : { val: 20, mult: baseMult };
+    } else if (hint.kind === 'quitteDouble') {
+      if (dartIdx === 2) {
+        aim = lvl.checkoutMax <= 40 ? { val: 1, mult: 1 } : (lvl.checkoutMax <= 60 ? { val: 3, mult: 1 } : { val: 20, mult: 1 });
+      } else {
+        aim = { val: 20, mult: baseMult };
+      }
+    } else if (hint.kind === 'noTriples') {
+      aim = { val: 20, mult: Math.min(2, baseMult) };
+    } else if (hint.kind === 'simplesOnly') {
+      aim = { val: 20, mult: 1 };
+    } else if (hint.kind === 'tripleReq') {
+      const hasT = darts.some((d) => d.mult === 3);
+      aim = !hasT ? { val: 20, mult: 3 } : { val: 20, mult: baseMult };
+    } else if (hint.kind === 'doubleOrBullReq') {
+      const hasDB = darts.some((d) => d.mult === 2 || d.val === 25);
+      aim = !hasDB ? { val: 20, mult: 2 } : { val: 20, mult: baseMult };
     } else if (hint.kind === 'target' || hint.kind === 'pool') {
       const pool = hint.vals || [20];
       const v = pool[Math.floor(rolls[2] * pool.length)] || pool[0];

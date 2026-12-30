@@ -1,5 +1,5 @@
 /* =====================================================================
-   MOTEUR DÉCATHLON PARTY (150 ÉPREUVES • 2 À 8 JOUEURS • 5 À 10 MANCHES)
+   MOTEUR DÉCATHLON PARTY (200 ÉPREUVES • 2 À 8 JOUEURS • 5 À 10 MANCHES)
 ===================================================================== */
 import { BOARD_ORDER } from '../constants.js';
 import { dartLabel } from './entities.js';
@@ -19,6 +19,25 @@ for (let v = 1; v <= 20; v++) {
   POSSIBLE_SINGLE_DART_PTS.add(v);
   POSSIBLE_SINGLE_DART_PTS.add(v * 2);
   POSSIBLE_SINGLE_DART_PTS.add(v * 3);
+}
+
+const BOARD_INDEX = new Map(BOARD_ORDER.map((n, i) => [n, i]));
+
+export function getDartColor(d) {
+  if (!d || d.val === 0) return 'miss';
+  if (d.val === 25) return d.mult === 2 ? 'red' : 'green';
+  const idx = BOARD_INDEX.get(d.val);
+  if (idx === undefined) return 'miss';
+  if (idx % 2 === 0) return d.mult === 1 ? 'black' : 'red';
+  return d.mult === 1 ? 'white' : 'green';
+}
+
+export function circDist(v1, v2) {
+  const i1 = BOARD_INDEX.get(v1);
+  const i2 = BOARD_INDEX.get(v2);
+  if (i1 === undefined || i2 === undefined) return -1;
+  const diff = Math.abs(i1 - i2);
+  return Math.min(diff, 20 - diff);
 }
 
 const OPPOSITE_PAIR = new Map();
@@ -59,7 +78,7 @@ function buildChallenges() {
       category: 'cap',
       zeroEliminates: true,
       badge: `🎯 Max ${cap}`,
-      ruleShort: `Approchez ${cap} pts en 3 flèches sans dépasser ni faire 0 (> ${cap} ou 0 = éliminé).`,
+      ruleShort: `Approchez ${cap} pts en 3 flèches sans dépasser (S/D/T et Bulle autorisés, 0 = éliminé).`,
       botHint: { kind: 'cap', target: cap },
       evaluate(darts) {
         if (hasMiss(darts)) return zeroFailResult();
@@ -90,7 +109,7 @@ function buildChallenges() {
       category: 'closest',
       zeroEliminates: true,
       badge: `⚖️ Cible ${target}`,
-      ruleShort: `Cumulez 3 flèches pour finir au plus près de ${target} pts sans faire 0 (0 = éliminé).`,
+      ruleShort: `Cumulez 3 flèches pour finir au plus près de ${target} pts (S/D/T et Bulle autorisés, 0 = éliminé).`,
       botHint: { kind: 'closest', target },
       evaluate(darts) {
         if (hasMiss(darts)) return zeroFailResult();
@@ -142,21 +161,21 @@ function buildChallenges() {
   makeStepContract(
     'Contrat Pairs (3 fl.)',
     '⚖️ Pairs /3',
-    'Chaque flèche sur un secteur pair (2 à 20, S/D/T) rapporte +1 (hors 0 et Bulle).',
+    'Chaque flèche sur un numéro pair (2 à 20, S/D/T, hors Bulle) rapporte +1. 0 toléré (score /3, points ignorés).',
     { kind: 'pool', vals: [20, 18, 16, 14, 12] },
     (darts) => darts.filter((d) => d.val >= 2 && d.val <= 20 && d.val % 2 === 0).length
   );
   makeStepContract(
     'Contrat Impairs (3 fl.)',
     '⚖️ Impairs /3',
-    'Chaque flèche sur un secteur impair (1 à 19, S/D/T) rapporte +1 (hors 0 et Bulle).',
+    'Chaque flèche sur un numéro impair (1 à 19, S/D/T, hors Bulle) rapporte +1. 0 toléré (score /3, points ignorés).',
     { kind: 'pool', vals: [19, 17, 15, 13, 11] },
     (darts) => darts.filter((d) => d.val >= 1 && d.val <= 19 && d.val % 2 === 1).length
   );
   makeStepContract(
     'Alternance Pair-Impair-Pair',
     '⚖️ P • I • P',
-    'F1 secteur Pair, F2 Impair, F3 Pair (1 à 20, S/D/T). Chaque flèche juste compte (1/3 à 3/3) !',
+    'F1 numéro Pair, F2 Impair, F3 Pair (1–20, S/D/T). 0 toléré (score /3, points ignorés).',
     { kind: 'sequence', stepVals: [20, 19, 18] },
     (darts) => {
       const want = [0, 1, 0];
@@ -167,7 +186,7 @@ function buildChallenges() {
   makeStepContract(
     'Alternance Impair-Pair-Impair',
     '⚖️ I • P • I',
-    'F1 secteur Impair, F2 Pair, F3 Impair (1 à 20, S/D/T). Chaque flèche juste compte (1/3 à 3/3) !',
+    'F1 numéro Impair, F2 Pair, F3 Impair (1–20, S/D/T). 0 toléré (score /3, points ignorés).',
     { kind: 'sequence', stepVals: [19, 20, 17] },
     (darts) => {
       const want = [1, 0, 1];
@@ -178,7 +197,7 @@ function buildChallenges() {
   makeStepContract(
     'Escalade 3 Paliers',
     '🪜 1–7 / 8–14 / 15–20',
-    'F1 dans 1–7, F2 dans 8–14, F3 dans 15–20 (S/D/T). Chaque flèche juste compte !',
+    'F1 dans 1–7, F2 dans 8–14, F3 dans 15–20 (S/D/T). 0 toléré (score /3, points ignorés).',
     { kind: 'sequence', stepVals: [5, 11, 20] },
     (darts) => {
       const check = [(v) => v >= 1 && v <= 7, (v) => v >= 8 && v <= 14, (v) => v >= 15 && v <= 20];
@@ -188,7 +207,7 @@ function buildChallenges() {
   makeStepContract(
     'Descente 3 Paliers',
     '🪂 15–20 / 8–14 / 1–7',
-    'F1 dans 15–20, F2 dans 8–14, F3 dans 1–7 (S/D/T). Chaque flèche juste compte !',
+    'F1 dans 15–20, F2 dans 8–14, F3 dans 1–7 (S/D/T). 0 toléré (score /3, points ignorés).',
     { kind: 'sequence', stepVals: [20, 11, 5] },
     (darts) => {
       const check = [(v) => v >= 15 && v <= 20, (v) => v >= 8 && v <= 14, (v) => v >= 1 && v <= 7];
@@ -198,7 +217,7 @@ function buildChallenges() {
   makeStepContract(
     'Escalier S → D → T',
     '📶 ×1 → ×2 → ×3',
-    'F1 Simple (ou B25), F2 Double (ou B50), F3 Triple. Chaque flèche juste compte (1/3 à 3/3) !',
+    'F1 Simple (ou B25), F2 Double (ou B50), F3 Triple. 0 toléré (score /3, points ignorés).',
     { kind: 'escalierMult' },
     (darts) => {
       const check = [
@@ -210,7 +229,7 @@ function buildChallenges() {
     }
   );
 
-  // 3B. Contrats stricts / combinaisons (19 épreuves)
+  // 3B. Contrats stricts / combinaisons (18 épreuves)
   const makeConditionContract = (title, badge, ruleShort, botHint, opts, evalFn) => {
     const zeroElim = !!opts.zeroEliminates;
     add({
@@ -243,7 +262,7 @@ function buildChallenges() {
   makeConditionContract(
     'Zéro Déchet (Sect. ≥ 10)',
     '⚖️ Secteurs 10+',
-    'Touchez un secteur de 10 à 20 ou la Bulle (S/D/T) sur chaque flèche (1–9 ou 0 = éliminé).',
+    'Touchez un secteur de 10 à 20 ou la Bulle (S/D/T) sur chaque flèche (1–9 ou 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'pool', vals: [20, 19, 18, 17, 16] },
     { zeroEliminates: true },
     (darts) => {
@@ -254,7 +273,7 @@ function buildChallenges() {
   makeConditionContract(
     'Suite Croissante',
     '📈 F1 < F2 < F3',
-    'Secteurs strictement croissants F1 < F2 < F3 (1–20 ou Bulle=25, S/D/T libres, 0 = éliminé).',
+    'Numéros (pas les points) strictement croissants F1 < F2 < F3 (1–20 ou Bulle=25, S/D/T libres, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'sequence', seqDir: 'asc', stepVals: [5, 12, 20] },
     { zeroEliminates: true },
     (darts) => {
@@ -273,7 +292,7 @@ function buildChallenges() {
   makeConditionContract(
     'Suite Décroissante',
     '📉 F1 > F2 > F3',
-    'Secteurs strictement décroissants F1 > F2 > F3 (1–20 ou Bulle=25, S/D/T libres, 0 = éliminé).',
+    'Numéros (pas les points) strictement décroissants F1 > F2 > F3 (1–20 ou Bulle=25, S/D/T libres, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'sequence', seqDir: 'desc', stepVals: [20, 12, 5] },
     { zeroEliminates: true },
     (darts) => {
@@ -292,7 +311,7 @@ function buildChallenges() {
   makeConditionContract(
     'Crescendo Points',
     '📈 Pts F1 < F2 < F3',
-    'Points strictement croissants à chaque flèche (ex: 10 → 20 → 40, 0 = éliminé).',
+    'Points strictement croissants à chaque flèche (ex: 10 → 20 → 40, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'sequence', stepVals: [10, 15, 20], stepMults: [1, 2, 3] },
     { zeroEliminates: true },
     (darts) => {
@@ -311,7 +330,7 @@ function buildChallenges() {
   makeConditionContract(
     'Decrescendo Points',
     '📉 Pts F1 > F2 > F3',
-    'Points strictement décroissants à chaque flèche (ex: 60 → 20 → 5, 0 = éliminé).',
+    'Points strictement décroissants à chaque flèche (ex: 60 → 20 → 5, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'sequence', stepVals: [20, 15, 5], stepMults: [3, 1, 1] },
     { zeroEliminates: true },
     (darts) => {
@@ -330,7 +349,7 @@ function buildChallenges() {
   makeConditionContract(
     '3 Secteurs Différents',
     '🔀 3 Uniques',
-    'Touchez 3 secteurs distincts (Bulle 25/50 = même secteur, S/D/T libres, 0 = éliminé).',
+    'Touchez 3 secteurs distincts (Bulle 25/50 = même secteur, S/D/T libres, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'distinct', vals: [20, 19, 18] },
     { zeroEliminates: true },
     (darts) => {
@@ -341,7 +360,7 @@ function buildChallenges() {
   makeConditionContract(
     'Le Miroir (F1 = F3)',
     '🪞 Miroir',
-    'La 1re et la 3e flèche doivent toucher le même secteur non nul (F2 libre).',
+    'La 1re et la 3e flèche doivent toucher le même secteur non nul (Bulle 25/50 = même secteur, F2 = 0 toléré). Réussi = égalité (points ignorés).',
     { kind: 'mirror' },
     { zeroEliminates: false },
     (darts) => {
@@ -361,7 +380,7 @@ function buildChallenges() {
   makeConditionContract(
     'Sandwich (F2 au milieu)',
     '🥪 F2 entre F1 & F3',
-    'Le numéro de F2 doit être strictement entre F1 et F3 (croissant ou décroissant, 1–20 ou Bulle=25, 0 = éliminé).',
+    'Numéro de F2 strictement entre F1 et F3 (pas les points, ex: 5→12→20 ou 20→12→5, 1–20 ou Bulle=25, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'sequence', seqDir: 'sandwich', stepVals: [5, 12, 20] },
     { zeroEliminates: true },
     (darts) => {
@@ -394,7 +413,7 @@ function buildChallenges() {
   makeConditionContract(
     'Addition Parfaite (F1+F2=F3)',
     '➕ F1 + F2 = F3',
-    'Les points de F3 doivent égaler exactement F1 + F2 (ex: 10 + 10 = 20, 0 = éliminé).',
+    'F3 doit égaler exactement F1 + F2 en points (ex: 10+10=D10 ou 20, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'addition' },
     { zeroEliminates: true },
     (darts) => {
@@ -415,7 +434,7 @@ function buildChallenges() {
   makeConditionContract(
     'Fin en Beauté',
     '🎆 F3 Record',
-    'La 3e flèche doit rapporter strictement plus de points que F1 et F2 (0 = éliminé).',
+    'F3 doit rapporter plus que F1 et F2 en points, strictement (égalité = raté, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'sequence', stepVals: [10, 12, 20], stepMults: [1, 1, 3] },
     { zeroEliminates: true },
     (darts) => {
@@ -430,7 +449,7 @@ function buildChallenges() {
   makeConditionContract(
     'Départ Canon',
     '🚀 F1 Record',
-    'La 1re flèche doit rapporter strictement plus de points que F2 et F3 (0 = éliminé).',
+    'F1 doit rapporter plus que F2 et F3 en points, strictement (égalité = raté, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'sequence', stepVals: [20, 10, 10], stepMults: [3, 1, 1] },
     { zeroEliminates: true },
     (darts) => {
@@ -446,7 +465,7 @@ function buildChallenges() {
   makeConditionContract(
     'Festival Multi (2 D/T)',
     '💎 2× Multi',
-    'Touchez au moins 2 Doubles, Triples ou Bulles 50 sur vos 3 flèches (0 non éliminatoire).',
+    'Touchez au moins 2 Doubles, Triples ou Bulles 50 (B25 exclue, 3× OK, 0 toléré). Réussi = égalité (points ignorés).',
     { kind: 'maxScore', mult: 3 },
     { zeroEliminates: false },
     (darts) => {
@@ -457,7 +476,7 @@ function buildChallenges() {
   makeConditionContract(
     'Combo Double + Triple',
     '🔥 D + T',
-    'Touchez au moins 1 Double (ou B50) ET 1 Triple dans la volée (0 non éliminatoire).',
+    'Touchez au moins 1 Double (ou B50) ET 1 Triple dans n\'importe quel ordre (0 toléré). Réussi = égalité (points ignorés).',
     { kind: 'comboDT' },
     { zeroEliminates: false },
     (darts) => {
@@ -470,7 +489,7 @@ function buildChallenges() {
   makeConditionContract(
     'La Paire (2× Même)',
     '👯 Paire',
-    'Touchez au moins 2× le même secteur non nul (S/D/T libres, Bulle 25/50 = même secteur, 0 toléré).',
+    'Touchez au moins 2× le même secteur non nul (S/D/T libres, Bulle 25/50 = même secteur, 3× OK, 0 toléré). Réussi = égalité (points ignorés).',
     { kind: 'target', vals: [20], mult: 1 },
     { zeroEliminates: false },
     (darts) => {
@@ -484,7 +503,7 @@ function buildChallenges() {
   makeConditionContract(
     '2 Consécutives Identiques',
     '🔗 F1=F2 ou F2=F3',
-    'Touchez le même secteur non nul 2 fois de suite (F1=F2 ou F2=F3, 0 non éliminatoire).',
+    'Touchez le même secteur non nul 2 fois de suite (F1=F2 ou F2=F3, Bulle 25/50 = même secteur, 0 toléré). Réussi = égalité (points ignorés).',
     { kind: 'target', vals: [20], mult: 1 },
     { zeroEliminates: false },
     (darts) => {
@@ -497,7 +516,7 @@ function buildChallenges() {
   makeConditionContract(
     'Face-à-Face Opposé',
     '⚡ Secteurs Opposés',
-    'Touchez 2 secteurs face à face sur le cadran (ex: 20 & 3, 6 & 11, 0 non éliminatoire).',
+    'Touchez 2 secteurs face à face sur le cadran (ex: 20 & 3, 6 & 11, Bulle interdite (= éliminé), 0 toléré). Réussi = égalité (points ignorés).',
     { kind: 'opposite' },
     { zeroEliminates: false },
     (darts) => {
@@ -523,7 +542,7 @@ function buildChallenges() {
   makeConditionContract(
     '3× Même Secteur',
     '🎯 Hat-Trick',
-    'Touchez 3 fois le même secteur sans faire 0 — S, D ou T libres, Bulle 25/50 = même secteur.',
+    'Touchez 3 fois le même secteur sans faire 0 — S, D ou T libres, Bulle 25/50 = même secteur. Réussi = égalité (points ignorés).',
     { kind: 'target', vals: [20], mult: 1 },
     { zeroEliminates: true },
     (darts) => {
@@ -535,7 +554,7 @@ function buildChallenges() {
   makeConditionContract(
     'Grand Écart (≥ 15)',
     '↔️ Écart ≥ 15',
-    'Obtenez un écart ≥ 15 entre vos chiffres (secteurs 1–20 uniquement, Bulle refusée, 0 = éliminé).',
+    'Obtenez un écart ≥ 15 entre vos chiffres (numéros 1–20, ex: 20, 5 et 3 → écart 17, Bulle refusée, 0 = éliminé). Réussi = égalité (points ignorés).',
     { kind: 'sequence', seqDir: 'span', stepVals: [20, 2, 19] },
     { zeroEliminates: true },
     (darts) => {
@@ -595,7 +614,7 @@ function buildChallenges() {
     makeTargetHunt(
       `Chasse au ${n}`,
       `🎯 Cible ${n}`,
-      `Marquez un maximum de touches sur le ${n} (S=+1, D=+2, T=+3).`,
+      `Marquez un maximum de touches sur le ${n} (S=+1, D=+2, T=+3) (hors-cible/0 toléré).`,
       [n]
     );
   }
@@ -606,8 +625,8 @@ function buildChallenges() {
   ].forEach(([a, b]) => {
     const lblB = b === 25 ? 'Bulle' : String(b);
     const duoDesc = b === 25
-      ? `Cumulez les marques sur ${a} (S=+1, D=+2, T=+3) et Bulle (25=+1, 50=+2) ; points cible départagent.`
-      : `Cumulez les marques sur ${a} et ${lblB} (S=+1, D=+2, T=+3 ; points cible départagent).`;
+      ? `Cumulez les marques sur ${a} (S=+1, D=+2, T=+3) et Bulle (25=+1, 50=+2) ; points cible départagent (hors-cible/0 toléré).`
+      : `Cumulez les marques sur ${a} et ${lblB} (S=+1, D=+2, T=+3 ; points cible départagent, hors-cible/0 toléré).`;
     makeTargetHunt(
       `Duo ${a} & ${lblB}`,
       `🎯 ${a} + ${lblB}`,
@@ -617,9 +636,9 @@ function buildChallenges() {
   });
 
   makeTargetHunt(
-    'Sniper de la Bulle',
-    '🎯 Bulles',
-    'Touchez la Bulle un maximum de fois (25 = +1 marque, 50 = +2 marques).',
+    'Chasse à la Bulle',
+    '🎯 50=2 • Vert=1',
+    'Bulle rouge (50) = 2 pts • Bulle verte (25) = 1 pt (hors-cible et 0 tolérés).',
     [25],
     true
   );
@@ -634,12 +653,12 @@ function buildChallenges() {
     makeTargetHunt(
       `Trépied du ${tr.main}`,
       `🔱 ${tr.name}`,
-      `Cumulez les marques dans ${tr.name} (S=+1, D=+2, T=+3 ; points cible départagent).`,
+      `Cumulez les marques sur ${tr.name} (le ${tr.main} et ses 2 voisins sur le cadran ; S=+1, D=+2, T=+3, hors-cible/0 toléré).`,
       tr.sides
     );
   });
 
-  // 5. Zones & Multiplicateurs de points (39 épreuves — 0 n'élimine pas sauf Golf)
+  // 5. Zones & Multiplicateurs de points (40 épreuves — 0 n'élimine pas sauf Golf)
   const makeFilterScoring = (title, category, badge, ruleShort, dartPtsFn, botHint, customOpts = {}) => {
     const zeroElim = !!customOpts.zeroEliminates;
     add({
@@ -760,7 +779,7 @@ function buildChallenges() {
     'Bas du Cadran',
     'zone',
     '⬇️ Bas Cible',
-    'Seuls les secteurs du bas (8, 16, 7, 19, 3, 17, 2, 15, 10) marquent des points.',
+    'Secteurs du bas (8, 16, 7, 19, 3, 17, 2, 15, 10) : (11, 6 et Bulle = 0 pt) (S/D/T, 0 toléré).',
     (d) => (BOTTOM_SECTORS.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [19, 17, 16], mult: 3 },
     { perfectFn: (_, t) => t >= 90 }
@@ -769,7 +788,7 @@ function buildChallenges() {
     'Haut du Cadran',
     'zone',
     '⬆️ Haut Cible',
-    'Seuls les secteurs du haut (14, 9, 12, 5, 20, 1, 18, 4, 13) marquent des points.',
+    'Secteurs du haut (14, 9, 12, 5, 20, 1, 18, 4, 13) : (11, 6 et Bulle = 0 pt) (S/D/T, 0 toléré).',
     (d) => (TOP_SECTORS.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [20, 18], mult: 3 },
     { perfectFn: (_, t) => t >= 95 }
@@ -778,7 +797,7 @@ function buildChallenges() {
     'Côté Gauche',
     'zone',
     '⬅️ Gauche',
-    'Seule la moitié gauche (5, 12, 9, 14, 11, 8, 16, 7, 19) rapporte des points.',
+    'Moitié gauche (5, 12, 9, 14, 11, 8, 16, 7, 19) : (20, 3 et Bulle = 0 pt) (S/D/T, 0 toléré).',
     (d) => (LEFT_SECTORS.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [19, 16, 14], mult: 3 }
   );
@@ -786,7 +805,7 @@ function buildChallenges() {
     'Côté Droit',
     'zone',
     '➡️ Droite',
-    'Seule la moitié droite (1, 18, 4, 13, 6, 10, 15, 2, 17) rapporte des points.',
+    'Moitié droite (1, 18, 4, 13, 6, 10, 15, 2, 17) : (20, 3 et Bulle = 0 pt) (S/D/T, 0 toléré).',
     (d) => (RIGHT_SECTORS.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [18, 17, 15], mult: 3 }
   );
@@ -794,7 +813,7 @@ function buildChallenges() {
     'Quart Haut-Droit',
     'zone',
     '↗️ Haut-Droit',
-    'Seuls les secteurs 20, 1, 18, 4, 13 et 6 marquent des points.',
+    'Secteurs 20, 1, 18, 4, 13 et 6 (S/D/T, hors Bulle, 0 toléré).',
     (d) => (Q_TR.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [20, 18, 13], mult: 3 }
   );
@@ -802,7 +821,7 @@ function buildChallenges() {
     'Quart Haut-Gauche',
     'zone',
     '↖️ Haut-Gauche',
-    'Seuls les secteurs 11, 14, 9, 12, 5 et 20 marquent des points.',
+    'Secteurs 11, 14, 9, 12, 5 et 20 (S/D/T, hors Bulle, 0 toléré).',
     (d) => (Q_TL.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [20, 14, 12], mult: 3 }
   );
@@ -810,7 +829,7 @@ function buildChallenges() {
     'Quart Bas-Droit',
     'zone',
     '↘️ Bas-Droit',
-    'Seuls les secteurs 6, 10, 15, 2, 17 et 3 marquent des points.',
+    'Secteurs 6, 10, 15, 2, 17 et 3 (S/D/T, hors Bulle, 0 toléré).',
     (d) => (Q_BR.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [17, 15, 10], mult: 3 },
     { perfectFn: (_, t) => t >= 85 }
@@ -819,7 +838,7 @@ function buildChallenges() {
     'Quart Bas-Gauche',
     'zone',
     '↙️ Bas-Gauche',
-    'Seuls les secteurs 3, 19, 7, 16, 8 et 11 marquent des points.',
+    'Secteurs 3, 19, 7, 16, 8 et 11 (S/D/T, hors Bulle, 0 toléré).',
     (d) => (Q_BL.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [19, 16, 11], mult: 3 },
     { perfectFn: (_, t) => t >= 90 }
@@ -827,17 +846,17 @@ function buildChallenges() {
   makeFilterScoring(
     'Petits Chiffres (1–7)',
     'zone',
-    '🔢 Secteurs 1–7',
-    'Seuls les chiffres de 1 à 7 marquent des points (hors-zone = 0 pt).',
+    '🔢 Numéros 1–7',
+    'Numéros (valeur, pas position sur la cible) de 1 à 7 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (d.val >= 1 && d.val <= 7 ? d.pts : 0),
     { kind: 'pool', vals: [7, 6, 5], mult: 3 },
     { perfectFn: (_, t) => t >= 42 }
   );
   makeFilterScoring(
-    'Secteurs Moyens (8–14)',
+    'Numéros Moyens (8–14)',
     'zone',
-    '🔢 Secteurs 8–14',
-    'Seuls les chiffres de 8 à 14 marquent des points (hors-zone = 0 pt).',
+    '🔢 Numéros 8–14',
+    'Numéros (valeur, pas position sur la cible) de 8 à 14 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (d.val >= 8 && d.val <= 14 ? d.pts : 0),
     { kind: 'pool', vals: [14, 13, 12], mult: 3 },
     { perfectFn: (_, t) => t >= 75 }
@@ -845,34 +864,34 @@ function buildChallenges() {
   makeFilterScoring(
     'Gros Chiffres (15–20)',
     'zone',
-    '🔢 Secteurs 15–20',
-    'Seuls les secteurs 15 à 20 marquent des points (hors-zone = 0 pt).',
+    '🔢 Numéros 15–20',
+    'Numéros (valeur, pas position sur la cible) de 15 à 20 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (d.val >= 15 && d.val <= 20 ? d.pts : 0),
     { kind: 'pool', vals: [20, 19, 18], mult: 3 },
     { perfectFn: (_, t) => t >= 100 }
   );
   makeFilterScoring(
-    'Zone 1 à 10',
+    'Numéros 1 à 10',
     'zone',
-    '🔢 Secteurs 1–10',
-    'Seuls les secteurs de 1 à 10 marquent des points (hors-zone = 0 pt).',
+    '🔢 Numéros 1–10',
+    'Numéros (valeur, pas position sur la cible) de 1 à 10 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (d.val >= 1 && d.val <= 10 ? d.pts : 0),
     { kind: 'pool', vals: [10, 9, 8], mult: 3 },
     { perfectFn: (_, t) => t >= 60 }
   );
   makeFilterScoring(
-    'Zone 11 à 20',
+    'Numéros 11 à 20',
     'zone',
-    '🔢 Secteurs 11–20',
-    'Seuls les secteurs de 11 à 20 marquent des points (hors-zone = 0 pt).',
+    '🔢 Numéros 11–20',
+    'Numéros (valeur, pas position sur la cible) de 11 à 20 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (d.val >= 11 && d.val <= 20 ? d.pts : 0),
     { kind: 'pool', vals: [20, 19, 18], mult: 3 }
   );
   makeFilterScoring(
-    'Zone Centrale 5–15',
+    'Numéros 5 à 15',
     'zone',
-    '🔢 Secteurs 5–15',
-    'Seuls les secteurs de 5 à 15 rapportent des points (hors-zone = 0 pt).',
+    '🔢 Numéros 5–15',
+    'Numéros (valeur, pas position sur la cible) de 5 à 15 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (d.val >= 5 && d.val <= 15 ? d.pts : 0),
     { kind: 'pool', vals: [15, 14, 13], mult: 3 },
     { perfectFn: (_, t) => t >= 85 }
@@ -881,7 +900,7 @@ function buildChallenges() {
     'Extrêmes (1–5 & 16–20)',
     'zone',
     '↔️ Extrêmes',
-    'Seuls les chiffres de 1 à 5 et de 16 à 20 marquent des points.',
+    'Numéros (valeur, pas position sur la cible) 1–5 et 16–20 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => ((d.val >= 1 && d.val <= 5) || (d.val >= 16 && d.val <= 20) ? d.pts : 0),
     { kind: 'pool', vals: [20, 19, 18], mult: 3 }
   );
@@ -889,7 +908,7 @@ function buildChallenges() {
     'Multiples de 5',
     'zone',
     '✋ 5•10•15•20',
-    'Seuls les secteurs 5, 10, 15 et 20 rapportent des points (D/T comptent).',
+    'Numéros (valeur, pas position sur la cible) multiples de 5 (5, 10, 15, 20 — Bulle 25 = 0 pt) (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (d.val >= 5 && d.val <= 20 && d.val % 5 === 0 ? d.pts : 0),
     { kind: 'pool', vals: [20, 15, 10], mult: 3 }
   );
@@ -897,7 +916,7 @@ function buildChallenges() {
     'Nombres Premiers',
     'zone',
     '🔢 2•3•5•7•11•13•17•19',
-    'Seuls les nombres premiers (2, 3, 5, 7, 11, 13, 17, 19) rapportent des points.',
+    'Numéros (valeur, pas position sur la cible) premiers : 2, 3, 5, 7, 11, 13, 17, 19 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (PRIMES.has(d.val) ? d.pts : 0),
     { kind: 'pool', vals: [19, 17, 13], mult: 3 }
   );
@@ -905,7 +924,7 @@ function buildChallenges() {
     'Petits Impairs (1–11)',
     'zone',
     '🎲 1•3•5•7•9•11',
-    'Seuls les chiffres impairs de 1 à 11 rapportent des points.',
+    'Numéros (valeur, pas position sur la cible) impairs de 1 à 11 (S/D/T comptent, hors Bulle, 0 toléré).',
     (d) => (d.val >= 1 && d.val <= 11 && d.val % 2 === 1 ? d.pts : 0),
     { kind: 'pool', vals: [11, 9, 7], mult: 3 },
     { perfectFn: (_, t) => t >= 55 }
@@ -914,7 +933,7 @@ function buildChallenges() {
     'Secteurs Pairs (Score)',
     'zone',
     '🎲 Sect. Pairs',
-    'Seuls les secteurs pairs (2 à 20, S/D/T) marquent des points (hors Bulle).',
+    'Seuls les numéros pairs (2 à 20, S/D/T, hors Bulle, 0 toléré) marquent des points.',
     (d) => (d.val >= 2 && d.val <= 20 && d.val % 2 === 0 ? d.pts : 0),
     { kind: 'pool', vals: [20, 18, 16], mult: 3 }
   );
@@ -922,7 +941,7 @@ function buildChallenges() {
     'Secteurs Impairs (Score)',
     'zone',
     '🎲 Sect. Impairs',
-    'Seuls les secteurs impairs (1 à 19, S/D/T) marquent des points (hors Bulle).',
+    'Seuls les numéros impairs (1 à 19, S/D/T, hors Bulle, 0 toléré) marquent des points.',
     (d) => (d.val >= 1 && d.val <= 19 && d.val % 2 === 1 ? d.pts : 0),
     { kind: 'pool', vals: [19, 17, 15], mult: 3 }
   );
@@ -930,7 +949,7 @@ function buildChallenges() {
     'Doubles Pairs Uniquement',
     'zone',
     '💎 D2..D20',
-    'Seuls les Doubles de chiffres pairs (D2 à D20) marquent des points.',
+    'Seuls les Doubles de chiffres pairs (D2 à D20) marquent des points (hors Bulle 50, 0 toléré).',
     (d) => (d.mult === 2 && d.val >= 2 && d.val <= 20 && d.val % 2 === 0 ? d.pts : 0),
     { kind: 'target', vals: [20, 18, 16], mult: 2 },
     { perfectFn: (darts, t) => t >= 60 || darts.filter((d) => d.mult === 2 && d.val >= 2 && d.val <= 20 && d.val % 2 === 0).length >= 2 }
@@ -939,7 +958,7 @@ function buildChallenges() {
     'Doubles Impairs Uniquement',
     'zone',
     '💎 D1..D19',
-    'Seuls les Doubles de chiffres impairs (D1 à D19) marquent des points.',
+    'Seuls les Doubles de chiffres impairs (D1 à D19) marquent des points (hors Bulle 50, 0 toléré).',
     (d) => (d.mult === 2 && d.val >= 1 && d.val <= 19 && d.val % 2 === 1 ? d.pts : 0),
     { kind: 'target', vals: [19, 17, 15], mult: 2 },
     { perfectFn: (darts, t) => t >= 55 || darts.filter((d) => d.mult === 2 && d.val >= 1 && d.val <= 19 && d.val % 2 === 1).length >= 2 }
@@ -995,7 +1014,7 @@ function buildChallenges() {
     'Bulle + Points',
     'scoring',
     '🎯 Bulle Obligatoire',
-    'Touchez au moins une Bulle (25 ou 50) : le meilleur score total l\'emporte.',
+    'Touchez au moins une Bulle (25 ou 50) : le meilleur score total l\'emporte (sans Bulle = éliminé, 0 toléré sur les autres).',
     (d) => d.pts,
     { kind: 'bullPlus' },
     {
@@ -1090,6 +1109,798 @@ function buildChallenges() {
     (d, idx) => d.pts * (3 - idx),
     { kind: 'maxScore', mult: 3 },
     { perfectFn: (_, t) => t >= 200 }
+  );
+
+  // =====================================================================
+  // 6. 50 NOUVEAUX DÉFIS (d151..d200)
+  // =====================================================================
+
+  // 6A. Couleurs réelles du cadran (8)
+  makeFilterScoring(
+    'Simples Noirs',
+    'zone',
+    '⬛ Simples Noirs',
+    'Simples des secteurs noirs (2, 3, 7, 8, 10, 12, 13, 14, 18, 20 ; D/T rouges et Bulle = 0 pt, 0 toléré).',
+    (d) => (getDartColor(d) === 'black' ? d.pts : 0),
+    { kind: 'pool', vals: [20, 18, 14, 13, 12], mult: 1 },
+    { perfectFn: (_, t) => t >= 54 }
+  );
+  makeFilterScoring(
+    'Simples Crème (Blancs)',
+    'zone',
+    '⬜ Simples Crème',
+    'Simples des secteurs crème (1, 4, 5, 6, 9, 11, 15, 16, 17, 19 ; D/T verts et Bulle = 0 pt, 0 toléré).',
+    (d) => (getDartColor(d) === 'white' ? d.pts : 0),
+    { kind: 'pool', vals: [19, 17, 16, 15, 11], mult: 1 },
+    { perfectFn: (_, t) => t >= 51 }
+  );
+  makeFilterScoring(
+    'Alarme Rouge',
+    'scoring',
+    '🔴 Zones Rouges',
+    'Seuls les D/T des secteurs noirs et la Bulle 50 rapportent des points (0 toléré).',
+    (d) => (getDartColor(d) === 'red' ? d.pts : 0),
+    { kind: 'target', vals: [20, 18, 14], mult: 3 },
+    { perfectFn: (darts, t) => t >= 90 || darts.filter((d) => getDartColor(d) === 'red').length >= 2 }
+  );
+  makeFilterScoring(
+    'Full Vert',
+    'scoring',
+    '🟢 Zones Vertes',
+    'Seuls les D/T des secteurs crème et la Bulle 25 rapportent des points (0 toléré).',
+    (d) => (getDartColor(d) === 'green' ? d.pts : 0),
+    { kind: 'target', vals: [19, 17, 16], mult: 3 },
+    { perfectFn: (darts, t) => t >= 90 || darts.filter((d) => getDartColor(d) === 'green').length >= 2 }
+  );
+  makeConditionContract(
+    'Duo Noir & Crème',
+    '⬛⬜ Noir + Crème',
+    'Touchez ≥ 1 Simple noir ET ≥ 1 Simple crème (D/T et Bulle exclus, 0 toléré). Réussi = égalité (points ignorés).',
+    { kind: 'colorMix' },
+    { zeroEliminates: false },
+    (darts) => {
+      const hasB = darts.some((d) => getDartColor(d) === 'black');
+      const hasW = darts.some((d) => getDartColor(d) === 'white');
+      const broken = darts.length === 2 && !hasB && !hasW;
+      return {
+        broken,
+        success: darts.length === 3 && hasB && hasW,
+        liveTxt: `${hasB ? 'Noir✓' : 'Noir?'} • ${hasW ? 'Crème✓' : 'Crème?'}`,
+        failTxt: '❌ Manque noir ou crème'
+      };
+    }
+  );
+  makeConditionContract(
+    'Noël (Rouge & Vert)',
+    '🔴🟢 Rouge + Vert',
+    'Touchez ≥ 1 zone rouge (D/T noirs ou B50) ET ≥ 1 zone verte (D/T crème ou B25), 0 toléré. Réussi = égalité (points ignorés).',
+    { kind: 'redGreen' },
+    { zeroEliminates: false },
+    (darts) => {
+      const hasR = darts.some((d) => getDartColor(d) === 'red');
+      const hasG = darts.some((d) => getDartColor(d) === 'green');
+      const broken = darts.length === 2 && !hasR && !hasG;
+      return {
+        broken,
+        success: darts.length === 3 && hasR && hasG,
+        liveTxt: `${hasR ? 'Rouge✓' : 'Rouge?'} • ${hasG ? 'Vert✓' : 'Vert?'}`,
+        failTxt: '❌ Manque rouge ou vert'
+      };
+    }
+  );
+  makeConditionContract(
+    '3 Couleurs Différentes',
+    '🎨 3 Couleurs',
+    '3 couleurs distinctes parmi Noir, Crème, Rouge et Vert (0 = éliminé). Réussi = égalité (points ignorés).',
+    { kind: 'threeColors' },
+    { zeroEliminates: true },
+    (darts) => {
+      const cols = new Set(darts.map((d) => getDartColor(d)).filter((c) => c !== 'miss'));
+      return {
+        broken: cols.size < darts.length,
+        success: darts.length === 3 && cols.size === 3,
+        liveTxt: `${cols.size}/3 couleurs`,
+        failTxt: '❌ Couleur répétée'
+      };
+    }
+  );
+  makeFilterScoring(
+    'Chasse au Rouge (Nb)',
+    'target',
+    '🔴 Nb Rouges',
+    'Nombre de flèches dans une zone rouge (D/T noirs ou Bulle 50 ; points rouges départagent, 0 toléré).',
+    (d) => (getDartColor(d) === 'red' ? d.pts : 0),
+    { kind: 'target', vals: [20, 18, 14], mult: 3 },
+    { rankByHits: true, perfectFn: (_, __, h) => h >= 2 }
+  );
+
+  // 6B. Pièges & Twist (10)
+  makeFilterScoring(
+    'La Bombe (20 Interdit)',
+    'scoring',
+    '💣 20 Interdit',
+    'Score libre en 3 flèches, MAIS toucher le 20 (S/D/T) ou faire 0 élimine immédiatement.',
+    (d) => d.pts,
+    { kind: 'pool', vals: [19, 18, 17], mult: 3 },
+    {
+      zeroEliminates: true,
+      earlyFailFn: (darts) => darts.some((d) => d.val === 20),
+      failLabel: '💥 BOOM (20) !',
+      perfectFn: (_, t) => t >= 110
+    }
+  );
+  makeFilterScoring(
+    'Zone Interdite (19 & 20)',
+    'scoring',
+    '🚫 Hors 19 & 20',
+    'Score libre en 3 flèches, MAIS toucher le 19 ou le 20 élimine immédiatement (0 toléré).',
+    (d) => d.pts,
+    { kind: 'pool', vals: [18, 17, 16], mult: 3 },
+    {
+      earlyFailFn: (darts) => darts.some((d) => d.val === 19 || d.val === 20),
+      failLabel: '🚫 19/20 interdit !',
+      perfectFn: (_, t) => t >= 100
+    }
+  );
+  makeFilterScoring(
+    'Plancher 10 pts / flèche',
+    'scoring',
+    '🧱 Min 10/fl.',
+    'Score libre, MAIS toute flèche < 10 pts (ou 0) élimine immédiatement la volée.',
+    (d) => d.pts,
+    { kind: 'pool', vals: [20, 19, 18, 17], mult: 3 },
+    {
+      zeroEliminates: true,
+      earlyFailFn: (darts) => darts.some((d) => d.pts < 10),
+      failLabel: '❌ Flèche < 10 pts',
+      perfectFn: (_, t) => t >= 100
+    }
+  );
+  add({
+    title: 'Pénalité Miss (−15)',
+    category: 'scoring',
+    zeroEliminates: false,
+    badge: '⚠️ Miss −15',
+    ruleShort: 'Score libre, mais chaque 0 enlève −15 pts (plancher 0 ; total 0 = raté).',
+    botHint: { kind: 'maxScore', mult: 3 },
+    evaluate(darts) {
+      const sum = darts.reduce((s, d) => s + d.pts, 0);
+      const misses = darts.filter((d) => d.val === 0).length;
+      const net = Math.max(0, sum - misses * 15);
+      const done = darts.length >= 3;
+      const failed = done && net <= 0;
+      return {
+        valid: !failed,
+        bust: failed,
+        rankValue: failed ? -1 : net,
+        perfect: done && !failed && misses === 0 && net >= 100,
+        badgeTxt: failed ? '❌ 0 pt net' : `${net} pts${misses ? ` (−${misses * 15})` : ''}`,
+        detailTxt: misses > 0 ? `${sum} − ${misses * 15}` : 'sans pénalité'
+      };
+    }
+  });
+  makeFilterScoring(
+    'Sans Triples !',
+    'scoring',
+    '🚫 Sans Triple',
+    'Score libre (Doubles & B50 OK), MAIS tout Triple élimine immédiatement (0 toléré).',
+    (d) => d.pts,
+    { kind: 'noTriples' },
+    {
+      earlyFailFn: (darts) => darts.some((d) => d.mult === 3),
+      failLabel: '❌ Triple interdit !',
+      perfectFn: (_, t) => t >= 90
+    }
+  );
+  makeFilterScoring(
+    'Sans Doubles !',
+    'scoring',
+    '🚫 Sans Double',
+    'Score libre (Triples & B25 OK), MAIS tout Double (B50 incluse) élimine immédiatement (0 toléré).',
+    (d) => d.pts,
+    { kind: 'maxScore', mult: 3 },
+    {
+      earlyFailFn: (darts) => darts.some((d) => d.mult === 2),
+      failLabel: '❌ Double interdit !',
+      perfectFn: (_, t) => t >= 100
+    }
+  );
+  add({
+    title: "L'Avare (Secteur de F1)",
+    category: 'scoring',
+    zeroEliminates: false,
+    badge: '🪙 Secteur F1',
+    ruleShort: 'Seules les flèches sur le même numéro que F1 rapportent des points (F1 = 0 = éliminé, autre numéro = 0 pt).',
+    botHint: { kind: 'avare' },
+    evaluate(darts) {
+      if (darts.length >= 1 && darts[0].val === 0) {
+        return zeroFailResult('F1 = 0 éliminatoire');
+      }
+      const refVal = darts[0] ? darts[0].val : null;
+      let total = 0;
+      darts.forEach((d) => {
+        if (refVal !== null && d.val === refVal) total += d.pts;
+      });
+      const done = darts.length >= 3;
+      const failed = done && total <= 0;
+      return {
+        valid: !failed,
+        bust: failed,
+        rankValue: failed ? -1 : total,
+        perfect: done && !failed && darts.every((d) => d.val === refVal) && total >= 60,
+        badgeTxt: failed ? '❌ 0 pt utile' : `${total} pts`,
+        detailTxt: refVal ? `cible : ${refVal === 25 ? 'Bulle' : refVal}` : 'F1 fixe le secteur'
+      };
+    }
+  });
+  add({
+    title: 'Flèche Fantôme (F2 annulée)',
+    category: 'scoring',
+    zeroEliminates: false,
+    badge: '👻 F1 + F3',
+    ruleShort: 'La 2e flèche (F2) est ignorée totalement (0 gratuit). Seuls F1 + F3 comptent.',
+    botHint: { kind: 'maxScore', mult: 3 },
+    evaluate(darts) {
+      const f1 = darts[0] ? darts[0].pts : 0;
+      const f3 = darts[2] ? darts[2].pts : 0;
+      const total = f1 + f3;
+      const done = darts.length >= 3;
+      const failed = done && total <= 0;
+      return {
+        valid: !failed,
+        bust: failed,
+        rankValue: failed ? -1 : total,
+        perfect: done && !failed && total >= 90,
+        badgeTxt: failed ? '❌ 0 pt (F1+F3)' : `${total} pts`,
+        detailTxt: darts.length >= 2 ? 'F2 ignorée' : 'F1 compte'
+      };
+    }
+  });
+  add({
+    title: 'Grand & Petit (F1+F2−F3)',
+    category: 'scoring',
+    zeroEliminates: true,
+    badge: '⚖️ F1+F2−F3',
+    ruleShort: 'Score = F1 + F2 − F3 (visez gros puis tout petit ; 0 = éliminé).',
+    botHint: { kind: 'grandPetit' },
+    evaluate(darts) {
+      if (hasMiss(darts)) return zeroFailResult();
+      const f1 = darts[0] ? darts[0].pts : 0;
+      const f2 = darts[1] ? darts[1].pts : 0;
+      const f3 = darts[2] ? darts[2].pts : 0;
+      const raw = f1 + f2 - f3;
+      const done = darts.length >= 3;
+      return {
+        valid: true,
+        bust: false,
+        rankValue: 1000 + raw,
+        perfect: done && raw >= 80,
+        badgeTxt: `${raw} pts`,
+        detailTxt: done ? `${f1}+${f2}−${f3}` : 'F3 sera soustraite'
+      };
+    }
+  });
+  add({
+    title: 'Meilleure Flèche (Max 1)',
+    category: 'scoring',
+    zeroEliminates: false,
+    badge: '🥇 Top 1 Fl.',
+    ruleShort: 'Seule votre meilleure flèche unique compte sur les 3 (0 toléré).',
+    botHint: { kind: 'maxScore', mult: 3 },
+    evaluate(darts) {
+      const best = darts.length ? Math.max(...darts.map((d) => d.pts)) : 0;
+      const done = darts.length >= 3;
+      const failed = done && best <= 0;
+      return {
+        valid: !failed,
+        bust: failed,
+        rankValue: failed ? -1 : best,
+        perfect: done && best >= 50,
+        badgeTxt: failed ? '❌ 0 pt' : `Max ${best} pts`,
+        detailTxt: 'meilleure flèche seule'
+      };
+    }
+  });
+
+  // 6C. Géométrie du cadran (8)
+  makeConditionContract(
+    'Deux Voisins sur la Cible',
+    '🤝 2 Voisins',
+    'Au moins 2 flèches sur des secteurs voisins du cadran (ex: 20 & 1, 20 & 5, Bulle refusée, 0 toléré). Réussi = égalité (points ignorés).',
+    { kind: 'neighbors2' },
+    { zeroEliminates: false },
+    (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
+      const vals = darts.filter((d) => d.val >= 1 && d.val <= 20).map((d) => d.val);
+      let ok = false;
+      for (let i = 0; i < vals.length; i++) {
+        for (let j = i + 1; j < vals.length; j++) {
+          if (circDist(vals[i], vals[j]) === 1) ok = true;
+        }
+      }
+      const broken = darts.length === 2 && vals.length === 0;
+      return { broken, success: darts.length === 3 && ok, liveTxt: ok ? '✅ Voisins !' : `${darts.length}/3`, failTxt: '❌ Pas de voisins' };
+    }
+  );
+  makeConditionContract(
+    'Trio de Voisins (3 collés)',
+    '🤝 3 Collés',
+    '3 secteurs distincts consécutifs sur le cadran (boucle 20/1 OK, ex: 5, 20, 1 ; Bulle refusée, 0 = éliminé). Réussi = égalité (points ignorés).',
+    { kind: 'neighbors3' },
+    { zeroEliminates: true },
+    (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
+      const idxs = darts.map((d) => BOARD_INDEX.get(d.val));
+      if (idxs.some((x) => x === undefined) || new Set(idxs).size < idxs.length) {
+        return { broken: true, success: false, failTxt: '❌ Secteur répété' };
+      }
+      if (darts.length === 2) {
+        const dist = circDist(darts[0].val, darts[1].val);
+        return { broken: dist > 2, success: false, liveTxt: dist <= 2 ? `Écart ${dist} case${dist > 1 ? 's' : ''}` : 'Trop éloignés', failTxt: '❌ Trop éloignés' };
+      }
+      if (darts.length < 3) return { broken: false, success: false, liveTxt: '0/3' };
+      const [a, b, c] = [...idxs].sort((x, y) => x - y);
+      const ok = (b - a === 1 && c - b === 1)
+        || (a === 0 && b === 1 && c === 19)
+        || (a === 0 && b === 18 && c === 19);
+      return { broken: !ok, success: ok, failTxt: '❌ Pas 3 collés' };
+    }
+  );
+  makeConditionContract(
+    'Triangle Large (≥ 5 cases)',
+    '🔺 Triangle ≥ 5',
+    '3 secteurs 1–20 distincts espacés d\'au moins 5 cases sur le cadran (Bulle refusée, 0 = éliminé). Réussi = égalité (points ignorés).',
+    { kind: 'triangle' },
+    { zeroEliminates: true },
+    (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
+      const vals = darts.map((d) => d.val);
+      for (let i = 0; i < vals.length; i++) {
+        for (let j = i + 1; j < vals.length; j++) {
+          if (circDist(vals[i], vals[j]) < 5) {
+            return { broken: true, success: false, failTxt: '❌ Trop proches (< 5)' };
+          }
+        }
+      }
+      return { broken: false, success: darts.length === 3, liveTxt: `${darts.length}/3 espacés` };
+    }
+  );
+  makeTargetHunt(
+    'Axe Vertical (20•Bulle•3)',
+    '↕️ 20•B•3',
+    'Marques sur l\'axe vertical : 20, 3 (S=+1, D=+2, T=+3) et Bulle (25=+1, 50=+2) (hors-cible/0 toléré).',
+    [20, 3, 25]
+  );
+  makeTargetHunt(
+    'Axe Horizontal (11•Bulle•6)',
+    '↔️ 11•B•6',
+    'Marques sur l\'axe horizontal : 11, 6 (S=+1, D=+2, T=+3) et Bulle (25=+1, 50=+2) (hors-cible/0 toléré).',
+    [11, 6, 25]
+  );
+  makeTargetHunt(
+    'La Croix (20•3•11•6)',
+    '✚ 20•3•11•6',
+    'Marques sur les 4 points cardinaux 20, 3, 11, 6 (S=+1, D=+2, T=+3, hors Bulle, hors-cible/0 toléré).',
+    [20, 3, 11, 6]
+  );
+  makeConditionContract(
+    '3 Numéros Consécutifs',
+    '🔢 Suite a,a+1,a+2',
+    '3 chiffres 1–20 distincts consécutifs dans n\'importe quel ordre (ex: 12, 11, 13 ; pas de boucle 20→1, Bulle refusée, 0 = éliminé). Réussi = égalité (points ignorés).',
+    { kind: 'consec3' },
+    { zeroEliminates: true },
+    (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
+      const vals = darts.map((d) => d.val);
+      if (new Set(vals).size < vals.length) return { broken: true, success: false, failTxt: '❌ Doublon' };
+      if (darts.length === 2) {
+        const diff = Math.abs(vals[0] - vals[1]);
+        return { broken: diff > 2, success: false, liveTxt: diff <= 2 ? 'Bien parti…' : 'Écart > 2', failTxt: '❌ Écart > 2' };
+      }
+      if (darts.length < 3) return { broken: false, success: false, liveTxt: '0/3' };
+      const [a, b, c] = [...vals].sort((x, y) => x - y);
+      const ok = b === a + 1 && c === b + 1;
+      return { broken: !ok, success: ok, failTxt: '❌ Non consécutifs' };
+    }
+  );
+  makeConditionContract(
+    'Paire de Numéros Consécutifs',
+    '🔢 2 Chiffres Suivis',
+    'Au moins 2 chiffres 1–20 qui se suivent (|v1−v2|=1, pas de boucle 20→1, Bulle refusée, 0 toléré). Réussi = égalité (points ignorés).',
+    { kind: 'consec2' },
+    { zeroEliminates: false },
+    (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
+      const vals = darts.filter((d) => d.val >= 1 && d.val <= 20).map((d) => d.val);
+      let ok = false;
+      for (let i = 0; i < vals.length; i++) {
+        for (let j = i + 1; j < vals.length; j++) {
+          if (Math.abs(vals[i] - vals[j]) === 1) ok = true;
+        }
+      }
+      const broken = darts.length === 2 && vals.length === 0;
+      return { broken, success: darts.length === 3 && ok, liveTxt: ok ? '✅ Suivis !' : `${darts.length}/3`, failTxt: '❌ Pas de suite' };
+    }
+  );
+
+  // 6D. Maths & Astuces (8)
+  makeConditionContract(
+    'Écart Exact = 10',
+    '➖ |v1−v2| = 10',
+    'Au moins 2 chiffres 1–20 avec un écart exact de 10 (ex: 5 & 15, 10 & 20, Bulle refusée, 0 toléré). Réussi = égalité (points ignorés).',
+    { kind: 'exactDiff10' },
+    { zeroEliminates: false },
+    (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
+      const vals = darts.filter((d) => d.val >= 1 && d.val <= 20).map((d) => d.val);
+      let ok = false;
+      for (let i = 0; i < vals.length; i++) {
+        for (let j = i + 1; j < vals.length; j++) {
+          if (Math.abs(vals[i] - vals[j]) === 10) ok = true;
+        }
+      }
+      const broken = darts.length === 2 && vals.length === 0;
+      const hintTxt = vals.length === 1
+        ? `Cible : ${vals[0] > 10 ? vals[0] - 10 : vals[0] + 10}`
+        : `${darts.length}/3`;
+      return { broken, success: darts.length === 3 && ok, liveTxt: ok ? '✅ Écart 10 !' : hintTxt, failTxt: '❌ Aucun écart 10' };
+    }
+  );
+  makeFilterScoring(
+    'Multiple de 3 Max',
+    'scoring',
+    '🔢 Multiple de 3',
+    'Plus gros score total multiple de 3 (> 0 : 18, 45, 60… ; sinon 0 pt, 0 toléré).',
+    (d) => d.pts,
+    { kind: 'multiple3' },
+    {
+      requireFn: (darts) => {
+        const s = darts.reduce((acc, d) => acc + d.pts, 0);
+        return s > 0 && s % 3 === 0;
+      },
+      failLabel: '❌ Pas ×3',
+      detailFn: (_, t) => (t > 0 && t % 3 === 0 ? '✅ Multiple de 3' : (t === 0 ? 'score > 0 requis' : `reste mod 3 : ${t % 3}`)),
+      perfectFn: (_, t) => t >= 90 && t % 3 === 0
+    }
+  );
+  makeFilterScoring(
+    'Multiple de 7 Max',
+    'scoring',
+    '🔢 Multiple de 7',
+    'Plus gros score total multiple de 7 (> 0 : 21, 49, 63… ; sinon 0 pt, 0 toléré).',
+    (d) => d.pts,
+    { kind: 'multiple7' },
+    {
+      requireFn: (darts) => {
+        const s = darts.reduce((acc, d) => acc + d.pts, 0);
+        return s > 0 && s % 7 === 0;
+      },
+      failLabel: '❌ Pas ×7',
+      detailFn: (_, t) => (t > 0 && t % 7 === 0 ? '✅ Multiple de 7' : (t === 0 ? 'score > 0 requis' : `reste mod 7 : ${t % 7}`)),
+      perfectFn: (_, t) => t >= 84 && t % 7 === 0
+    }
+  );
+  const SQUARES = new Set([1, 4, 9, 16]);
+  makeFilterScoring(
+    'Carrés Parfaits (1•4•9•16)',
+    'zone',
+    '⬛ 1•4•9•16',
+    'Numéros (valeur, pas position sur la cible) carrés parfaits : 1, 4, 9, 16 (S/D/T comptent, hors Bulle, 0 toléré).',
+    (d) => (SQUARES.has(d.val) ? d.pts : 0),
+    { kind: 'pool', vals: [16, 9, 4], mult: 3 },
+    { perfectFn: (_, t) => t >= 64 }
+  );
+  makeFilterScoring(
+    'Table de 3 (3..18)',
+    'zone',
+    '🔢 3•6•9•12•15•18',
+    'Numéros (valeur, pas position sur la cible) multiples de 3 : 3, 6, 9, 12, 15, 18 (S/D/T comptent, hors Bulle, 0 toléré).',
+    (d) => (d.val >= 3 && d.val <= 18 && d.val % 3 === 0 ? d.pts : 0),
+    { kind: 'pool', vals: [18, 15, 12], mult: 3 },
+    { perfectFn: (_, t) => t >= 90 }
+  );
+  makeFilterScoring(
+    'Table de 4 (4..20)',
+    'zone',
+    '🔢 4•8•12•16•20',
+    'Numéros (valeur, pas position sur la cible) multiples de 4 : 4, 8, 12, 16, 20 (S/D/T comptent, hors Bulle, 0 toléré).',
+    (d) => (d.val >= 4 && d.val <= 20 && d.val % 4 === 0 ? d.pts : 0),
+    { kind: 'pool', vals: [20, 16, 12], mult: 3 },
+    { perfectFn: (_, t) => t >= 100 }
+  );
+  makeConditionContract(
+    'Doubleur (F2 = 2×F1)',
+    '✖️ F2 = 2×F1',
+    'En points, F2 doit valoir exactement 2 × F1 (ex: 10 puis 20 ou D10 ; F3 = 0 toléré ; F1 = 0 ou > 30 = éliminé). Réussi = égalité (points ignorés).',
+    { kind: 'doubleur' },
+    { zeroEliminates: false },
+    (darts) => {
+      if (darts.length >= 1) {
+        const f1 = darts[0].pts;
+        const need = f1 * 2;
+        if (f1 === 0 || f1 > 30 || !POSSIBLE_SINGLE_DART_PTS.has(need)) {
+          return { broken: true, success: false, failTxt: f1 === 0 ? '❌ F1 = 0' : `❌ ${need} impossible` };
+        }
+        if (darts.length === 1) {
+          return { broken: false, success: false, liveTxt: `Cible F2 : ${need} pts` };
+        }
+        const ok = darts[1].pts === need;
+        return { broken: !ok, success: darts.length === 3 && ok, liveTxt: ok ? '✅ Doubleur OK !' : '❌ Raté', failTxt: '❌ F2 ≠ 2×F1' };
+      }
+      return { broken: false, success: false, liveTxt: '0/3' };
+    }
+  );
+  add({
+    title: 'Deux Meilleures Flèches',
+    category: 'scoring',
+    zeroEliminates: false,
+    badge: '🥈 Top 2 Fl.',
+    ruleShort: 'Seules vos 2 meilleures flèches comptent (la plus faible est ignorée, 0 toléré).',
+    botHint: { kind: 'maxScore', mult: 3 },
+    evaluate(darts) {
+      const sorted = [...darts].map((d) => d.pts).sort((a, b) => b - a);
+      const total = (sorted[0] || 0) + (sorted[1] || 0);
+      const done = darts.length >= 3;
+      const failed = done && total <= 0;
+      return {
+        valid: !failed,
+        bust: failed,
+        rankValue: failed ? -1 : total,
+        perfect: done && total >= 90,
+        badgeTxt: failed ? '❌ 0 pt' : `${total} pts`,
+        detailTxt: 'somme des 2 meilleures'
+      };
+    }
+  });
+
+  // 6E. Bonus, Jokers & Mini-jeux Express (8)
+  const makeSeqTargetHunt = (title, badge, ruleShort, seqTargets) => {
+    add({
+      title,
+      category: 'target',
+      zeroEliminates: false,
+      badge,
+      ruleShort,
+      botHint: { kind: 'sequence', stepVals: seqTargets, stepMults: seqTargets.map((v) => (v === 25 ? 2 : 3)) },
+      evaluate(darts) {
+        let marks = 0;
+        let targetPts = 0;
+        let stepHits = 0;
+        darts.forEach((d, idx) => {
+          const want = seqTargets[idx];
+          if (want !== undefined && d.val === want) {
+            marks += (want === 25 ? (d.mult === 2 ? 2 : 1) : d.mult);
+            targetPts += d.pts;
+            stepHits++;
+          }
+        });
+        const done = darts.length >= 3;
+        const failed = done && marks === 0;
+        return {
+          valid: !failed,
+          bust: failed,
+          rankValue: failed ? -1 : marks * 1000 + targetPts,
+          perfect: done && stepHits === 3,
+          badgeTxt: failed ? '❌ 0 marque' : `${marks} marque${marks > 1 ? 's' : ''}`,
+          detailTxt: done
+            ? `${stepHits}/3 cibles`
+            : `F${darts.length + 1} : ${seqTargets[darts.length] === 25 ? 'Bulle' : seqTargets[darts.length]}`
+        };
+      }
+    });
+  };
+
+  makeSeqTargetHunt(
+    'Mini-Shanghai (20→19→18)',
+    '🎯 20→19→18',
+    'F1 cible 20, F2 cible 19, F3 cible 18 (S=+1, D=+2, T=+3 ; points cible départagent, hors-cible/0 toléré).',
+    [20, 19, 18]
+  );
+  makeSeqTargetHunt(
+    'Compte à Rebours (3→2→1)',
+    '🎯 3→2→1',
+    'F1 cible 3, F2 cible 2, F3 cible 1 (S=+1, D=+2, T=+3 ; points cible départagent, hors-cible/0 toléré).',
+    [3, 2, 1]
+  );
+  makeSeqTargetHunt(
+    'Axe Royal (20→Bulle→3)',
+    '👑 20→B→3',
+    'F1 cible 20, F2 cible Bulle (25=+1, 50=+2), F3 cible 3 (hors-cible/0 toléré).',
+    [20, 25, 3]
+  );
+  makeFilterScoring(
+    'Joker des Petits (1–10 ×2)',
+    'scoring',
+    '🃏 1–10 ×2',
+    'Score libre, MAIS tout numéro de 1 à 10 compte DOUBLE (S10=20, D10=40, T10=60 ; 11–20 et Bulle ×1, 0 toléré).',
+    (d) => (d.val >= 1 && d.val <= 10 ? d.pts * 2 : d.pts),
+    { kind: 'pool', vals: [10, 9, 8], mult: 3 },
+    { perfectFn: (_, t) => t >= 120 }
+  );
+  makeFilterScoring(
+    'Bonus 1 à 5 (×4)',
+    'scoring',
+    '🃏 1–5 ×4',
+    'Score libre, MAIS tout numéro de 1 à 5 compte ×4 (S5=20, D5=40, T5=60 ; 6–20 et Bulle ×1, 0 toléré).',
+    (d) => (d.val >= 1 && d.val <= 5 ? d.pts * 4 : d.pts),
+    { kind: 'pool', vals: [5, 4, 20], mult: 3 },
+    { perfectFn: (_, t) => t >= 120 }
+  );
+  add({
+    title: 'Quitte ou Double (F3 ×2)',
+    category: 'scoring',
+    zeroEliminates: false,
+    badge: '🎲 F3 ×2',
+    ruleShort: 'F1 + F2 + (2 × F3), MAIS si F3 = 0 toute la volée est annulée (0 toléré sur F1 et F2).',
+    botHint: { kind: 'quitteDouble' },
+    evaluate(darts) {
+      const f1 = darts[0] ? darts[0].pts : 0;
+      const f2 = darts[1] ? darts[1].pts : 0;
+      const f3 = darts[2] ? darts[2].pts : 0;
+      const done = darts.length >= 3;
+      const f3Miss = done && darts[2].val === 0;
+      const total = f1 + f2 + (2 * f3);
+      const failed = f3Miss || (done && total <= 0);
+      return {
+        valid: !failed,
+        bust: failed,
+        rankValue: failed ? -1 : total,
+        perfect: done && !failed && total >= 120,
+        badgeTxt: f3Miss ? '❌ F3 = 0 (annulé)' : (failed ? '❌ 0 pt' : `${total} pts`),
+        detailTxt: done && !f3Miss ? `${f1}+${f2}+2×${f3}` : 'ne ratez pas F3 !'
+      };
+    }
+  });
+  add({
+    title: "F1 d'Échauffement (F2+F3)",
+    category: 'scoring',
+    zeroEliminates: false,
+    badge: '🔥 F2 + F3',
+    ruleShort: 'La 1re flèche (F1) est ignorée (0 gratuit). Seuls F2 + F3 comptent.',
+    botHint: { kind: 'maxScore', mult: 3 },
+    evaluate(darts) {
+      const f2 = darts[1] ? darts[1].pts : 0;
+      const f3 = darts[2] ? darts[2].pts : 0;
+      const total = f2 + f3;
+      const done = darts.length >= 3;
+      const failed = done && total <= 0;
+      return {
+        valid: !failed,
+        bust: failed,
+        rankValue: failed ? -1 : total,
+        perfect: done && !failed && total >= 90,
+        badgeTxt: darts.length === 1 ? 'Échauffement OK' : (failed ? '❌ 0 pt (F2+F3)' : `${total} pts`),
+        detailTxt: darts.length === 1 ? 'F1 ignorée' : 'F2 + F3'
+      };
+    }
+  });
+  makeTargetHunt(
+    'Sprint Cricket (15–20)',
+    '🎯 15–20',
+    'Maximum de marques (S=+1, D=+2, T=+3) sur les numéros 15 à 20 (hors Bulle ; points cible départagent, hors-cible/0 toléré).',
+    [15, 16, 17, 18, 19, 20]
+  );
+
+  // 6F. Précision & Insolites (8)
+  makeFilterScoring(
+    'Finish sur la Bulle',
+    'scoring',
+    '🎯 Fin Bulle',
+    'Score libre en 3 flèches, MAIS F3 doit toucher la Bulle (25 ou 50, sinon 0 pt ; 0 toléré sur F1/F2).',
+    (d) => d.pts,
+    { kind: 'finishBull' },
+    {
+      requireFn: (darts) => darts.length === 3 && darts[2].val === 25,
+      failLabel: '❌ Pas fini Bulle',
+      detailFn: (darts) => (darts.length < 3 ? 'finir sur la Bulle' : (darts[2].val === 25 ? '🎯 Fin Bulle OK' : 'F3 ≠ Bulle')),
+      perfectFn: (darts, t) => darts.length === 3 && darts[2].val === 25 && t >= 90
+    }
+  );
+  makeConditionContract(
+    'Paire de Points',
+    '👯 2 Mêmes Pts',
+    'Au moins 2 flèches avec exactement les mêmes points > 0 (ex: S20 & D10, 0 toléré). Réussi = égalité (points ignorés).',
+    { kind: 'samePtsPair' },
+    { zeroEliminates: false },
+    (darts) => {
+      const counts = {};
+      darts.filter((d) => d.pts > 0).forEach((d) => { counts[d.pts] = (counts[d.pts] || 0) + 1; });
+      const best = Math.max(0, ...Object.values(counts));
+      const broken = darts.length === 2 && best === 0;
+      return { broken, success: darts.length === 3 && best >= 2, liveTxt: best >= 2 ? '✅ Paire OK !' : `${best}/2 mêmes pts`, failTxt: '❌ Aucune paire' };
+    }
+  );
+  makeConditionContract(
+    'Trio de Points Identiques',
+    '🎯 3 Mêmes Pts',
+    'Les 3 flèches doivent rapporter exactement les mêmes points > 0 (ex: S12, D6, T4 ; 0 = éliminé). Réussi = égalité (points ignorés).',
+    { kind: 'samePtsTrio' },
+    { zeroEliminates: true },
+    (darts) => {
+      const uniq = new Set(darts.map((d) => d.pts)).size;
+      return { broken: uniq > 1, success: darts.length === 3 && uniq === 1, liveTxt: `${darts.length}/3 identiques`, failTxt: '❌ Points différents' };
+    }
+  );
+  makeFilterScoring(
+    '100 % Simples (D/T = Bust)',
+    'scoring',
+    '🟢 Simples Seuls',
+    'Somme libre en Simples ou B25 uniquement (mult = 1) ; tout Double, Triple, B50 ou 0 élimine immédiatement.',
+    (d) => d.pts,
+    { kind: 'simplesOnly' },
+    {
+      zeroEliminates: true,
+      earlyFailFn: (darts) => darts.some((d) => d.mult !== 1),
+      failLabel: '❌ D/T interdit !',
+      perfectFn: (_, t) => t >= 57
+    }
+  );
+  makeFilterScoring(
+    'Triple Obligatoire',
+    'scoring',
+    '⚡ ≥ 1 Triple',
+    'Score libre en 3 flèches, MAIS ≥ 1 Triple (mult = 3) requis sinon 0 pt (0 toléré).',
+    (d) => d.pts,
+    { kind: 'tripleReq' },
+    {
+      requireFn: (darts) => darts.some((d) => d.mult === 3),
+      failLabel: '❌ Sans Triple',
+      detailFn: (darts) => (darts.some((d) => d.mult === 3) ? '✅ Triple OK' : 'manque 1 Triple'),
+      perfectFn: (darts, t) => darts.some((d) => d.mult === 3) && t >= 100
+    }
+  );
+  makeFilterScoring(
+    'Double/Bulle Obligatoire',
+    'scoring',
+    '💎 ≥ 1 D/Bulle',
+    'Score libre en 3 flèches, MAIS ≥ 1 Double ou Bulle (25/50) requis sinon 0 pt (0 toléré).',
+    (d) => d.pts,
+    { kind: 'doubleOrBullReq' },
+    {
+      requireFn: (darts) => darts.some((d) => d.mult === 2 || d.val === 25),
+      failLabel: '❌ Sans D/Bulle',
+      detailFn: (darts) => (darts.some((d) => d.mult === 2 || d.val === 25) ? '✅ D/Bulle OK' : 'manque D ou Bulle'),
+      perfectFn: (darts, t) => darts.some((d) => d.mult === 2 || d.val === 25) && t >= 90
+    }
+  );
+  makeConditionContract(
+    'Même Anneau (3S / 3D / 3T)',
+    '💍 Même Anneau',
+    'Les 3 flèches dans le même anneau (3S/B25, ou 3D/B50, ou 3T ; 0 = éliminé). Réussi = égalité (points ignorés).',
+    { kind: 'sameRing' },
+    { zeroEliminates: true },
+    (darts) => {
+      const uniq = new Set(darts.map((d) => d.mult)).size;
+      const ringName = darts[0] ? (darts[0].mult === 3 ? 'T' : (darts[0].mult === 2 ? 'D' : 'S')) : '';
+      return { broken: uniq > 1, success: darts.length === 3 && uniq === 1, liveTxt: `${darts.length}/3 (${ringName})`, failTxt: '❌ Anneau différent' };
+    }
+  );
+  makeConditionContract(
+    'Même Parité (3P ou 3I)',
+    '🎲 3P ou 3I',
+    '3 numéros 1–20 tous pairs OU tous impairs (Bulle refusée, 0 = éliminé). Réussi = égalité (points ignorés).',
+    { kind: 'sameParity' },
+    { zeroEliminates: true },
+    (darts) => {
+      if (darts.some((d) => d.val === 25)) {
+        return { broken: true, success: false, liveTxt: '❌ Bulle', failTxt: '❌ Bulle refusée' };
+      }
+      const parities = new Set(darts.map((d) => d.val % 2));
+      const pName = darts[0] ? (darts[0].val % 2 === 0 ? 'Pairs' : 'Impairs') : '';
+      return { broken: parities.size > 1, success: darts.length === 3 && parities.size === 1, liveTxt: `${darts.length}/3 ${pName}`, failTxt: '❌ Parité cassée' };
+    }
   );
 
   return list;
