@@ -851,14 +851,15 @@ function renderBoostedSectorUI(g) {
                   <span class="bm-sym-pill">${bs.num}</span>
                   <span class="bm-sym-pill is-mult">×${bs.mult}</span>
                 </div>
+                <div class="bm-sym-sub">S:${s1} • D:${s2} • T:${s3}</div>
               </div>
               <div class="bm-sym-divider" aria-hidden="true"></div>
               <div class="bm-sym-col">
                 <div class="bm-sym-kicker is-malus">💀 MALUS</div>
                 <div class="bm-sym-pills">${malusPills}</div>
+                <div class="bm-sym-sub is-malus">0 point</div>
               </div>
             </div>
-            <div class="bm-sym-bot">S:${s1}&nbsp;&nbsp;•&nbsp;&nbsp;D:${s2}&nbsp;&nbsp;•&nbsp;&nbsp;T:${s3}</div>
           </div>
         `;
       } else {
