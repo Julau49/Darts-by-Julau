@@ -499,6 +499,13 @@ export function startGame(customEntities, customRuleOverride) {
   } else {
     showView('game');
     renderGame(true);
+    const gameBoard = document.getElementById('game-board');
+    if (gameBoard) gameBoard.scrollTop = 0;
+    const cricketScroll = document.querySelector('#cricket-board .cricket-scroll');
+    if (cricketScroll) {
+      cricketScroll.scrollTop = 0;
+      cricketScroll.scrollLeft = 0;
+    }
     scheduleBotIfNeeded();
   }
   playSound('dart');

@@ -89,6 +89,18 @@ export function renderNavalPlaceView() {
   `;
 }
 
+function resetNavalPlaceScroll() {
+  const body = document.getElementById('naval-place-body');
+  if (!body) return;
+  body.scrollTop = 0;
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      const b = document.getElementById('naval-place-body');
+      if (b) b.scrollTop = 0;
+    });
+  }
+}
+
 export function navalReadyToPlace() {
   const g = state.game;
   if (!g || g.mode !== 'naval') return;
@@ -96,6 +108,7 @@ export function navalReadyToPlace() {
   g.navalDraft = [];
   saveActiveMatch();
   renderNavalPlaceView();
+  resetNavalPlaceScroll();
   playSound('dart');
 }
 
@@ -157,6 +170,7 @@ export function navalConfirmFleet(onStartPlay) {
     g.navalPhase = 'privacy-1';
     saveActiveMatch();
     renderNavalPlaceView();
+    resetNavalPlaceScroll();
     playSound('multi');
     return;
   }

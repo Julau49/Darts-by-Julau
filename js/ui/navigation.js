@@ -10,14 +10,33 @@ export function registerViewHandler(viewName, fn) {
   viewCallbacks[viewName] = fn;
 }
 
+function resetViewScroll(viewEl) {
+  if (!viewEl) return;
+  const reset = () => {
+    if (viewEl.classList.contains('hidden')) return;
+    viewEl.querySelectorAll('.scroll-area').forEach((sc) => {
+      sc.scrollTop = 0;
+    });
+  };
+  reset();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(reset);
+  }
+}
+
 export function showView(name) {
   if (name !== 'game' && viewCallbacks.leaveGame) {
     viewCallbacks.leaveGame();
   }
+  let activeEl = null;
   ['home', 'players', 'setup', 'naval-place', 'game', 'win', 'stats', 'training-setup', 'training', 'training-summary'].forEach((v) => {
     const el = document.getElementById('view-' + v);
-    if (el) el.classList.toggle('hidden', v !== name);
+    if (el) {
+      el.classList.toggle('hidden', v !== name);
+      if (v === name) activeEl = el;
+    }
   });
+  if (name !== 'home') resetViewScroll(activeEl);
   if (viewCallbacks[name]) viewCallbacks[name]();
 }
 
