@@ -278,7 +278,7 @@ const MODE_CONFIG = {
       { key: 'winRate', label: '% V' },
       { key: 'bwBestScore', label: 'Record pts' },
       { key: 'bwAvgFrame', label: 'Moy./manche' },
-      { key: 'bwStrikes', label: 'Strikes 💥' }
+      { key: 'bwStrikes', label: 'Strikes (X)' }
     ]
   }
 };
@@ -1029,9 +1029,8 @@ function renderCardBadges(row, mode, scope) {
     const recBadge = ms.games > 0
       ? `<span class="badge badge-amber">🎳 Rec. ${ms.bwBestScore}</span>`
       : '';
-    const avgBadge = `<span class="badge badge-blue">${ms.bwFramesPlayed > 0 ? bwAvgFrame.toFixed(1) + '/m.' : '—'}</span>`;
-    const strBadge = `<span class="badge badge-purple"><span class="bw-sym-x">X</span> ${ms.bwStrikes} • <span class="bw-sym-sp">/</span> ${ms.bwSpares}</span>`;
-    return `${primary}${recBadge}${avgBadge}${strBadge}`;
+    const avgBadge = `<span class="badge badge-blue">${ms.bwFramesPlayed > 0 ? bwAvgFrame.toFixed(1) + '/manche' : '—'}</span>`;
+    return `${primary}${recBadge}${avgBadge}`;
   }
   // custom (Duel 3 Flèches — sans bulles)
   const streakBadge = ms.streak >= 2
@@ -1287,8 +1286,8 @@ function renderExpandedDetails(row, mode, variant, scope, botDiff) {
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${ms.games > 0 ? `${ms.bwBestScore} pts` : '—'}</div><div class="stats-kpi-lbl">Record score</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val">${ms.games > 0 ? `${bwAvgScore.toFixed(1)} pts` : '—'}</div><div class="stats-kpi-lbl">Score moyen</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--cyan);">${ms.bwFramesPlayed > 0 ? `${bwAvgFrame.toFixed(1)} pts` : '—'}</div><div class="stats-kpi-lbl">Moy. / manche</div></div>
-        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--purple);">${ms.bwStrikes}</div><div class="stats-kpi-lbl">Strikes 💥</div></div>
-        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#7dd3fc;">${ms.bwSpares}${ms.bwSpareChances > 0 ? ` (${bwSparePct}%)` : ''}</div><div class="stats-kpi-lbl">Spares ⚡</div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--purple);">${ms.bwStrikes}</div><div class="stats-kpi-lbl">Strikes <span class="bw-sym-x">X</span></div></div>
+        <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#7dd3fc;">${ms.bwSpares}${ms.bwSpareChances > 0 ? ` (${bwSparePct}%)` : ''}</div><div class="stats-kpi-lbl">Spares <span class="bw-sym-sp">/</span></div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:var(--amber);">${ms.bwBestStreak}</div><div class="stats-kpi-lbl">Série Strikes max</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val">${ms.bwTotalPins}</div><div class="stats-kpi-lbl">Quilles tombées</div></div>
         <div class="stats-kpi-box"><div class="stats-kpi-val" style="color:#fca5a5;">${ms.bwGutters}${ms.darts > 0 ? ` (${bwGutterPct}%)` : ''}</div><div class="stats-kpi-lbl">Rigoles 💨</div></div>
