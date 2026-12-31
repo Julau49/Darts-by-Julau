@@ -64,7 +64,7 @@ function renderSinglePin(idx, isStanding, wasJustHit, isFresh) {
   return `<g transform="translate(${x},${y}) scale(${s})">${pinShape}</g>`;
 }
 
-function renderBowlingLaneSvg(g, ev, isFresh, targetNum) {
+function renderBowlingLaneSvg(g, ev, isFresh) {
   const p = g.players[g.activeIdx];
   // Si un événement vient de finir le frame d'un joueur et passe au suivant, on montre la piste fraîche si l'event appartient à un autre frame ou on joue l'impact si tout frais !
   const showImpact = !!(ev && isFresh);
@@ -160,10 +160,8 @@ function renderBowlingLaneSvg(g, ev, isFresh, targetNum) {
       <polygon points="140,74 136,80 144,80" fill="rgba(120,53,15,0.45)"/>
       <polygon points="122,78 119,83 125,83" fill="rgba(120,53,15,0.38)"/>
       <polygon points="158,78 155,83 161,83" fill="rgba(120,53,15,0.38)"/>
-      <!-- Ligne de faute + badge cible au sol -->
+      <!-- Ligne de faute -->
       <line x1="58" y1="103" x2="222" y2="103" stroke="#ef4444" stroke-width="1.5" stroke-opacity="0.7"/>
-      <rect x="14" y="6" width="38" height="19" rx="6" fill="rgba(16,185,129,0.20)" stroke="rgba(16,185,129,0.55)" stroke-width="1"/>
-      <text x="33" y="16" fill="#6ee7b7" font-size="10.5" font-weight="900" text-anchor="middle" dominant-baseline="central">🎯 ${targetNum}</text>
 
       <!-- Éclairage quilles + onde d'impact -->
       <ellipse cx="140" cy="40" rx="34" ry="13" fill="rgba(255,255,255,0.06)"/>
@@ -171,6 +169,15 @@ function renderBowlingLaneSvg(g, ev, isFresh, targetNum) {
       ${pinsMarkup}
       ${ballMarkup}
     </svg>
+    ${showImpact && (ev.kind === 'strike' || ev.kind === 'double-strike' || ev.kind === 'turkey' || ev.kind === 'spare')
+      ? (() => {
+        const isStrikeCall = ev.kind !== 'spare';
+        const callText = isStrikeCall
+          ? (ev.strikeStreak > 3 ? `${ev.strikeStreak}× STRIKE!` : (ev.strikeStreak === 3 ? 'TURKEY!' : (ev.strikeStreak === 2 ? 'DOUBLE!' : 'STRIKE!')))
+          : 'SPARE!';
+        return `<div class="bw-alley-call ${isStrikeCall ? 'is-strike' : 'is-spare'}" aria-hidden="true"><span>${callText}</span></div>`;
+      })()
+      : ''}
   `;
 }
 
@@ -196,78 +203,43 @@ export function renderBowlingArena(g) {
   const isFresh = !!(ev && ev.id && ev.id !== lastAnimatedBwEventId);
   if (isFresh) lastAnimatedBwEventId = ev.id;
 
-  const totalFrames = g.bwCourse.length;
-  const fIdx = g.bwFrameIdx || 0;
-  const frameObj = (p.bwFrames && p.bwFrames[fIdx]) ? p.bwFrames[fIdx] : { rolls: [] };
-  const rollNum = (frameObj.rolls ? frameObj.rolls.length : 0) + 1;
-  const remPins = Array.isArray(p.bwStandingPins) ? p.bwStandingPins.filter(Boolean).length : 10;
-
   let cardCls = '';
-  let bannerTitle = `Piste ${cfg.frameNumber}/${totalFrames} • Visez le ${cfg.targetNum}`;
-  let bannerTone = '#a7f3d0';
   let animCls = '';
 
   if (ev) {
     if (ev.kind === 'turkey' || ev.kind === 'double-strike' || ev.kind === 'strike') {
       cardCls = 'is-strike';
       animCls = isFresh ? ' anim-bw-strike' : '';
-      bannerTone = '#fef08a';
-      if (ev.strikeStreak >= 3) {
-        bannerTitle = `🦃 ${ev.strikeStreak === 3 ? 'TURKEY !' : `${ev.strikeStreak} STRIKES !`} • ${esc(ev.playerName)}`;
-      } else if (ev.strikeStreak === 2) {
-        bannerTitle = `🔥🔥 DOUBLE STRIKE ! • ${esc(ev.playerName)}`;
-      } else {
-        bannerTitle = `💥 STRIKE ! (10 q.) • ${esc(ev.playerName)}`;
-      }
     } else if (ev.kind === 'spare') {
       cardCls = 'is-spare';
       animCls = isFresh ? ' anim-bw-spare' : '';
-      bannerTone = '#7dd3fc';
-      bannerTitle = `⚡ SPARE ! (${ev.knocked} q.) • ${esc(ev.playerName)}`;
     } else if (ev.kind === 'gutter') {
       cardCls = 'is-gutter';
       animCls = isFresh ? ' anim-bw-gutter' : '';
-      bannerTone = '#fca5a5';
-      bannerTitle = `💨 RIGOLE ! (0 q.) • ${esc(ev.playerName)}`;
     } else {
       cardCls = 'is-hit';
       animCls = isFresh ? ' anim-bw-hit' : '';
-      bannerTone = '#e2e8f0';
-      bannerTitle = `🎳 ${ev.knocked} quille${ev.knocked > 1 ? 's' : ''} (${ev.remainingAfter} rest.) • ${esc(ev.playerName)}`;
     }
   }
 
   const showImpact = !!(ev && isFresh);
-  const svgTargetNum = (showImpact && ev.frameFinished && ev.targetNum !== undefined)
+  const displayTargetNum = (showImpact && ev.frameFinished && ev.targetNum !== undefined)
     ? ev.targetNum
     : cfg.targetNum;
-  const displayFrameNum = (showImpact && ev.frameFinished && ev.frameNumber !== undefined)
-    ? ev.frameNumber
-    : cfg.frameNumber;
-  const displayTargetNum = svgTargetNum;
-  const maxBalls = fIdx === totalFrames - 1 ? 3 : 2;
-  const turnLineHtml = (showImpact && ev.frameFinished)
-    ? `⏳ Tour ${esc(ev.playerName)} terminé → À <strong>${esc(p.name)}</strong>`
-    : `À <strong>${esc(p.name)}</strong> • B${rollNum}/${maxBalls} • <strong>${remPins} q.</strong> debout`;
 
   slot.classList.remove('hidden');
   slot.innerHTML = `
     <div class="bw-lane-card ${cardCls}${animCls}">
       <div class="bw-lane-stage">
-        ${renderBowlingLaneSvg(g, ev, isFresh, svgTargetNum)}
+        ${renderBowlingLaneSvg(g, ev, isFresh)}
       </div>
-      <div class="bw-lane-meta">
-        <div class="bw-meta-top">
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;">
-            <span class="bw-frame-kicker">M${displayFrameNum}/${totalFrames}</span>
-            <span class="bw-target-pill">🎯 <span class="hide-xs-bw">Cible </span><strong>${displayTargetNum}</strong></span>
-          </div>
-          <button type="button" class="mg-scorecard-btn" data-action="bw-open-scorecard">📋 Feuille</button>
-        </div>
-        <div class="bw-event-line" style="color:${bannerTone};">${bannerTitle}</div>
-        <div class="bw-turn-line">
-          ${turnLineHtml}
-        </div>
+      <div class="bw-target-square" aria-label="Cible ${displayTargetNum}">
+        <span class="bw-target-lbl">CIBLE</span>
+        <strong class="bw-target-num">${displayTargetNum}</strong>
+      </div>
+      <div class="bw-lane-actions">
+        <button type="button" class="bw-side-btn" data-action="bw-open-scorecard">📋 Feuille</button>
+        <button type="button" class="bw-side-btn is-target-btn" data-action="bw-open-svg">🎯 Cible</button>
       </div>
     </div>
   `;
@@ -286,16 +258,10 @@ export function renderBowlingArena(g) {
       const curCfg = getCurrentBowlingFrameCfg(curG);
       const curP = curG.players[curG.activeIdx];
       if (!curCfg || !curP) return;
-      const curTotalF = curG.bwCourse.length;
-      const curFIdx = curG.bwFrameIdx || 0;
-      const curFrameObj = (curP.bwFrames && curP.bwFrames[curFIdx]) ? curP.bwFrames[curFIdx] : { rolls: [] };
-      const curRollNum = (curFrameObj.rolls ? curFrameObj.rolls.length : 0) + 1;
-      const curMaxBalls = curFIdx === curTotalF - 1 ? 3 : 2;
-      const curRemPins = Array.isArray(curP.bwStandingPins) ? curP.bwStandingPins.filter(Boolean).length : 10;
 
       const stage = document.querySelector('#bowling-arena-slot .bw-lane-stage');
       if (stage) {
-        stage.innerHTML = renderBowlingLaneSvg(curG, null, false, curCfg.targetNum);
+        stage.innerHTML = renderBowlingLaneSvg(curG, null, false);
       }
       const card = document.querySelector('#bowling-arena-slot .bw-lane-card');
       if (card) {
@@ -304,22 +270,13 @@ export function renderBowlingArena(g) {
           'anim-bw-strike', 'anim-bw-spare', 'anim-bw-gutter', 'anim-bw-hit'
         );
       }
-      const kickerEl = document.querySelector('#bowling-arena-slot .bw-frame-kicker');
-      if (kickerEl) {
-        kickerEl.textContent = `M${curCfg.frameNumber}/${curTotalF}`;
+      const targetNumEl = document.querySelector('#bowling-arena-slot .bw-target-square .bw-target-num');
+      if (targetNumEl) {
+        targetNumEl.textContent = String(curCfg.targetNum);
       }
-      const targetStrongEl = document.querySelector('#bowling-arena-slot .bw-target-pill strong');
-      if (targetStrongEl) {
-        targetStrongEl.textContent = String(curCfg.targetNum);
-      }
-      const evLine = document.querySelector('#bowling-arena-slot .bw-event-line');
-      if (evLine) {
-        evLine.style.color = '#a7f3d0';
-        evLine.textContent = `Manche ${curCfg.frameNumber}/${curTotalF} • Cible ${curCfg.targetNum}`;
-      }
-      const turnLine = document.querySelector('#bowling-arena-slot .bw-turn-line');
-      if (turnLine) {
-        turnLine.innerHTML = `À <strong>${esc(curP.name)}</strong> • B${curRollNum}/${curMaxBalls} • <strong>${curRemPins} q.</strong> debout`;
+      const targetSqEl = document.querySelector('#bowling-arena-slot .bw-target-square');
+      if (targetSqEl) {
+        targetSqEl.setAttribute('aria-label', `Cible ${curCfg.targetNum}`);
       }
     }, resetDelayMs);
   }
@@ -355,13 +312,13 @@ export function renderBowlingKeypad(g) {
     const spanEl = btn.querySelector('span');
     if (strongEl) strongEl.textContent = title;
     if (spanEl) {
-      if (isFresh && rawPins === 10) spanEl.textContent = '10 quilles • STRIKE 💥';
-      else if (isSpareChance) spanEl.textContent = `${remPins} quille${remPins > 1 ? 's' : ''} • SPARE ⚡`;
+      if (isFresh && rawPins === 10) spanEl.innerHTML = '10 quilles • STRIKE <span class="bw-sym-x">X</span>';
+      else if (isSpareChance) spanEl.innerHTML = `${remPins} quille${remPins > 1 ? 's' : ''} • SPARE <span class="bw-sym-sp">/</span>`;
       else spanEl.textContent = `${rawPins} quilles (${extraTxt})`;
     }
   };
 
-  setBtn('bw-btn-strike', `💥 T${t} / Bulle 50`, 10, 'Max');
+  setBtn('bw-btn-strike', `T${t} / Bulle 50`, 10, 'Max');
   setBtn('bw-btn-double', `🎯 D${t} / Bulle 25`, 8, '8 q.');
   setBtn('bw-btn-inner', `Petit Simple ${t}`, 6, '6 q.');
   setBtn('bw-btn-outer', `Grand Simple ${t}`, 4, '4 q.');
@@ -375,7 +332,8 @@ export function renderBowlingKeypad(g) {
     const spanEl = neighBtn.querySelector('span');
     if (strongEl) strongEl.textContent = `↗️ Voisins ${left}/${right}`;
     if (spanEl) {
-      spanEl.textContent = isSpareChance ? `${remPins} quilles • SPARE ⚡` : '2 quilles (frôlé)';
+      if (isSpareChance) spanEl.innerHTML = `${remPins} quille${remPins > 1 ? 's' : ''} • SPARE <span class="bw-sym-sp">/</span>`;
+      else spanEl.textContent = '2 quilles (frôlé)';
     }
   }
 }
@@ -498,7 +456,7 @@ export function openBowlingScorecard() {
       <tr>
         <th class="mg-sc-player">
           <div>${esc(p.name)}</div>
-          <div style="font-size:9.5px;color:var(--muted);font-weight:700;">💥${p.bwStrikes || 0} ⚡${p.bwSpares || 0}</div>
+          <div style="font-size:9.5px;color:var(--muted);font-weight:700;"><span class="bw-sym-x">X</span> ${p.bwStrikes || 0} • <span class="bw-sym-sp">/</span> ${p.bwSpares || 0}</div>
         </th>
         ${cells}
         <td class="mg-sc-tot" style="color:var(--amber);font-size:13.5px;"><strong>${card.liveScore}</strong></td>

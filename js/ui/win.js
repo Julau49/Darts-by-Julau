@@ -174,8 +174,8 @@ export function renderWinView(ranking) {
             const totalF = g.bwCourse ? g.bwCourse.length : 10;
             const maxPts = totalF * 30;
             const avgF = totalF > 0 ? (p.score / totalF).toFixed(1) : '0.0';
-            const strikeBadge = (p.bwStrikes || 0) > 0 ? `<span class="badge badge-amber">💥 ${p.bwStrikes} Strike${p.bwStrikes > 1 ? 's' : ''}</span>` : '';
-            const spareBadge = (p.bwSpares || 0) > 0 ? `<span class="badge badge-blue">⚡ ${p.bwSpares} Spare${p.bwSpares > 1 ? 's' : ''}</span>` : '';
+            const strikeBadge = (p.bwStrikes || 0) > 0 ? `<span class="badge badge-amber"><span class="bw-sym-x">X</span> ${p.bwStrikes} Strike${p.bwStrikes > 1 ? 's' : ''}</span>` : '';
+            const spareBadge = (p.bwSpares || 0) > 0 ? `<span class="badge badge-blue"><span class="bw-sym-sp">/</span> ${p.bwSpares} Spare${p.bwSpares > 1 ? 's' : ''}</span>` : '';
             const streakBadge = (p.bwBestStreak || 0) >= 2 ? `<span class="badge badge-purple">🔥 Série ${p.bwBestStreak}X</span>` : '';
             const gutBadge = (p.bwGutters || 0) > 0 ? `<span class="badge badge-red">💨 ${p.bwGutters} rigole${p.bwGutters > 1 ? 's' : ''}</span>` : '';
             return `<span class="badge ${isTopWin ? 'badge-green' : 'badge-muted'}">${p.score} / ${maxPts} pts</span>${strikeBadge}${spareBadge}${streakBadge}<span class="badge badge-muted">Moy. ${avgF}/m</span>${gutBadge}`;

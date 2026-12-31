@@ -1041,7 +1041,7 @@ function renderCardBadges(row, mode, scope) {
       ? `<span class="badge badge-amber">🎳 Rec. ${ms.bwBestScore}</span>`
       : '';
     const avgBadge = `<span class="badge badge-blue">${ms.bwFramesPlayed > 0 ? bwAvgFrame.toFixed(1) + '/m.' : '—'}</span>`;
-    const strBadge = `<span class="badge badge-purple">💥 ${ms.bwStrikes}X • ⚡ ${ms.bwSpares}/</span>`;
+    const strBadge = `<span class="badge badge-purple"><span class="bw-sym-x">X</span> ${ms.bwStrikes} • <span class="bw-sym-sp">/</span> ${ms.bwSpares}</span>`;
     return `${primary}${recBadge}${avgBadge}${strBadge}`;
   }
   // custom (Duel 3 Flèches — sans bulles)

@@ -389,12 +389,12 @@
         <button id="mg-btn-validate" class="mg-validate-btn" type="button" data-action="mg-validate">✅ Valider le score</button>
       </div>
 
-      <!-- Clavier Bowling (6 zones quilles + cible SVG) -->
+      <!-- Clavier Bowling (6 zones quilles) -->
       <div id="keypad-bowling" class="keypad bw-keypad hidden">
         <div class="bw-key-row cols-2">
           <button id="bw-btn-strike" class="bw-key-btn is-strike" data-action="bw-shot" data-shot="strike">
-            <strong>💥 Triple / Bulle 50</strong>
-            <span>10 quilles • STRIKE</span>
+            <strong>Triple / Bulle 50</strong>
+            <span>10 quilles • STRIKE <span class="bw-sym-x">X</span></span>
           </button>
           <button id="bw-btn-double" class="bw-key-btn is-double" data-action="bw-shot" data-shot="double">
             <strong>🎯 Double / Bulle 25</strong>
@@ -411,7 +411,7 @@
             <span>4 quilles</span>
           </button>
         </div>
-        <div class="bw-key-row bw-row-3">
+        <div class="bw-key-row cols-2">
           <button id="bw-btn-neighbor" class="bw-key-btn is-neighbor" data-action="bw-shot" data-shot="neighbor">
             <strong>↗️ Voisin</strong>
             <span>2 quilles</span>
@@ -420,7 +420,6 @@
             <strong>💨 Rigole</strong>
             <span>0 quille</span>
           </button>
-          <button id="bw-btn-svg" class="bw-key-svg-btn" type="button" data-action="bw-open-svg" aria-label="Voir la cible du tour" title="Voir la cible du tour">🎯</button>
         </div>
       </div>
     </section>

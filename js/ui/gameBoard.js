@@ -294,7 +294,7 @@ export function renderCardsBoard(scroll) {
       const hasPendingBonus = card.details.some(
         (d) => d.frameScore === null && d.rolls.length > 0 && (d.isStrike || d.isSpare)
       );
-      right = `<span class="badge badge-muted">💥${p.bwStrikes || 0} • ⚡${p.bwSpares || 0}</span><span class="p-score" style="color:${isAct ? 'var(--amber)' : 'var(--text)'};">${card.liveScore}${hasPendingBonus ? '<span style="font-size:11px;opacity:0.7;">*</span>' : ''}</span>`;
+      right = `<span class="badge badge-muted"><span class="bw-sym-x">X</span> ${p.bwStrikes || 0} • <span class="bw-sym-sp">/</span> ${p.bwSpares || 0}</span><span class="p-score" style="color:${isAct ? 'var(--amber)' : 'var(--text)'};">${card.liveScore}${hasPendingBonus ? '<span style="font-size:11px;opacity:0.7;">*</span>' : ''}</span>`;
       const recentStart = Math.max(0, (g.bwFrameIdx || 0) - 4);
       const recentEnd = Math.min(totalF, recentStart + 5);
       const miniBoxes = [];
@@ -976,7 +976,7 @@ export function renderGame(scroll) {
     const fIdx = (g.bwFrameIdx || 0) + 1;
     const totalF = g.bwCourse ? g.bwCourse.length : 10;
     titleEl.textContent = `🎳 Bowling (${totalF}M)`;
-    subEl.textContent = `Manche ${fIdx}/${totalF} • Max ${totalF * 30}`;
+    subEl.textContent = `M.${fIdx}/${totalF} • Max ${totalF * 30}`;
   } else {
     titleEl.textContent = g.customRule.name;
     subEl.textContent = `M.${g.legNumber} • 1er à ${g.customRule.targetWins}${g.customRule.twoAhead ? ' (éc.2)' : ''}`;
