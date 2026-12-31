@@ -29,16 +29,16 @@ export function markBowlingEventSeen(eventId) {
 
 // Coordonnées perspective (x, y, scale) du triangle des 10 quilles (indice 0 = quille de tête)
 const PIN_COORDS = [
-  { x: 140, y: 50, s: 1.02, dir: 'up' },     // 1 (tête)
-  { x: 132, y: 42, s: 0.94, dir: 'left' },   // 2
-  { x: 148, y: 42, s: 0.94, dir: 'right' },  // 3
-  { x: 124, y: 34, s: 0.87, dir: 'farleft' }, // 4
-  { x: 140, y: 34, s: 0.87, dir: 'up' },     // 5
-  { x: 156, y: 34, s: 0.87, dir: 'farright' }, // 6
-  { x: 116, y: 27, s: 0.80, dir: 'farleft' }, // 7
-  { x: 132, y: 27, s: 0.80, dir: 'left' },   // 8
-  { x: 148, y: 27, s: 0.80, dir: 'right' },  // 9
-  { x: 164, y: 27, s: 0.80, dir: 'farright' } // 10
+  { x: 140, y: 52, s: 1.16, dir: 'up' },       // 1 (tête)
+  { x: 130.5, y: 43, s: 1.07, dir: 'left' },   // 2
+  { x: 149.5, y: 43, s: 1.07, dir: 'right' },  // 3
+  { x: 121.5, y: 34, s: 0.98, dir: 'farleft' }, // 4
+  { x: 140, y: 34, s: 0.98, dir: 'up' },       // 5
+  { x: 158.5, y: 34, s: 0.98, dir: 'farright' }, // 6
+  { x: 112.5, y: 26, s: 0.90, dir: 'farleft' }, // 7
+  { x: 131, y: 26, s: 0.90, dir: 'left' },     // 8
+  { x: 149, y: 26, s: 0.90, dir: 'right' },    // 9
+  { x: 167.5, y: 26, s: 0.90, dir: 'farright' } // 10
 ];
 
 function renderSinglePin(idx, isStanding, wasJustHit, isFresh) {
@@ -46,10 +46,10 @@ function renderSinglePin(idx, isStanding, wasJustHit, isFresh) {
   if (!isStanding && !(wasJustHit && isFresh)) return '';
 
   const pinShape = `
-    <ellipse cx="0" cy="1.2" rx="4.2" ry="1.8" fill="rgba(0,0,0,0.45)"/>
-    <path d="M -3.4 0 Q -4.3 -4.6 -2.1 -8.5 Q -1.3 -10.5 -2.4 -12.6 A 2.4 2.4 0 1 1 2.4 -12.6 Q 1.3 -10.5 2.1 -8.5 Q 4.3 -4.6 3.4 0 Z" fill="url(#bwPinGrad)" stroke="#94a3b8" stroke-width="0.65"/>
-    <path d="M -1.9 -9.4 H 1.9" stroke="#ef4444" stroke-width="1.35"/>
-    <path d="M -2.2 -7.4 H 2.2" stroke="#dc2626" stroke-width="1.05"/>
+    <ellipse cx="0" cy="1.1" rx="4.0" ry="1.6" fill="rgba(0,0,0,0.48)"/>
+    <path d="M -2.5 0 C -3.8 -2.1 -4.1 -5.2 -2.0 -8.2 C -1.4 -9.1 -1.3 -10.3 -2.0 -11.4 A 2.25 2.25 0 1 1 2.0 -11.4 C 1.3 -10.3 1.4 -9.1 2.0 -8.2 C 4.1 -5.2 3.8 -2.1 2.5 0 Z" fill="url(#bwPinGrad)" stroke="#334155" stroke-width="0.7" stroke-linejoin="round"/>
+    <path d="M -1.85 -9.5 H 1.85" stroke="#ef4444" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M -2.3 -7.5 H 2.3" stroke="#ef4444" stroke-width="1.15" stroke-linecap="round"/>
   `;
 
   if (wasJustHit && isFresh) {
@@ -116,7 +116,7 @@ function renderBowlingLaneSvg(g, ev, isFresh) {
       : '');
 
   return `
-    <svg class="bw-lane-svg" viewBox="0 0 280 112" aria-hidden="true">
+    <svg class="bw-lane-svg" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
         <linearGradient id="bwWoodGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#8c5319"/>
@@ -140,7 +140,7 @@ function renderBowlingLaneSvg(g, ev, isFresh) {
       </defs>
 
       <!-- Fond salle néon + caisse fond de piste -->
-      <rect x="0" y="0" width="280" height="112" rx="12" fill="url(#bwPitGrad)"/>
+      <rect x="0" y="0" width="280" height="112" fill="url(#bwPitGrad)"/>
       <rect x="82" y="4" width="116" height="44" rx="6" fill="#0b1222" stroke="rgba(56,189,248,0.28)" stroke-width="1"/>
       <rect x="104" y="7" width="72" height="5" rx="2.5" fill="rgba(56,189,248,0.45)"/>
 
@@ -173,7 +173,7 @@ function renderBowlingLaneSvg(g, ev, isFresh) {
       ? (() => {
         const isStrikeCall = ev.kind !== 'spare';
         const callText = isStrikeCall
-          ? (ev.strikeStreak > 3 ? `${ev.strikeStreak}× STRIKE!` : (ev.strikeStreak === 3 ? 'TURKEY!' : (ev.strikeStreak === 2 ? 'DOUBLE!' : 'STRIKE!')))
+          ? ((ev.strikeStreak || 1) >= 2 ? `${ev.strikeStreak}× STRIKE!` : 'STRIKE!')
           : 'SPARE!';
         return `<div class="bw-alley-call ${isStrikeCall ? 'is-strike' : 'is-spare'}" aria-hidden="true"><span>${callText}</span></div>`;
       })()

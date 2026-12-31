@@ -333,7 +333,7 @@ export function applyBowlingShot(game, shotType, hooks) {
   if (isStrike) {
     hooks.playSound('bwStrike');
     if (strikeStreak >= 3) {
-      hooks.triggerHighlightFx?.('turkey', strikeStreak > 3 ? `🦃 ${strikeStreak} Strikes !` : '🦃 Turkey !');
+      hooks.triggerHighlightFx?.('turkey', `🔥 ${strikeStreak}× STRIKE !`);
     }
   } else if (isSpare) hooks.playSound('bwSpare');
   else if (isGutter) hooks.playSound('bwGutter');
