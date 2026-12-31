@@ -1524,3 +1524,15 @@ button.chip {
     padding: 2.5px 6px;
   }
 }
+
+#bk-file-input::file-selector-button,
+#bk-file-input::-webkit-file-upload-button {
+  background: var(--elevated);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-weight: 700;
+  margin-right: 8px;
+  cursor: pointer;
+}

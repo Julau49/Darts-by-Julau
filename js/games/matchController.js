@@ -210,6 +210,8 @@ export function handlePlayerFinishedRank(idx) {
                   pl.score = startScore;
                   pl.turnStartScore = startScore;
                   pl.turnDarts = [];
+                  pl.lastVisit = [];
+                  pl.lastVisitBust = false;
                 }
               });
             } else {

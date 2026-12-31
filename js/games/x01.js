@@ -87,6 +87,8 @@ export function applyX01Dart(game, val, mult, hooks) {
         pl.score = startScore;
         pl.turnStartScore = startScore;
         pl.turnDarts = [];
+        pl.lastVisit = [];
+        pl.lastVisitBust = false;
       }
     });
     return { finishedRank: false };

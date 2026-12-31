@@ -424,13 +424,7 @@ function applyModeEntry(ms, game, pos, rankingCount, data) {
     ms.streak = pos === 0 ? (ms.streak + 1) : 0;
     if (ms.streak > ms.bestStreak) ms.bestStreak = ms.streak;
 
-    if (Array.isArray(data.opponents)) {
-      data.opponents.forEach((oppName) => {
-        if (!ms.h2h[oppName]) ms.h2h[oppName] = { games: 0, wins: 0 };
-        ms.h2h[oppName].games += 1;
-        if (pos === 0) ms.h2h[oppName].wins += 1;
-      });
-    }
+    applyH2hEntries(ms, pos, data.opponents);
   } else if (game.mode === 'ko') {
     ms.darts += data.darts || 0;
     ms.points += data.points || 0;
@@ -441,13 +435,7 @@ function applyModeEntry(ms, game, pos, rankingCount, data) {
     ms.streak = pos === 0 ? (ms.streak + 1) : 0;
     if (ms.streak > ms.bestStreak) ms.bestStreak = ms.streak;
 
-    if (Array.isArray(data.opponents)) {
-      data.opponents.forEach((oppName) => {
-        if (!ms.h2h[oppName]) ms.h2h[oppName] = { games: 0, wins: 0 };
-        ms.h2h[oppName].games += 1;
-        if (pos === 0) ms.h2h[oppName].wins += 1;
-      });
-    }
+    applyH2hEntries(ms, pos, data.opponents);
   } else if (game.mode === 'naval') {
     const darts = data.darts || 0;
     ms.darts += darts;
@@ -462,13 +450,7 @@ function applyModeEntry(ms, game, pos, rankingCount, data) {
     ms.streak = pos === 0 ? (ms.streak + 1) : 0;
     if (ms.streak > ms.bestStreak) ms.bestStreak = ms.streak;
 
-    if (Array.isArray(data.opponents)) {
-      data.opponents.forEach((oppName) => {
-        if (!ms.h2h[oppName]) ms.h2h[oppName] = { games: 0, wins: 0 };
-        ms.h2h[oppName].games += 1;
-        if (pos === 0) ms.h2h[oppName].wins += 1;
-      });
-    }
+    applyH2hEntries(ms, pos, data.opponents);
   } else if (game.mode === 'decathlon') {
     ms.roundsWon += data.roundsWon || 0;
     ms.roundsPlayed += data.roundsPlayed || 0;
@@ -476,13 +458,7 @@ function applyModeEntry(ms, game, pos, rankingCount, data) {
     ms.streak = pos === 0 ? (ms.streak + 1) : 0;
     if (ms.streak > ms.bestStreak) ms.bestStreak = ms.streak;
 
-    if (Array.isArray(data.opponents)) {
-      data.opponents.forEach((oppName) => {
-        if (!ms.h2h[oppName]) ms.h2h[oppName] = { games: 0, wins: 0 };
-        ms.h2h[oppName].games += 1;
-        if (pos === 0) ms.h2h[oppName].wins += 1;
-      });
-    }
+    applyH2hEntries(ms, pos, data.opponents);
   } else if (game.mode === 'minigolf') {
     const holesCount = data.mgHolesPlayed || 0;
     const strokes = data.mgTotalStrokes || 0;
@@ -515,13 +491,7 @@ function applyModeEntry(ms, game, pos, rankingCount, data) {
         ms.mgBestParDiff = diff;
       }
     }
-    if (Array.isArray(data.opponents)) {
-      data.opponents.forEach((oppName) => {
-        if (!ms.h2h[oppName]) ms.h2h[oppName] = { games: 0, wins: 0 };
-        ms.h2h[oppName].games += 1;
-        if (pos === 0) ms.h2h[oppName].wins += 1;
-      });
-    }
+    applyH2hEntries(ms, pos, data.opponents);
   } else if (game.mode === 'bowling') {
     const score = data.bwScore || 0;
     const frames = data.bwFramesPlayed || 0;
@@ -539,17 +509,27 @@ function applyModeEntry(ms, game, pos, rankingCount, data) {
     ms.bwGutters += data.bwGutters || 0;
     ms.bwTotalPins += data.bwTotalPins || 0;
     if ((data.bwBestStreak || 0) > ms.bwBestStreak) ms.bwBestStreak = data.bwBestStreak;
-    if (Array.isArray(data.opponents)) {
-      data.opponents.forEach((oppName) => {
-        if (!ms.h2h[oppName]) ms.h2h[oppName] = { games: 0, wins: 0 };
-        ms.h2h[oppName].games += 1;
-        if (pos === 0) ms.h2h[oppName].wins += 1;
-      });
-    }
+    applyH2hEntries(ms, pos, data.opponents);
   }
 }
 
-function buildPlayerEntryData(game, p, opp, totalLegsAll, isBot1v1) {
+function applyH2hEntries(ms, pos, opponents) {
+  if (!Array.isArray(opponents)) return;
+  opponents.forEach((opp) => {
+    const isObj = opp && typeof opp === 'object';
+    const oppName = isObj ? opp.name : opp;
+    const oppPos = isObj ? opp.oppPos : undefined;
+    if (!oppName) return;
+    if (oppPos !== undefined && pos === oppPos) return;
+    if (!ms.h2h[oppName]) ms.h2h[oppName] = { games: 0, wins: 0 };
+    ms.h2h[oppName].games += 1;
+    if (oppPos !== undefined ? (pos < oppPos) : (pos === 0)) {
+      ms.h2h[oppName].wins += 1;
+    }
+  });
+}
+
+function buildPlayerEntryData(game, p, opp, totalLegsAll, isBot1v1, effPosByName = null) {
   return {
     darts: p.totalDarts,
     points: p.totalPoints,
@@ -591,7 +571,9 @@ function buildPlayerEntryData(game, p, opp, totalLegsAll, isBot1v1) {
     bwGutters: p.bwGutters || 0,
     bwTotalPins: p.bwTotalPins || 0,
     bwBestStreak: p.bwBestStreak || 0,
-    opponents: game.players.filter((pl) => pl.name !== p.name).map((pl) => pl.name)
+    opponents: game.players
+      .filter((pl) => pl.name !== p.name)
+      .map((pl) => ({ name: pl.name, oppPos: effPosByName ? effPosByName.get(pl.name) : undefined }))
   };
 }
 
@@ -608,6 +590,13 @@ export function recordMatchStats(game, ranking) {
   const botPlayer = game.players.find((p) => p.isBot);
   const isBotMatch = !!botPlayer;
   const isBot1v1 = isBotMatch && !game.isTeamMode && game.players.length === 2;
+
+  const effPosByName = new Map();
+  ranking.forEach((item, pos) => {
+    if (item && item.p && item.p.name) {
+      effPosByName.set(item.p.name, getEffectivePos(item, pos));
+    }
+  });
 
   if (game.isTeamMode) {
     ranking.forEach((item, pos) => {
@@ -645,7 +634,7 @@ export function recordMatchStats(game, ranking) {
       if (effPos === 0) st.botWins += 1;
 
       const opp = game.players.find((pl) => pl.name !== p.name);
-      const entryData = buildPlayerEntryData(game, p, opp, totalLegsAll, isBot1v1);
+      const entryData = buildPlayerEntryData(game, p, opp, totalLegsAll, isBot1v1, effPosByName);
 
       if (!st.botByLevel[botDiff] || typeof st.botByLevel[botDiff] !== 'object') {
         st.botByLevel[botDiff] = {};
@@ -675,7 +664,7 @@ export function recordMatchStats(game, ranking) {
         st.bulls += p.bulls;
       }
 
-      const entryData = buildPlayerEntryData(game, p, opp, totalLegsAll, false);
+      const entryData = buildPlayerEntryData(game, p, opp, totalLegsAll, false, effPosByName);
       statKeys.forEach((sk) => {
         const ms = ensureModeStat(st.byMode, sk);
         applyModeEntry(ms, game, effPos, ranking.length, entryData);

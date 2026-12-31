@@ -1640,3 +1640,80 @@ describe('Suite v70 — Fiabilité, Stats, Backup, X01, Duel, MatchController & 
     assert.equal(computeBotAction(mkBotGame('Paire de Numéros Consécutifs', [mkDart(10, 1)])).val, 11);
   });
 });
+
+describe('Finitions v75 (H2H multi-joueurs, égalités & reset lastVisit X01)', () => {
+  test('H2H multi-joueurs à 4 (Boxe) calcule exactement les victoires/défaites par classement', () => {
+    memStore.clear();
+    state.playerStats = {};
+    const pA = makeEntity('Alice', [], 80, false, null); pA.rank = 1;
+    const pB = makeEntity('Bob', [], 40, false, null); pB.rank = 2;
+    const pC = makeEntity('Chloé', [], 10, false, null); pC.rank = 3;
+    const pD = makeEntity('Dave', [], 0, false, null); pD.rank = 4;
+    const game = { mode: 'ko', koMaxHp: 100, players: [pA, pB, pC, pD] };
+    const ranking = [
+      { p: pA, idx: 0, rank: 1 },
+      { p: pB, idx: 1, rank: 2 },
+      { p: pC, idx: 2, rank: 3 },
+      { p: pD, idx: 3, rank: 4 }
+    ];
+    recordMatchStats(game, ranking);
+
+    assert.deepEqual(state.playerStats.Alice.byMode.ko.h2h, {
+      Bob: { games: 1, wins: 1 }, Chloé: { games: 1, wins: 1 }, Dave: { games: 1, wins: 1 }
+    });
+    assert.deepEqual(state.playerStats.Bob.byMode.ko.h2h, {
+      Alice: { games: 1, wins: 0 }, Chloé: { games: 1, wins: 1 }, Dave: { games: 1, wins: 1 }
+    });
+    assert.deepEqual(state.playerStats.Chloé.byMode.ko.h2h, {
+      Alice: { games: 1, wins: 0 }, Bob: { games: 1, wins: 0 }, Dave: { games: 1, wins: 1 }
+    });
+    assert.deepEqual(state.playerStats.Dave.byMode.ko.h2h, {
+      Alice: { games: 1, wins: 0 }, Bob: { games: 1, wins: 0 }, Chloé: { games: 1, wins: 0 }
+    });
+  });
+
+  test('H2H ignore les égalités exactes (2 co-vainqueurs en Party)', () => {
+    memStore.clear();
+    state.playerStats = {};
+    const pA = makeEntity('Alice', [], 0, false, null); pA.legs = 3; pA.rank = 1;
+    const pB = makeEntity('Bob', [], 0, false, null); pB.legs = 3; pB.rank = 1;
+    const pC = makeEntity('Chloé', [], 0, false, null); pC.legs = 1; pC.rank = 3;
+    const game = { mode: 'decathlon', legsToWin: 5, players: [pA, pB, pC] };
+    const ranking = [
+      { p: pA, idx: 0, rank: 1 },
+      { p: pB, idx: 1, rank: 1 },
+      { p: pC, idx: 2, rank: 3 }
+    ];
+    recordMatchStats(game, ranking);
+
+    assert.equal(state.playerStats.Alice.byMode.decathlon.h2h.Bob, undefined);
+    assert.equal(state.playerStats.Bob.byMode.decathlon.h2h.Alice, undefined);
+    assert.deepEqual(state.playerStats.Alice.byMode.decathlon.h2h.Chloé, { games: 1, wins: 1 });
+    assert.deepEqual(state.playerStats.Bob.byMode.decathlon.h2h.Chloé, { games: 1, wins: 1 });
+    assert.deepEqual(state.playerStats.Chloé.byMode.decathlon.h2h, {
+      Alice: { games: 1, wins: 0 }, Bob: { games: 1, wins: 0 }
+    });
+  });
+
+  test('nouvelle manche 501 réinitialise lastVisit et lastVisitBust', () => {
+    const p0 = makeEntity('Alice', [], 40, false, null);
+    p0.turnStartScore = 40;
+    p0.lastVisit = [{ label: '20', pts: 20, isBull: false }];
+    p0.lastVisitBust = true;
+    const p1 = makeEntity('Bob', [], 120, false, null);
+    p1.turnStartScore = 120;
+    p1.lastVisit = [{ label: 'T20', pts: 60, isBull: false }];
+    p1.lastVisitBust = true;
+    const game = {
+      mode: '501', outMode: 'straight', isTeamMode: false,
+      legsToWin: 2, legNumber: 1, legStarterIdx: 0, activeIdx: 0,
+      finishedOrder: [], players: [p0, p1]
+    };
+    applyX01Dart(game, 20, 2, noopHooks);
+    assert.equal(game.legNumber, 2);
+    assert.deepEqual(p0.lastVisit, []);
+    assert.equal(p0.lastVisitBust, false);
+    assert.deepEqual(p1.lastVisit, []);
+    assert.equal(p1.lastVisitBust, false);
+  });
+});
