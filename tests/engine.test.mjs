@@ -64,7 +64,7 @@ import {
 } from '../js/games/matchController.js';
 import { normalizeRule } from '../js/games/custom/schema.js';
 import { state } from '../js/state.js';
-import { KEYS } from '../js/constants.js';
+import { KEYS, BOARD_ORDER } from '../js/constants.js';
 import {
   saveActiveMatch,
   loadActiveMatch,
@@ -86,41 +86,40 @@ const noopHooks = {
 };
 
 describe('Bonus / Malus (Duel & Boxe KO)', () => {
-  test('tous les secteurs 4..13 battent le 20 grâce aux multiplicateurs calibrés', () => {
+  test('tous les secteurs 1..13 battent le 20 et sont pris en sandwich entre leurs 2 voisins', () => {
     const deck = createBoostDeck();
     const seen = new Map();
     let prev = null;
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 65; i++) {
       const bs = rollBoostedSector(prev, deck);
-      assert.ok(bs.num >= 4 && bs.num <= 13, `Secteur bonus hors plage: ${bs.num}`);
+      assert.ok(bs.num >= 1 && bs.num <= 13, `Secteur bonus hors plage: ${bs.num}`);
       assert.ok(bs.num * bs.mult > 20, `Secteur ${bs.num} ×${bs.mult} ne bat pas 20`);
       const malus = getMalusNums(bs);
-      assert.equal(malus.length, 2, 'Doit tirer exactement 2 malus');
-      assert.notEqual(malus[0], malus[1], 'Les 2 malus doivent être distincts');
-      assert.ok(malus.every((m) => m >= 14 && m <= 20), `Malus hors 14..20: ${malus}`);
-      assert.ok(malus.some((m) => m >= 17 && m <= 20), `Au moins 1 malus dans 17..20: ${malus}`);
-      assert.ok(!malus.includes(bs.num), 'Bonus et malus ne doivent pas se chevaucher');
-      assert.equal(bs.malusNum, malus[0], 'malusNum rétrocompatible = plus grand malus');
+      const idx = BOARD_ORDER.indexOf(bs.num);
+      const expectedLeft = BOARD_ORDER[(idx + 19) % 20];
+      const expectedRight = BOARD_ORDER[(idx + 1) % 20];
+      assert.equal(malus.length, 2, 'Doit définir exactement 2 malus');
+      assert.deepEqual(malus, [expectedLeft, expectedRight], `Malus non adjacents pour ${bs.num}: ${malus}`);
+      assert.equal(bs.malusNum, Math.max(expectedLeft, expectedRight), 'malusNum rétrocompatible = plus grand malus');
       seen.set(bs.num, true);
       prev = bs;
     }
-    assert.equal(seen.size, 10, 'Les 10 secteurs 4..13 doivent sortir dans les tirages');
+    assert.equal(seen.size, 13, 'Les 13 secteurs 1..13 doivent sortir dans les tirages');
   });
 
-  test('aucune répétition avant épuisement du sac Fisher-Yates et pas de paire répétée', () => {
+  test('aucune répétition avant épuisement du sac Fisher-Yates (1..13)', () => {
     const deck = createBoostDeck();
-    const first10 = [];
+    const first13 = [];
     let prev = null;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 13; i++) {
       const bs = rollBoostedSector(prev, deck);
-      first10.push(bs.num);
+      first13.push(bs.num);
       assert.ok(bs.num !== (prev && prev.num), 'Pas deux fois le même bonus consécutivement');
       prev = bs;
     }
-    assert.equal(new Set(first10).size, 10, 'Les 10 premiers bonus doivent être tous distincts');
-
-    const pairs = deck.usedPairs;
-    assert.equal(new Set(pairs).size, pairs.length, 'Aucune paire (bonus:malus) répétée sur 10 manches');
+    assert.equal(new Set(first13).size, 13, 'Les 13 premiers bonus doivent être tous distincts');
+    const nextBs = rollBoostedSector(prev, deck);
+    assert.notEqual(nextBs.num, prev.num, 'Pas de répétition immédiate au remplissage du sac');
   });
 
   test('rétrocompatibilité ancien format { num: 2, mult: 4, malusNum: 17 }', () => {

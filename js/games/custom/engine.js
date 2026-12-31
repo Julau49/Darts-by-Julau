@@ -1,11 +1,15 @@
 /* =====================================================================
    MOTEUR DE RÈGLES PERSONNALISÉES (DUELS EXTENSIBLES)
 ===================================================================== */
+import { BOARD_ORDER } from '../../constants.js';
 import { dartLabel } from '../entities.js';
 import { getBeatScoreCheckout } from '../../checkout.js';
 import { getEffectiveBullRuleMode } from './schema.js';
 
 const BONUS_MULT_MAP = {
+  1: [25, 30],
+  2: [12, 15],
+  3: [8, 9],
   4: [6, 7],
   5: [5, 6],
   6: [4, 5],
@@ -17,9 +21,7 @@ const BONUS_MULT_MAP = {
   12: [2, 3],
   13: [2, 3]
 };
-const BOOST_SECTORS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
-const MALUS_HIGH_SECTORS = [17, 18, 19, 20];
-const MALUS_SECTORS = [14, 15, 16, 17, 18, 19, 20];
+const BOOST_SECTORS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -32,19 +34,13 @@ function shuffleArray(arr) {
 
 export function createBoostDeck() {
   return {
-    bonusBag: [],
-    malusHighBag: [],
-    malusOtherBag: [],
-    usedPairs: []
+    bonusBag: []
   };
 }
 
 function ensureDeck(deck) {
   const d = (deck && typeof deck === 'object') ? deck : createBoostDeck();
   if (!Array.isArray(d.bonusBag)) d.bonusBag = [];
-  if (!Array.isArray(d.malusHighBag)) d.malusHighBag = [];
-  if (!Array.isArray(d.malusOtherBag)) d.malusOtherBag = [];
-  if (!Array.isArray(d.usedPairs)) d.usedPairs = [];
   return d;
 }
 
@@ -101,53 +97,24 @@ export function getMaxNormalDart(malusNums) {
 export function rollBoostedSector(prev, deck) {
   const d = ensureDeck(deck);
   const prevNum = prev && typeof prev.num === 'number' ? prev.num : null;
-  const prevMalus = getMalusNums(prev);
-  const usedSet = new Set(d.usedPairs);
+  const num = drawFromBag(d.bonusBag, BOOST_SECTORS, prevNum !== null ? [prevNum] : []);
 
-  const pickPair = (avoidUsed) => {
-    for (let attempt = 0; attempt < 25; attempt++) {
-      const bonusSnap = [...d.bonusBag];
-      const highSnap = [...d.malusHighBag];
-      const otherSnap = [...d.malusOtherBag];
-      const candNum = drawFromBag(d.bonusBag, BOOST_SECTORS, prevNum !== null ? [prevNum] : []);
-      const candM1 = drawFromBag(d.malusHighBag, MALUS_HIGH_SECTORS, prevMalus);
-      const avoidM2 = [candM1, ...prevMalus];
-      const candM2 = drawFromBag(d.malusOtherBag, MALUS_SECTORS, avoidM2);
-      if (candM2 === candM1 || (avoidUsed && (usedSet.has(`${candNum}:${candM1}`) || usedSet.has(`${candNum}:${candM2}`)))) {
-        d.bonusBag = bonusSnap;
-        d.malusHighBag = highSnap;
-        d.malusOtherBag = otherSnap;
-        continue;
-      }
-      return { num: candNum, m1: candM1, m2: candM2 };
-    }
-    return null;
-  };
+  const idx = BOARD_ORDER.indexOf(num);
+  const leftMalus = BOARD_ORDER[(idx + 19) % 20];
+  const rightMalus = BOARD_ORDER[(idx + 1) % 20];
+  const malusNums = [leftMalus, rightMalus];
 
-  let picked = pickPair(true);
-  if (!picked) {
-    // Fallback déterministe sans blocage si la plupart des couples ont été joués
-    d.usedPairs = [];
-    const num = drawFromBag(d.bonusBag, BOOST_SECTORS, prevNum !== null ? [prevNum] : []);
-    const m1 = drawFromBag(d.malusHighBag, MALUS_HIGH_SECTORS, prevMalus);
-    const m2 = drawFromBag(d.malusOtherBag, MALUS_SECTORS, [m1]);
-    picked = { num, m1, m2: m2 === m1 ? MALUS_SECTORS.find((x) => x !== m1) : m2 };
-  }
-
-  const { num, m1, m2 } = picked;
   const multOpts = BONUS_MULT_MAP[num] || [3, 4];
   const prevMult = prev && typeof prev.mult === 'number' ? prev.mult : null;
   const multPool = (prevMult !== null && multOpts.length > 1 && multOpts.includes(prevMult))
     ? multOpts.filter((m) => m !== prevMult)
     : multOpts;
   const mult = multPool[Math.floor(Math.random() * multPool.length)];
-  const malusNums = [m1, m2].sort((a, b) => b - a);
-  d.usedPairs.push(`${num}:${malusNums[0]}`, `${num}:${malusNums[1]}`);
 
   return {
     num,
     mult,
-    malusNum: malusNums[0],
+    malusNum: Math.max(leftMalus, rightMalus),
     malusNums
   };
 }

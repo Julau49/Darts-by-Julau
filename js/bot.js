@@ -81,12 +81,18 @@ function pickCombatAim(bs, baseMult, lvl, rolls) {
   const threshold = lvl.aimRing === 'S'
     ? (lvl.checkoutMax >= 60 ? safeHigh : Math.max(16, safeHigh + 1))
     : Math.max(safeHigh * 3, 48);
+  const riskRoll = rolls[6] ?? 0.5;
+  const takesBonus = aware && boostPotential >= threshold && (
+    lvl.checkoutMax >= 150
+      ? true
+      : (lvl.checkoutMax >= 60 ? riskRoll < 0.55 : riskRoll < 0.25)
+  );
   return {
     safeHigh,
     malusNums,
     malusSet,
     maxNormalDart,
-    aim: (aware && boostPotential >= threshold)
+    aim: takesBonus
       ? { val: bs.num, mult: baseMult }
       : { val: safeHigh, mult: baseMult }
   };

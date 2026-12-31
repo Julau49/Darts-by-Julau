@@ -213,7 +213,7 @@ export function renderSetupOptions() {
         <div class="toggle-row" data-action="setup-opt" data-k="koBoostedSector" data-v="${!s.koBoostedSector}" data-type="bool">
           <div>
             <div style="font-size:13px;font-weight:800;">⚡💀 Bonus / Malus</div>
-            <div style="font-size:11px;color:var(--muted);">1 Bonus calibré (4–13, ×2 à ×7) &amp; 2 Malus (14–20) = 0 pt à chaque round</div>
+            <div style="font-size:11px;color:var(--muted);">1 Bonus calibré (1–13) pris en sandwich entre ses 2 voisins Malus (0 pt)</div>
           </div>
           <div class="switch ${s.koBoostedSector ? 'on' : ''}"></div>
         </div>
@@ -343,7 +343,7 @@ export function renderSetupOptions() {
         <div class="toggle-row" data-action="setup-opt" data-k="customBoostedSector" data-v="${!s.customBoostedSector}" data-type="bool">
           <div>
             <div style="font-size:13px;font-weight:800;">⚡💀 Bonus / Malus</div>
-            <div style="font-size:11px;color:var(--muted);">1 Bonus calibré (4–13, ×2 à ×7) &amp; 2 Malus (14–20) = 0 pt à chaque manche</div>
+            <div style="font-size:11px;color:var(--muted);">1 Bonus calibré (1–13) pris en sandwich entre ses 2 voisins Malus (0 pt)</div>
           </div>
           <div class="switch ${s.customBoostedSector ? 'on' : ''}"></div>
         </div>
