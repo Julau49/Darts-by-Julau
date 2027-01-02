@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flechettes-v4-cache-v77';
+const CACHE_NAME = 'flechettes-v4-cache-v78';
 const ASSETS = [
   './',
   './index.html',

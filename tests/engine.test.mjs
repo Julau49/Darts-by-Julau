@@ -51,6 +51,7 @@ import {
   computePlayerProfile,
   recordMatchStats,
   enrichRow,
+  formatRecord,
   subtractFromAggregate,
   deleteVariantAndSyncAggregate,
   deleteMinigolfKeysAndRecompute,
@@ -1659,20 +1660,20 @@ describe('Finitions v75 (H2H multi-joueurs, égalités & reset lastVisit X01)', 
     recordMatchStats(game, ranking);
 
     assert.deepEqual(state.playerStats.Alice.byMode.ko.h2h, {
-      Bob: { games: 1, wins: 1 }, Chloé: { games: 1, wins: 1 }, Dave: { games: 1, wins: 1 }
+      Bob: { games: 1, wins: 1, draws: 0 }, Chloé: { games: 1, wins: 1, draws: 0 }, Dave: { games: 1, wins: 1, draws: 0 }
     });
     assert.deepEqual(state.playerStats.Bob.byMode.ko.h2h, {
-      Alice: { games: 1, wins: 0 }, Chloé: { games: 1, wins: 1 }, Dave: { games: 1, wins: 1 }
+      Alice: { games: 1, wins: 0, draws: 0 }, Chloé: { games: 1, wins: 1, draws: 0 }, Dave: { games: 1, wins: 1, draws: 0 }
     });
     assert.deepEqual(state.playerStats.Chloé.byMode.ko.h2h, {
-      Alice: { games: 1, wins: 0 }, Bob: { games: 1, wins: 0 }, Dave: { games: 1, wins: 1 }
+      Alice: { games: 1, wins: 0, draws: 0 }, Bob: { games: 1, wins: 0, draws: 0 }, Dave: { games: 1, wins: 1, draws: 0 }
     });
     assert.deepEqual(state.playerStats.Dave.byMode.ko.h2h, {
-      Alice: { games: 1, wins: 0 }, Bob: { games: 1, wins: 0 }, Chloé: { games: 1, wins: 0 }
+      Alice: { games: 1, wins: 0, draws: 0 }, Bob: { games: 1, wins: 0, draws: 0 }, Chloé: { games: 1, wins: 0, draws: 0 }
     });
   });
 
-  test('H2H ignore les égalités exactes (2 co-vainqueurs en Party)', () => {
+  test('H2H enregistre les égalités exactes (2 co-vainqueurs en Party)', () => {
     memStore.clear();
     state.playerStats = {};
     const pA = makeEntity('Alice', [], 0, false, null); pA.legs = 3; pA.rank = 1;
@@ -1686,12 +1687,18 @@ describe('Finitions v75 (H2H multi-joueurs, égalités & reset lastVisit X01)', 
     ];
     recordMatchStats(game, ranking);
 
-    assert.equal(state.playerStats.Alice.byMode.decathlon.h2h.Bob, undefined);
-    assert.equal(state.playerStats.Bob.byMode.decathlon.h2h.Alice, undefined);
-    assert.deepEqual(state.playerStats.Alice.byMode.decathlon.h2h.Chloé, { games: 1, wins: 1 });
-    assert.deepEqual(state.playerStats.Bob.byMode.decathlon.h2h.Chloé, { games: 1, wins: 1 });
+    assert.equal(state.playerStats.Alice.byMode.decathlon.wins, 0);
+    assert.equal(state.playerStats.Alice.byMode.decathlon.draws, 1);
+    assert.equal(state.playerStats.Bob.byMode.decathlon.wins, 0);
+    assert.equal(state.playerStats.Bob.byMode.decathlon.draws, 1);
+    assert.equal(state.playerStats.Chloé.byMode.decathlon.wins, 0);
+    assert.equal(state.playerStats.Chloé.byMode.decathlon.draws, 0);
+    assert.deepEqual(state.playerStats.Alice.byMode.decathlon.h2h.Bob, { games: 1, wins: 0, draws: 1 });
+    assert.deepEqual(state.playerStats.Bob.byMode.decathlon.h2h.Alice, { games: 1, wins: 0, draws: 1 });
+    assert.deepEqual(state.playerStats.Alice.byMode.decathlon.h2h.Chloé, { games: 1, wins: 1, draws: 0 });
+    assert.deepEqual(state.playerStats.Bob.byMode.decathlon.h2h.Chloé, { games: 1, wins: 1, draws: 0 });
     assert.deepEqual(state.playerStats.Chloé.byMode.decathlon.h2h, {
-      Alice: { games: 1, wins: 0 }, Bob: { games: 1, wins: 0 }
+      Alice: { games: 1, wins: 0, draws: 0 }, Bob: { games: 1, wins: 0, draws: 0 }
     });
   });
 
@@ -1715,5 +1722,170 @@ describe('Finitions v75 (H2H multi-joueurs, égalités & reset lastVisit X01)', 
     assert.equal(p0.lastVisitBust, false);
     assert.deepEqual(p1.lastVisit, []);
     assert.equal(p1.lastVisitBust, false);
+  });
+});
+
+describe('Suite v78 — Égalités (Nuls) dans les Stats, H2H, Variantes & Backup', () => {
+  test('Bowling 2 joueurs : 1N puis 1V + 1D -> 1V·1N·1D (33%) global, variante et H2H', () => {
+    memStore.clear();
+    state.playerStats = {};
+    const mkBw = (name, score, rank, pins, strikes, spares, gutters) => {
+      const p = makeEntity(name, [], score, false, null);
+      p.rank = rank;
+      p.bwFrames = createEmptyBowlingFrames(10);
+      p.bwConfirmedScore = score;
+      p.bwTotalPins = pins;
+      p.bwStrikes = strikes;
+      p.bwSpares = spares;
+      p.bwGutters = gutters;
+      p.totalDarts = 15;
+      return p;
+    };
+    const course = generateBowlingCourse(10);
+
+    // Match 1 : égalité 100 - 100
+    let a = mkBw('Alice', 100, 1, 70, 2, 1, 1);
+    let b = mkBw('Bob', 100, 1, 68, 1, 2, 0);
+    recordMatchStats({ mode: 'bowling', bwCourse: course, players: [a, b] }, [{ p: a, idx: 0, rank: 1 }, { p: b, idx: 1, rank: 1 }]);
+    assert.equal(state.playerStats.Alice.byMode.bowling.wins, 0);
+    assert.equal(state.playerStats.Alice.byMode.bowling.draws, 1);
+    assert.equal(state.playerStats.Alice.byMode.bowling__10.draws, 1);
+    assert.deepEqual(state.playerStats.Alice.byMode.bowling.h2h.Bob, { games: 1, wins: 0, draws: 1 });
+    assert.equal(formatRecord(0, 1, 1), '0V·1N·0D (0%)');
+
+    // Match 2 : Alice gagne
+    a = mkBw('Alice', 140, 1, 85, 3, 2, 0);
+    b = mkBw('Bob', 90, 2, 60, 1, 1, 2);
+    recordMatchStats({ mode: 'bowling', bwCourse: course, players: [a, b] }, [{ p: a, idx: 0, rank: 1 }, { p: b, idx: 1, rank: 2 }]);
+
+    // Match 3 : Bob gagne
+    a = mkBw('Alice', 80, 2, 55, 0, 1, 3);
+    b = mkBw('Bob', 130, 1, 82, 2, 3, 0);
+    recordMatchStats({ mode: 'bowling', bwCourse: course, players: [b, a] }, [{ p: b, idx: 1, rank: 1 }, { p: a, idx: 0, rank: 2 }]);
+
+    for (const key of ['bowling', 'bowling__10']) {
+      const ms = state.playerStats.Alice.byMode[key];
+      const r = enrichRow('Alice', ms, 'bowling');
+      assert.equal(ms.bwMultiGames, 3);
+      assert.equal(ms.bwMultiWins, 1);
+      assert.equal(ms.draws, 1);
+      assert.equal(r.bwMultiLosses, 1);
+      assert.equal(ms.bwMultiWins + ms.draws + r.bwMultiLosses, 3);
+      assert.equal(r.bwMultiRate, 33);
+      assert.equal(formatRecord(ms.bwMultiWins, ms.bwMultiGames, ms.draws), '1V·1N·1D (33%)');
+      assert.deepEqual(ms.h2h.Bob, { games: 3, wins: 1, draws: 1 });
+    }
+    assert.equal(state.playerStats.Alice.byMode.bowling.bwTotalPins, 210);
+    assert.equal(state.playerStats.Alice.byMode.bowling.bwStrikes, 5);
+    assert.equal(state.playerStats.Alice.byMode.bowling.bwSpares, 4);
+    assert.equal(state.playerStats.Alice.byMode.bowling.bwGutters, 4);
+  });
+
+  test('4 joueurs — 3 premiers ex-æquo + 4e perdant (Party)', () => {
+    memStore.clear();
+    state.playerStats = {};
+    const pA = makeEntity('Alice', [], 0, false, null); pA.rank = 1;
+    const pB = makeEntity('Bob', [], 0, false, null); pB.rank = 1;
+    const pC = makeEntity('Chloé', [], 0, false, null); pC.rank = 1;
+    const pD = makeEntity('Dave', [], 0, false, null); pD.rank = 4;
+    recordMatchStats(
+      { mode: 'decathlon', legsToWin: 5, players: [pA, pB, pC, pD] },
+      [{ p: pA, idx: 0, rank: 1 }, { p: pB, idx: 1, rank: 1 }, { p: pC, idx: 2, rank: 1 }, { p: pD, idx: 3, rank: 4 }]
+    );
+
+    for (const [me, o1, o2] of [['Alice', 'Bob', 'Chloé'], ['Bob', 'Alice', 'Chloé'], ['Chloé', 'Alice', 'Bob']]) {
+      const ms = state.playerStats[me].byMode.decathlon;
+      assert.equal(ms.wins, 0);
+      assert.equal(ms.draws, 1);
+      assert.equal(enrichRow(me, ms, 'decathlon').losses, 0);
+      assert.equal(ms.podiums, 1);
+      assert.deepEqual(ms.h2h[o1], { games: 1, wins: 0, draws: 1 });
+      assert.deepEqual(ms.h2h[o2], { games: 1, wins: 0, draws: 1 });
+      assert.deepEqual(ms.h2h.Dave, { games: 1, wins: 1, draws: 0 });
+    }
+    const dMs = state.playerStats.Dave.byMode.decathlon;
+    assert.equal(dMs.wins, 0);
+    assert.equal(dMs.draws, 0);
+    assert.equal(enrichRow('Dave', dMs, 'decathlon').losses, 1);
+    assert.deepEqual(dMs.h2h.Alice, { games: 1, wins: 0, draws: 0 });
+  });
+
+  test('4 joueurs — 1er seul + 3 deuxièmes ex-æquo (Mini-Golf)', () => {
+    memStore.clear();
+    state.playerStats = {};
+    const mkMg = (name, rank) => {
+      const p = makeEntity(name, [], 0, false, null);
+      p.rank = rank;
+      p.mgHoles = [{ total: 3 }];
+      p.mgTotalStrokes = 27;
+      p.mgTotalPar = 27;
+      return p;
+    };
+    const pA = mkMg('Alice', 1);
+    const pB = mkMg('Bob', 2);
+    const pC = mkMg('Chloé', 2);
+    const pD = mkMg('Dave', 2);
+    recordMatchStats(
+      { mode: 'minigolf', mgCourse: Array(9).fill({}), minigolfScoring: 'stroke', mgObstacles: false, players: [pA, pB, pC, pD] },
+      [{ p: pA, idx: 0, rank: 1 }, { p: pB, idx: 1, rank: 2 }, { p: pC, idx: 2, rank: 2 }, { p: pD, idx: 3, rank: 2 }]
+    );
+
+    const aMs = state.playerStats.Alice.byMode.minigolf;
+    assert.equal(aMs.mgMultiWins, 1);
+    assert.equal(aMs.draws, 0);
+    assert.deepEqual(aMs.h2h.Bob, { games: 1, wins: 1, draws: 0 });
+
+    for (const [me, o1, o2] of [['Bob', 'Chloé', 'Dave'], ['Chloé', 'Bob', 'Dave'], ['Dave', 'Bob', 'Chloé']]) {
+      const ms = state.playerStats[me].byMode.minigolf;
+      assert.equal(ms.mgMultiWins, 0);
+      assert.equal(ms.draws, 0);
+      assert.equal(enrichRow(me, ms, 'minigolf').mgMultiLosses, 1);
+      assert.deepEqual(ms.h2h.Alice, { games: 1, wins: 0, draws: 0 });
+      assert.deepEqual(ms.h2h[o1], { games: 1, wins: 0, draws: 1 });
+      assert.deepEqual(ms.h2h[o2], { games: 1, wins: 0, draws: 1 });
+    }
+  });
+
+  test('rétrocompatibilité anciennes stats sans draws + fusion backup JSON', () => {
+    const legacyRow = enrichRow('OldPlayer', { games: 3, wins: 2, h2h: { Bob: { games: 2, wins: 1 } } }, 'decathlon');
+    assert.equal(legacyRow.draws, 0);
+    assert.equal(legacyRow.losses, 1);
+    assert.equal(formatRecord(2, 3, undefined), '2V • 1D (67%)');
+    assert.equal(Number.isNaN(legacyRow.rate), false);
+
+    const cur = {
+      players: ['Alice'], matchLog: [],
+      stats: {
+        Alice: {
+          games: 2, wins: 1, botGames: 0, botWins: 0,
+          byMode: {
+            bowling: { games: 2, wins: 1, draws: 1, bwMultiGames: 2, bwMultiWins: 1, h2h: { Bob: { games: 2, wins: 1, draws: 1 } } },
+            bowling__10: { games: 2, wins: 1, draws: 1, bwMultiGames: 2, bwMultiWins: 1, h2h: { Bob: { games: 2, wins: 1, draws: 1 } } }
+          },
+          botByMode: {}, botByLevel: {}
+        }
+      }
+    };
+    const inc = {
+      app: 'flechettes-v4', version: 1, players: ['Alice'], matchLog: [],
+      stats: {
+        Alice: {
+          games: 3, wins: 0, botGames: 0, botWins: 0,
+          byMode: {
+            bowling: { games: 3, wins: 0, draws: 2, bwMultiGames: 3, bwMultiWins: 0, h2h: { Bob: { games: 3, wins: 0, draws: 2 } } },
+            bowling__5: { games: 3, wins: 0, draws: 2, bwMultiGames: 3, bwMultiWins: 0, h2h: { Bob: { games: 3, wins: 0, draws: 2 } } }
+          },
+          botByMode: {}, botByLevel: {}
+        }
+      }
+    };
+    const valid = validateBackupPayload(JSON.stringify(inc));
+    assert.equal(valid.ok, true);
+    const merged = mergeBackupData(cur, valid.data, 'merge');
+    assert.equal(merged.stats.Alice.byMode.bowling.draws, 3);
+    assert.equal(merged.stats.Alice.byMode.bowling__10.draws, 1);
+    assert.equal(merged.stats.Alice.byMode.bowling__5.draws, 2);
+    assert.deepEqual(merged.stats.Alice.byMode.bowling.h2h.Bob, { games: 5, wins: 1, draws: 3 });
+    assert.equal(validateBackupPayload('{"app":"flechettes-v4","players":["A"],"stats":{"A":{"byMode":{"bowling":{"draws":"2"}}}}}').ok, false);
   });
 });

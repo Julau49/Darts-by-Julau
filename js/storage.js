@@ -279,7 +279,7 @@ function hasDangerousKeysDeep(val) {
 }
 
 const STAT_NUMERIC_FIELDS_SET = new Set([
-  'games', 'wins', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
+  'games', 'wins', 'draws', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
   'winDarts', 'winCountWithDarts', 'legsWon', 'legsLost',
   'totalDmgDealt', 'crits',
   'shipsSunk', 'shipsLost', 'navalHits', 'navalShots', 'oneShots',
@@ -392,7 +392,7 @@ export function validateBackupPayload(raw) {
 }
 
 const STAT_SUM_FIELDS = [
-  'games', 'wins', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
+  'games', 'wins', 'draws', 'podiums', 'darts', 'points', 'bulls', 'tons', 'hits',
   'winDarts', 'winCountWithDarts', 'legsWon', 'legsLost',
   'totalDmgDealt', 'crits',
   'shipsSunk', 'shipsLost', 'navalHits', 'navalShots', 'oneShots',
@@ -446,9 +446,10 @@ function mergeStatBuckets(buckets) {
     if (b.h2h && typeof b.h2h === 'object') {
       Object.entries(b.h2h).forEach(([opp, rec]) => {
         if (!rec || typeof rec !== 'object') return;
-        if (!out.h2h[opp]) out.h2h[opp] = { games: 0, wins: 0 };
+        if (!out.h2h[opp]) out.h2h[opp] = { games: 0, wins: 0, draws: 0 };
         out.h2h[opp].games += rec.games || 0;
         out.h2h[opp].wins += rec.wins || 0;
+        out.h2h[opp].draws += rec.draws || 0;
       });
     }
   });

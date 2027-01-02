@@ -1536,3 +1536,60 @@ button.chip {
   margin-right: 8px;
   cursor: pointer;
 }
+
+/* ==================== STATS V/N/D, H2H & VARIANTES ANTI-DÉBORDEMENT ==================== */
+.stat-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.badge-vnd {
+  max-width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.h2h-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.h2h-opp {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.h2h-score {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-variant-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.stat-variant-row .stat-row-label {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.stat-variant-row .stat-row-val {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
